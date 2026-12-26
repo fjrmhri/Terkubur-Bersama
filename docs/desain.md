@@ -944,7 +944,7 @@ Permainan berjalan langsung antar browser pemain, sehingga server gratis hanya m
 - **Pemakaian voice.** Empat pemain memakai sekitar 173 MB per jam jika semua suara lewat relay pada 32 kbps, jadi jatah 1.000 GB cukup untuk lebih dari 5.700 jam. Data gerakan belum dihitung.
 - **Batas tulis.** Markas disimpan per blok dan hanya saat ada perubahan. Kalau batas tulis harian habis, room tidak bisa dibuka sampai kuota direset pukul 07.00 WIB.
 - **Host keluar.** Pemain lain menyimpan salinan keadaan terakhir, lalu salah satunya menjadi host baru (ASUMSI).
-- **Belum diketahui (UNKNOWN).** Dokumentasi harga tidak menyebutkan apakah TURN membutuhkan kartu pembayaran saat diaktifkan. Tanpa kunci TURN, permainan tetap jalan dengan koneksi langsung saja.
+- **Aktivasi TURN.** Cloudflare meminta kartu pembayaran saat TURN diaktifkan (TERVERIFIKASI, Desember 2026). Pemakaian dalam jatah gratis tidak ditagih. Tanpa kunci TURN, permainan tetap jalan dengan koneksi langsung saja.
 
 ## Jaringan, room, dan penyimpanan
 

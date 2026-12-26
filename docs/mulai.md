@@ -64,7 +64,7 @@ Perintah terakhir menampilkan alamat permainan yang bisa dibagikan ke teman. Log
 
 Sebagian jaringan, terutama kartu internet HP, hanya bisa tersambung lewat relay TURN Cloudflare. Cukup dilakukan sekali.
 
-1. Di dashboard Cloudflare, buka **Realtime** > **TURN Server**, lalu buat TURN key. Kalau diminta kartu pembayaran, berhenti di sini dan pertimbangkan dulu, karena pemakaian di atas 1.000 GB per bulan ditagih.
+1. Di dashboard Cloudflare, buka **Realtime** > **TURN Server**, lalu buat TURN key. Cloudflare meminta kartu pembayaran di langkah ini. Pemakaian sampai 1.000 GB per bulan gratis, dan selebihnya ditagih $0,05 per GB.
 2. Simpan ID dan secret-nya sebagai rahasia Worker. Setiap perintah akan meminta nilainya. Jangan menaruh nilainya di repo atau di chat.
 
    ```powershell
