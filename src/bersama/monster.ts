@@ -71,6 +71,16 @@ export class Monster {
   bagian = 0;
   /** Pemain yang diwakilinya di Arena Latihan, atau nol untuk monster biasa. */
   pemilik = 0;
+  /** Pemain yang diikatnya, untuk akar Ibu Akar. */
+  mengikat = 0;
+  buta: boolean;
+  /** Pengali kecepatan dan nomor fase, diatur mekanik bos. */
+  cepat = 1;
+  fase = 1;
+  /** Belum bangun, jadi tidak bergerak dan tidak bisa dilukai. */
+  tidur = false;
+  /** Sisa waktu merapal mekanik. Selama itu ia diam. */
+  sisaRapal = 0;
 
   /** Pemain yang jejaknya sedang hilang, beserta sisa waktunya. */
   private readonly lupa = new Map<number, number>();
@@ -102,6 +112,7 @@ export class Monster {
     pengaliNyawa = 1,
   ) {
     this.data = dataMonster(jenis);
+    this.buta = this.data.buta;
     this.x = patroli[0]!.x;
     this.z = patroli[0]!.z;
     this.nyawa = this.nyawaMaks = Math.round(this.data.nyawa * pengaliNyawa);
@@ -169,7 +180,7 @@ export class Monster {
 
   /** Dipukul membuat monster menoleh ke penyerangnya. Monster buta hanya menebak dari bunyinya. */
   terluka(oleh: Titik & { id: number }): void {
-    if (this.data.buta || this.keadaan === 'mengejar') return;
+    if (this.buta || this.keadaan === 'mengejar') return;
     this.kejar(oleh);
   }
 
@@ -179,15 +190,16 @@ export class Monster {
     const sasaran = this.lupa.size ? semua.filter(diingat) : semua;
     const suara = this.lupa.size ? bunyi.filter(diingat) : bunyi;
     this.laju = 0;
-    if (this.sisaBeku > 0 || this.sisaOleng > 0) return [];
+    if (this.tidur || this.sisaBeku > 0 || this.sisaOleng > 0) return [];
 
     const telinga = { x: this.x, y: this.data.tinggiTelinga, z: this.z };
     const dipancing = this.sisaPancing > 0 ? sasaran.find((s) => s.id === this.pemancing) : undefined;
     const terdengar = dipancing ?? suaraTerkeras(telinga, suara, dunia.terhalang);
-    const terlihat = this.data.buta ? null : this.lihat(sasaran, telinga, dunia);
+    const terlihat = this.buta ? null : this.lihat(sasaran, telinga, dunia);
     this.rasakan(dt, terdengar, terlihat, !!dipancing, dunia);
 
     if (this.sisaTerjang > 0) return this.terjang(dt, sasaran, dunia);
+    if (this.sisaRapal > 0) return [];
     const hasil = this.serang(dt, sasaran);
     if (this.gerakanKe < 0 && this.sisaPulih <= 0) this.jalan(dt, dunia);
     return hasil;
@@ -195,7 +207,7 @@ export class Monster {
 
   /** Mengurangi sisa waktu semua efek yang menempel. */
   redakan(dt: number): void {
-    for (const k of ['sisaLambat', 'sisaBeku', 'sisaOleng', 'sisaTanda', 'kebalOleng', 'sisaPancing', 'sisaPulih', 'jedaDengar'] as const) {
+    for (const k of ['sisaLambat', 'sisaBeku', 'sisaOleng', 'sisaTanda', 'kebalOleng', 'sisaPancing', 'sisaPulih', 'jedaDengar', 'sisaRapal'] as const) {
       this[k] = Math.max(0, this[k] - dt);
     }
     if (this.sisaLambat <= 0) this.lambat = 0;
@@ -210,6 +222,12 @@ export class Monster {
 
   private lamaEfek(lama: number): number {
     return this.data.kelas === 'bos' ? lama * EFEK_MONSTER.pengaliBos : lama;
+  }
+
+  /** Berhenti untuk memakai mekanik. */
+  rapal(lama: number): void {
+    this.batalkanSerangan();
+    this.sisaRapal = lama;
   }
 
   private batalkanSerangan(): void {
@@ -332,7 +350,7 @@ export class Monster {
       return this.kenai(sasaran, g, g.sampai * 1.25);
     }
     if (this.keadaan !== 'mengejar' || this.hilang > 0 || this.sisaPulih > 0 || !korban) return [];
-    const pilih = this.data.gerakan.findIndex((g, i) => this.jeda[i]! <= 0 && jarak >= g.dari && jarak <= g.sampai);
+    const pilih = this.data.gerakan.findIndex((g, i) => this.jeda[i]! <= 0 && (g.fase ?? this.fase) === this.fase && jarak >= g.dari && jarak <= g.sampai);
     if (pilih >= 0) {
       const g = this.data.gerakan[pilih]!;
       this.gerakanKe = pilih;
@@ -398,7 +416,7 @@ export class Monster {
         : this.keadaan === 'curiga' || this.keadaan === 'mencari'
           ? this.data.kecepatanCuriga
           : this.data.kecepatanPatroli) *
-      (1 - this.lambat);
+      this.cepat * (1 - this.lambat);
     let sisa = kecepatan * dt;
     while (sisa > 0 && this.jalur.length) {
       const t = this.jalur[0]!;

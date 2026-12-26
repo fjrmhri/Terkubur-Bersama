@@ -14,6 +14,7 @@ import { jarakDariVolume, jarakLangkah, type SumberSuara } from '../../bersama/s
 import { buatSenjata, senjataBerjenis } from '../../bersama/tawaran';
 import type { Aksi } from '../../bersama/tubuh';
 import { ANGKA_ANOMALI } from '../../data/anomali';
+import { adalahBos, KALI_DAMAGE_BOS, KALI_NYAWA_BOS } from '../../data/bos';
 import { ANGKA_BEKAL, ID_BEKAL, RAMUAN, type IdBekal, type Ramuan } from '../../data/bekal';
 import { DATA_DEBUFF, DEBUFF, type Debuff } from '../../data/debuff';
 import { ID_GABUNGAN, type IdGabungan } from '../../data/gabungan';
@@ -25,6 +26,8 @@ import { ID_KARTU, type IdKartu } from '../../data/kartu';
 import { IRAMA, JENIS_SENJATA, type Irama } from '../../data/senjata';
 import { TANDA, type Tanda } from '../../data/tanda';
 import { WILAYAH, type NomorWilayah } from '../../data/wilayah';
+import { PengaturAdegan } from './adegan';
+import { PengaturBos } from './bos';
 import { PengaturEkspedisi } from './ekspedisi';
 import type { Kejadian } from './kejadian';
 import { PengaturMarkas, type AksiMarkas } from './markas';
@@ -83,7 +86,7 @@ export interface PotretMonster {
   bagian: number;
 }
 
-export const EFEK = { bakar: 1, darah: 2, lambat: 4, beku: 8, oleng: 16, ditandai: 32, menerjang: 64 };
+export const EFEK = { bakar: 1, darah: 2, lambat: 4, beku: 8, oleng: 16, ditandai: 32, menerjang: 64, merapal: 128, faseDua: 256, tidur: 512 };
 
 export interface Potret {
   waktu: number;
@@ -104,6 +107,7 @@ export type AksiTim =
   | { a: 'suara'; ke: number }
   | { a: 'lemparUlang' }
   | { a: 'beli'; id: IdBekal }
+  | { a: 'lewati' }
   | AksiMarkas;
 
 export interface PemainSimulasi {
@@ -155,6 +159,8 @@ export class Simulasi {
   readonly pengaruh: Pengaruh;
   readonly ekspedisi: PengaturEkspedisi;
   readonly markas: PengaturMarkas;
+  readonly bos: PengaturBos;
+  readonly adegan: PengaturAdegan;
   idHost = 0;
   namaPemain: (id: number) => string = () => '';
   private monsterKe = 0;
@@ -178,6 +184,8 @@ export class Simulasi {
     this.pengaruh = new Pengaruh(this);
     this.ekspedisi = new PengaturEkspedisi(this);
     this.markas = new PengaturMarkas(this);
+    this.bos = new PengaturBos(this);
+    this.adegan = new PengaturAdegan(this);
     if (awal) {
       this.tim = structuredClone(awal.tim);
       this.markas.lanjutkan(awal.bangunan ?? null);
@@ -207,6 +215,7 @@ export class Simulasi {
     this.kisi.clear();
     this.tempur.kosongkan();
     this.pengaruh.kosongkan();
+    this.bos.kosongkan();
     this.monster.clear();
     this.isiPenghuni();
     let i = 0;
@@ -230,7 +239,11 @@ export class Simulasi {
   }
 
   get pengaliNyawa(): number {
-    return PENGALI_NYAWA_PEMAIN[Math.min(4, Math.max(1, this.pemain.size)) - 1]! * (1 + (this.bulanDarah ? ANGKA_ANOMALI.bulanDarah.nyawa : 0));
+    return this.kaliNyawa(PENGALI_NYAWA_PEMAIN);
+  }
+
+  private kaliNyawa(menurutPemain: readonly number[]): number {
+    return menurutPemain[Math.min(4, Math.max(1, this.pemain.size)) - 1]! * (1 + (this.bulanDarah ? ANGKA_ANOMALI.bulanDarah.nyawa : 0));
   }
 
   private get bulanDarah(): boolean {
@@ -241,6 +254,7 @@ export class Simulasi {
     this.monster.clear();
     this.tempur.kosongkan();
     this.pengaruh.kosongkan();
+    this.bos.kosongkan();
   }
 
   /** Menyamakan tabrakan dan jalur monster dengan pintu yang tertutup. */
@@ -254,6 +268,7 @@ export class Simulasi {
     for (const p of this.ruangan.penghuni) {
       const m = new Monster(this.nomorMonster(), p.jenis, p.patroli);
       m.bagian = p.bagian;
+      m.tidur = adalahBos(p.jenis);
       this.monster.set(m.id, m);
     }
   }
@@ -344,6 +359,8 @@ export class Simulasi {
   aksi(id: number, a: AksiTim): void {
     const p = this.pemain.get(id);
     if (!p || !a) return;
+    if (a.a === 'lewati') return this.adegan.lewati(id);
+    if (this.adegan.berjalan) return;
     if (a.a === 'kartu' && ID_KARTU.includes(a.id)) this.ekspedisi.pilihKartu(id, a.id);
     else if (a.a === 'suara' && Number.isInteger(a.ke)) this.ekspedisi.pilihCabang(id, a.ke);
     else if (a.a === 'tanda' && TANDA.includes(a.tanda)) this.pilihTanda(id, a.tanda);
@@ -370,12 +387,14 @@ export class Simulasi {
   langkah(): void {
     this.waktu += this.dt * 1000;
     for (const p of this.pemain.values()) this.gerakkan(p);
+    if (this.adegan.berjalan) return this.adegan.langkah();
     this.tempur.langkah(this.dt);
     this.ekspedisi.langkah(this.dt);
     this.markas.langkah(this.dt);
     if (this.ekspedisi.tertidur) return;
     this.pengaruh.langkah(this.dt);
     if (this.markas.aktif) return;
+    this.bos.langkah(this.dt);
 
     const semua = this.berdiri;
     const sasaran = semua.map((p) => ({
@@ -384,17 +403,22 @@ export class Simulasi {
     const suara = semua.map((p): SumberSuara => ({
       id: p.id, x: p.gerak.x, y: p.gerak.y + tinggiMata(p.gerak.jongkok), z: p.gerak.z, jangkauan: p.jarakSuara,
     })).concat(this.pengaruh.suara);
-    const ganas = this.bulanDarah ? 1 + ANGKA_ANOMALI.bulanDarah.damage : 1;
     for (const m of this.monster.values()) {
       for (const s of m.langkah(this.dt, sasaran, suara, this.lingkungan)) {
         const korban = this.pemain.get(s.korban)!;
         const { x, y, z, jongkok } = korban.gerak;
         // Pukulan tidak menembus tembok dan pintu.
         if (this.fisika.terhalang({ x: m.x, y: m.data.tinggi * 0.7, z: m.z }, { x, y: y + tinggiMata(jongkok), z })) continue;
-        this.tempur.lukai(korban, m, s.gerakan.damage * ganas * this.kurangLevel(korban.id), s.gerakan.berat, s.arahX, s.arahZ, s.gerakan.debuff);
+        this.tempur.lukai(korban, m, s.gerakan.damage * this.kaliDamage(korban.id, m), s.gerakan.berat, s.arahX, s.arahZ, s.gerakan.debuff);
       }
     }
     this.pisahkanMonster();
+  }
+
+  /** Pengali damage monster ke satu pemain. */
+  kaliDamage(id: number, m: Monster): number {
+    const bos = m.data.kelas === 'bos' ? KALI_DAMAGE_BOS[Math.min(4, this.pemain.size) - 1]! : 1;
+    return bos * (this.bulanDarah ? 1 + ANGKA_ANOMALI.bulanDarah.damage : 1) * this.kurangLevel(id);
   }
 
   /** Level di bawah saran wilayah membuat damage monster naik. */
@@ -428,7 +452,10 @@ export class Simulasi {
           (m.sisaBeku > 0 ? EFEK.beku : 0) |
           (m.sisaOleng > 0 ? EFEK.oleng : 0) |
           (m.sisaTanda > 0 ? EFEK.ditandai : 0) |
-          (m.menerjang ? EFEK.menerjang : 0),
+          (m.menerjang ? EFEK.menerjang : 0) |
+          (m.sisaRapal > 0 ? EFEK.merapal : 0) |
+          (m.fase > 1 ? EFEK.faseDua : 0) |
+          (m.tidur ? EFEK.tidur : 0),
         bagian: m.bagian,
       })),
       pemain: [...this.pemain.values()].map((p) => ({
@@ -475,7 +502,7 @@ export class Simulasi {
       const m = new Monster(q.id, q.jenis, [{ x: q.x, z: q.z }, ...this.titikJaga(q)]);
       m.bagian = q.bagian;
       this.monsterKe = Math.max(this.monsterKe, q.id);
-      Object.assign(m, { x: q.x, z: q.z, nyawa: q.nyawa, nyawaMaks: q.nyawaMaks });
+      Object.assign(m, { x: q.x, z: q.z, nyawa: q.nyawa, nyawaMaks: q.nyawaMaks, tidur: !!(q.efek & EFEK.tidur) });
       m.lanjutkan(q.keadaan, q.arah);
       this.monster.set(q.id, m);
     }
@@ -510,9 +537,9 @@ export class Simulasi {
 
   /** Nyawa monster yang belum disentuh mengikuti jumlah pemain. */
   private sesuaikanNyawaMonster(): void {
-    const pengali = this.pengaliNyawa;
     for (const m of this.monster.values()) {
-      const maks = Math.round(m.data.nyawa * pengali);
+      if (m.data.tetap) continue;
+      const maks = Math.round(m.data.nyawa * this.kaliNyawa(m.data.kelas === 'bos' ? KALI_NYAWA_BOS : PENGALI_NYAWA_PEMAIN));
       if (maks <= m.nyawaMaks) continue;
       const bagian = m.nyawa / m.nyawaMaks;
       Object.assign(m, { nyawaMaks: maks, nyawa: maks * bagian });
@@ -537,7 +564,7 @@ export class Simulasi {
       p.jatah -= DT_MASUKAN;
       dihitung++;
       p.terakhir = m;
-      if (p.sisaJatuh > 0) continue;
+      if (p.sisaJatuh > 0 || this.adegan.berjalan) continue;
       if (hantu) {
         p.gerak = langkahHantu(this.fisika, p.gerak, m, DT_MASUKAN);
         continue;
@@ -648,6 +675,11 @@ export class Simulasi {
     this.aturBawaan(p.id, baru);
   }
 
+  /** Titik ini cukup lapang untuk monster kecil. */
+  titikBebas(t: Titik): boolean {
+    return this.kisiUkuran(0.4, 1).bebas(t);
+  }
+
   /** Jalan untuk pemain buatan. */
   cariJalan(dari: Titik, ke: Titik): Titik[] {
     return this.kisiUkuran(BADAN.jariJari + 0.05, BADAN.tinggiBerdiri).cari(dari, ke);
@@ -678,7 +710,7 @@ export class Simulasi {
       for (const { gerak: p } of orang) {
         const d = Math.hypot(m.x - p.x, m.z - p.z);
         const kurang = m.data.jariJari + BADAN.jariJari - d;
-        if (kurang <= 0 || p.y > m.data.tinggi) continue;
+        if (kurang <= 0 || p.y > m.data.tinggi || m.data.tetap) continue;
         const k = { x: m.x + ((m.x - p.x) / (d || 1)) * kurang, z: m.z + ((m.z - p.z) / (d || 1)) * kurang };
         if (this.kisiUntuk(m).bebas(k)) Object.assign(m, k);
       }
@@ -695,7 +727,7 @@ export class Simulasi {
         const uz = d > 0.001 ? dz / d : 0;
         for (const [m, arah] of [[a, -1], [b, 1]] as const) {
           const p = { x: m.x + ux * geser * arah, z: m.z + uz * geser * arah };
-          if (this.kisiUntuk(m).bebas(p)) Object.assign(m, p);
+          if (!m.data.tetap && this.kisiUntuk(m).bebas(p)) Object.assign(m, p);
         }
       }
     }

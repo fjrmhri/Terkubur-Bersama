@@ -3,6 +3,7 @@ import { BAHAN, type Hasil } from '../data/bahan';
 import {
   BAHAN_PANEN, BAHAN_UTAMA, IMBALAN, JENIS_LOKASI, LOKASI, LOKASI_BERANOMALI, LOKASI_BERARMOR, PENGALI_HASIL, PETA, SENJATA_PENDUKUNG, type JenisLokasi,
 } from '../data/lokasi';
+import { bosAsli, bosMini, SERPIHAN_MINI, type IdBos } from '../data/bos';
 import { JENIS_SENJATA, type JenisSenjata } from '../data/senjata';
 import { WILAYAH, type NomorWilayah } from '../data/wilayah';
 import { ambilAcak, ambilBerbobot, buatAcak, bulatAcak, kocok, turunkanSeed, type Acak } from './acak';
@@ -20,11 +21,19 @@ export interface Simpul {
   /** Ada armor di meja yang sama. */
   armor: boolean;
   anomali: IdAnomali[];
+  /** Penjaga di lapis terakhir. */
+  bos: IdBos | null;
   /** Cabang yang bisa dipilih di lapis berikutnya. */
   ke: number[];
 }
 
-export interface Peta {
+/** Yang mengubah isi peta selain wilayah dan seed. */
+export interface AturanPeta {
+  /** Bos wilayah ini sudah pernah dikalahkan, jadi yang muncul sisanya. */
+  ulang: boolean;
+}
+
+export interface Peta extends AturanPeta {
   wilayah: NomorWilayah;
   seed: number;
   /** Lapis pertama berisi satu dungeon, lapis terakhir berisi bos. */
@@ -77,7 +86,7 @@ function pilihSenjata(acak: Acak, lapis: number, jenis: JenisLokasi): JenisSenja
  */
 const POLA_ALTAR = [[2, 4], [3, 5], [3, 4]] as const;
 
-export function buatPeta(wilayah: NomorWilayah, seed: number): Peta {
+export function buatPeta(wilayah: NomorWilayah, seed: number, aturan: AturanPeta = { ulang: false }): Peta {
   const acak = buatAcak(turunkanSeed(seed, wilayah, 71));
   const takhta = wilayah === 5;
   const banyak = takhta ? PETA.lapisTakhta : PETA.lapis;
@@ -89,7 +98,7 @@ export function buatPeta(wilayah: NomorWilayah, seed: number): Peta {
     const benih = turunkanSeed(seed, wilayah, l, nomor);
     const anomali = pilihAnomali(buatAcak(turunkanSeed(benih, 4)), wilayah, l, jenis);
     return {
-      lapis: l, nomor, jenis, ke, anomali,
+      lapis: l, nomor, jenis, ke, anomali, bos: null,
       seed: benih,
       level: Math.round(dari + ((sampai - dari) * (l - 1)) / banyak),
       hasil: hasilBeranomali(hasilLokasi(jenis, wilayah), anomali.length),
@@ -113,6 +122,11 @@ export function buatPeta(wilayah: NomorWilayah, seed: number): Peta {
       jenis.map((j, n) => simpul(l, n, j, l === banyak ? [0] : [n - 1, n, n + 1].filter((k) => k >= 0 && k < PETA.lebar))),
     );
   }
-  lapis.push([simpul(banyak + 1, 0, 'bos', [])]);
-  return { wilayah, seed, lapis };
+  const akhir = simpul(banyak + 1, 0, 'bos', []);
+  const mini = aturan.ulang ? bosMini(wilayah) : [];
+  akhir.bos = mini.length ? ambilAcak(buatAcak(turunkanSeed(akhir.seed, 5)), mini) : bosAsli(wilayah);
+  // Jantung utuh hanya didapat dari bos asli.
+  if (mini.length) akhir.hasil = { inti: akhir.hasil.inti, serpihan: SERPIHAN_MINI[wilayah] };
+  lapis.push([akhir]);
+  return { wilayah, seed, ...aturan, lapis };
 }

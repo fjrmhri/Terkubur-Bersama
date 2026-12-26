@@ -1,3 +1,4 @@
+import type { JenisAdegan } from '../data/adegan';
 import type { IdAnomali } from '../data/anomali';
 import type { IdArmor } from '../data/armor';
 import type { Hasil } from '../data/bahan';
@@ -87,6 +88,8 @@ export const PULANG = -1;
 export interface KeadaanEkspedisi {
   wilayah: NomorWilayah;
   seed: number;
+  /** Wilayah yang bosnya sudah kalah, jadi berakhir dengan mini boss. */
+  ulang: boolean;
   /** Lapis yang sedang dijalani, mulai dari 1. */
   lapis: number;
   /** Nomor simpul yang dipilih di setiap lapis. */
@@ -126,7 +129,7 @@ export interface KeadaanEkspedisi {
 }
 
 export const ekspedisiBaru = (wilayah: NomorWilayah, seed: number, ubah: Partial<KeadaanEkspedisi> = {}): KeadaanEkspedisi => ({
-  wilayah, seed, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
+  wilayah, seed, ulang: false, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
   batas: 0, makan: 0, lempar: 0, bangkit: HANTU.bangkitSolo, gelombang: 0, absen: {}, hilang: null, akhir: null, masuk: {}, panen: {}, ...ubah,
 });
 
@@ -152,9 +155,20 @@ export interface KeadaanTim {
   /** Wilayah yang dipilih host di Meja Peta. */
   tujuan: NomorWilayah;
   santai: KeadaanSantai;
+  /** Cutscene yang sedang berjalan. */
+  adegan: KeadaanAdegan | null;
+}
+
+export interface KeadaanAdegan {
+  jenis: JenisAdegan;
+  wilayah: NomorWilayah;
+  /** Waktu mulai menurut jam simulasi, dalam milidetik. */
+  mulai: number;
+  /** Pemain yang setuju melewati. */
+  lewati: number[];
 }
 
 export const timKosong = (): KeadaanTim => ({
   versi: 1, babak: 'dungeon', tempat: { ke: 0, jenis: 'uji' }, meja: [], pemain: {}, siap: [], objek: {}, ekspedisi: null, nomorBarang: 100,
-  markas: null, simpanKe: 0, pemegang: 0, tujuan: 1, santai: santaiKosong(),
+  markas: null, simpanKe: 0, pemegang: 0, tujuan: 1, santai: santaiKosong(), adegan: null,
 });

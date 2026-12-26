@@ -4,9 +4,12 @@ import { dataSenjata, DATA_JENIS, type JenisSenjata } from '../../data/senjata';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
 import { cabangBerikut } from '../../bersama/tempat';
-import type { Simulasi } from './simulasi';
+import type { PemainSimulasi, Simulasi } from './simulasi';
 
 const DEKAT: ReadonlySet<JenisSenjata> = new Set(['pedang', 'perisai', 'lonceng']);
+
+/** Di dekat elite dan bos, stamina disisakan untuk menghindar. */
+const CADANGAN_STAMINA = 35;
 
 /** Pemain buatan untuk tes dan simulasi keseimbangan. Membaca simulasi langsung dan bermain sewajarnya. */
 export class Bot {
@@ -37,6 +40,16 @@ export class Bot {
     const jenis = dataSenjata(senjata.id).jenis;
     const data = DATA_JENIS[jenis];
     const { x, z } = p.gerak;
+    if (p.nyawa < p.sifat.nyawaMaks * 0.4) {
+      const slot = this.sim.tim.pemain[this.id]!.bekal.indexOf('potionNyawa');
+      if (slot >= 0) this.sim.aksi(this.id, { a: 'bekal', slot });
+    }
+    if (this.hindariBahaya(m, p)) return m;
+    // Bos baru bangun setelah semua pemain masuk ke arenanya.
+    if (musuh.tidur) {
+      this.dekati(m, musuh, 7);
+      return m;
+    }
     const mata = { x, y: p.gerak.y + tinggiMata(false), z };
     const jarak = Math.hypot(musuh.x - x, musuh.z - z);
     const terlihat = !this.sim.fisika.terhalang(mata, { x: musuh.x, y: musuh.data.tinggi * 0.7, z: musuh.z });
@@ -79,8 +92,21 @@ export class Bot {
       // Lepaskan tali setelah tarikan penuh.
       this.tahanTarik = p.gerak.tarik >= 1 && p.gerak.jedaSerang <= 0 ? 0 : this.tahanTarik + 1;
       m.serang = this.tahanTarik > 1;
-    } else m.serang = true;
+    } else m.serang = !musuh.besar || jarak > 6 || p.gerak.stamina > CADANGAN_STAMINA;
     return m;
+  }
+
+  /** Keluar dari lingkaran bahaya di lantai sebelum mengenai. */
+  private hindariBahaya(m: Masukan, p: PemainSimulasi): boolean {
+    const { x, z } = p.gerak;
+    // Kadang terlambat bereaksi, seperti pemain sungguhan.
+    const b = this.sim.bos.bahaya.find((b) => b.jenis !== 'tumbuh' && b.sisa < 0.9 && Math.sin(b.x * 91 + b.z * 47 + this.id) > -0.4 && Math.hypot(b.x - x, b.z - z) < b.r + 0.5);
+    if (!b) return false;
+    m.putar = Math.hypot(b.x - x, b.z - z) < 0.05 ? this.acak() * 6 : Math.atan2(b.x - x, b.z - z);
+    m.maju = 1;
+    m.lari = true;
+    m.hindar = b.sisa < 0.3 && p.gerak.stamina > 25;
+    return true;
   }
 
   private mauJurus(jenis: JenisSenjata, bagianNyawa: number, jarak: number): boolean {
@@ -152,8 +178,10 @@ export class Bot {
     let nilai = Infinity;
     const terkunci = this.terkunci;
     for (const m of this.sim.monster.values()) {
+      // Akar teman didahulukan. Akar sendiri hanya dipotong kalau tidak ada yang bisa menolong.
+      if (m.mengikat === this.id && this.sim.berdiri.some((p) => p.id !== this.id && !p.debuff.terikat)) continue;
       if (terkunci.has(m.bagian) && !diDalam(this.sim.ruangan.bagian[m.bagian]!, { x, z })) continue;
-      const n = Math.hypot(m.x - x, m.z - z) - (m.sadar ? 6 : 0);
+      const n = Math.hypot(m.x - x, m.z - z) - (m.sadar ? 6 : 0) - (m.mengikat ? 40 : 0);
       if (n < nilai) {
         nilai = n;
         terbaik = m;

@@ -12,7 +12,10 @@ import type { NomorWilayah } from '../data/wilayah';
 import { bersihkanNama } from './teks';
 
 /** Dinaikkan kalau bentuk simpanan berubah. Simpanan lama diubah oleh `naikkanBentuk`. */
-export const BENTUK_SIMPANAN = 2;
+export const BENTUK_SIMPANAN = 3;
+
+export const ID_CERITA = ['pembukaan', 'wilayah1', 'wilayah2', 'wilayah3', 'wilayah4', 'wilayah5'] as const;
+export type IdCerita = (typeof ID_CERITA)[number];
 
 export type IdPerlengkapan = IdSenjata | IdArmor;
 export interface CatatanArsip {
@@ -59,6 +62,8 @@ export interface Markas {
   kostum: IdKostum[];
   anggota: Record<string, DataAnggota>;
   perjalanan: Perjalanan | null;
+  /** Cutscene yang sudah ditonton tim. */
+  cerita: IdCerita[];
 }
 
 const nol = <K extends string>(kunci: readonly K[]) => Object.fromEntries(kunci.map((k) => [k, 0])) as Record<K, number>;
@@ -81,6 +86,7 @@ export function markasBaru(): Markas {
     kostum: [],
     anggota: {},
     perjalanan: null,
+    cerita: [],
   };
 }
 
@@ -307,6 +313,7 @@ export function periksaMarkas(data: unknown): string | null {
   if (!bulat(m.ekspedisi, 0, SIMPAN.maksDipakai)) return 'ekspedisi';
   if (!MAKAN_BERSAMA.nyawa.slice(0, m.bangunan.dapur + 1).includes(m.makan)) return 'makan';
   if (!daftarUnik(m.hiasan, HIASAN_HADIAH) || !daftarUnik(m.kostum, ID_KOSTUM)) return 'hadiah';
+  if (!daftarUnik(m.cerita, ID_CERITA)) return 'cerita';
   if (!objek(m.anggota) || Object.keys(m.anggota).length > SIMPAN.maksAnggota) return 'anggota';
   for (const [nama, a] of Object.entries(m.anggota)) {
     if (!nama || bersihkanNama(nama) !== nama || !objek(a) || !bulat(a.xp, 0, SIMPAN.maksXp) || (a.kostum !== null && !m.kostum.includes(a.kostum as IdKostum))) return 'anggota';
@@ -320,8 +327,11 @@ export function periksaMarkas(data: unknown): string | null {
   return null;
 }
 
-/** Mengubah simpanan dari bentuk lama. Bentuk 2 menambahkan bekal yang dibawa ke `perjalanan`. */
+/** Mengubah simpanan dari bentuk lama. Bentuk 2 menambahkan bekal ke `perjalanan`, bentuk 3 menambahkan `cerita`. */
 export function naikkanBentuk(data: unknown): unknown {
-  if (!objek(data) || data.bentuk !== 1) return data;
-  return { ...data, bentuk: BENTUK_SIMPANAN, perjalanan: objek(data.perjalanan) ? { ...data.perjalanan, bekal: [] } : null };
+  if (!objek(data)) return data;
+  let m = data;
+  if (m.bentuk === 1) m = { ...m, bentuk: 2, perjalanan: objek(m.perjalanan) ? { ...m.perjalanan, bekal: [] } : null };
+  if (m.bentuk === 2) m = { ...m, bentuk: 3, cerita: [] };
+  return m;
 }

@@ -669,11 +669,13 @@ Nyawa berikut untuk satu pemain, sebelum dikalikan jumlah pemain.
 
 | Bos | Nyawa | Damage pukulan biasa |
 | --- | --- | --- |
-| Ibu Akar | 2.600 | 30 |
+| Ibu Akar | 6.000 | 30 |
 | Kepala Biara | 4.600 | 38 |
 | Si Penggali | 6.200 | 46 |
 | Ratu Jelaga | 9.000 | 54 |
 | Raja yang Dikubur | 12.500 | 60 |
+
+Nyawa bos dikalikan 1; 1,6; 2,5; dan 3,5 untuk satu sampai empat pemain, sedikit lebih tinggi dari monster biasa karena seluruh tim memukul satu sasaran. Damage bos dikalikan 0,65; 0,85; 1; dan 1, karena pemain solo tidak punya teman yang memancing atau menyembuhkan. Angka Ibu Akar disetel dari simulasi pemain buatan sampai pertarungan berlangsung sekitar tiga sampai enam menit.
 
 ### XP dan hasil lokasi
 

@@ -4,6 +4,10 @@ import type { JenisSenjata } from '../../data/senjata';
 export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya' | 'kapak';
 export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan';
 
+/** Bahaya bertanda di lantai sebelum mengenai pemain. */
+export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan';
+export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak';
+
 /** Hal sesaat yang ditampilkan dan dibunyikan setiap klien. */
 export type Kejadian =
   /** Pemain terkena serangan. */
@@ -25,4 +29,9 @@ export type Kejadian =
   | { j: 'armorHancur'; id: number }
   /** Pemberitahuan singkat untuk seluruh tim, atau untuk satu pemain. */
   | { j: 'kabar'; teks: string; id?: number }
+  | { j: 'bahaya'; jenis: JenisBahaya; x: number; z: number; r: number; lama: number }
+  /** Bos mulai memakai satu mekanik. */
+  | { j: 'bos'; m: number; tanda: TandaBos; lama: number }
+  /** Voice seluruh tim tertutup. */
+  | { j: 'bungkam'; lama: number }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };

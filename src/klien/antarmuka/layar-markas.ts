@@ -3,6 +3,7 @@ import type { KeadaanTim } from '../../bersama/perlengkapan';
 import {
   adalahIdArmor, batasLevelArsip, batasUpgrade, biayaLevel, biayaTingkat, bisaBuat, cukup, hargaUpgrade, ID_PERLENGKAPAN, kapasitas, levelDariXp, type CatatanArsip, type IdPerlengkapan, type Markas,
 } from '../../bersama/simpanan';
+import { wilayahTertinggi } from '../../bersama/dungeon';
 import { teksEfekArmor } from '../../bersama/armor';
 import { dataArmor, KELAS_ARMOR } from '../../data/armor';
 import { dataBekal, ID_BEKAL, type IdBekal } from '../../data/bekal';
@@ -155,12 +156,12 @@ function mejaPeta({ tim, markas: m, id, host, anggota, lakukan }: Konteks): HTML
   const belum = anggota.filter((a) => a.id !== idHost && !tim.siap.includes(a.id));
   const wilayah = (Object.keys(WILAYAH).map(Number) as NomorWilayah[]).map((n) => {
     const w = WILAYAH[n];
-    const buka = n <= m.wilayah;
+    const buka = n <= wilayahTertinggi(m);
     return el('button', { type: 'button', class: `cabang ${tim.tujuan === n ? 'dipilih' : ''}`, disabled: !buka || !host, 'aria-pressed': String(tim.tujuan === n), 'data-wilayah': String(n), click: () => lakukan({ a: 'tujuan', wilayah: n }) },
       el('div', { class: 'isi-cabang' },
         el('h3', {}, w.nama),
         el('p', { class: 'redup' }, w.level[0] === w.level[1] ? `Level ${w.level[0]}` : `Level ${w.level[0]} sampai ${w.level[1]}`),
-        el('p', { class: 'kecil' }, buka ? w.suasana : `Terkunci. Kalahkan bos ${WILAYAH[(n - 1) as NomorWilayah].nama} dulu.`),
+        el('p', { class: 'kecil' }, buka ? w.suasana : n <= m.wilayah ? 'Segelnya terbuka, tetapi jalannya belum ada di versi ini.' : `Terkunci. Kalahkan bos ${WILAYAH[(n - 1) as NomorWilayah].nama} dulu.`),
       ));
   });
   const ada = ID_BEKAL.filter((b) => m.bekal[b]);

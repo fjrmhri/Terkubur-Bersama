@@ -9,6 +9,7 @@ import { pakaiStamina, type Aksi } from '../../bersama/tubuh';
 import { ANGKA_ANOMALI } from '../../data/anomali';
 import { AUS_ARMOR } from '../../data/armor';
 import { ANGKA_BEKAL, RAMUAN } from '../../data/bekal';
+import { IKATAN } from '../../data/bos';
 import type { Debuff } from '../../data/debuff';
 import { EFEK_MONSTER } from '../../data/efek';
 import { ANGKA_GABUNGAN } from '../../data/gabungan';
@@ -157,7 +158,7 @@ export class Tempur {
   }
 
   pukul(oleh: PemainSimulasi | null, m: Monster, h: Hantaman): number {
-    if (!m.hidup || (oleh && !this.lawan(oleh.id, m))) return 0;
+    if (!m.hidup || m.tidur || (oleh && !this.lawan(oleh.id, m))) return 0;
     const s = oleh?.sifat;
     let buff = h.buff ?? 0;
     let critical = false;
@@ -177,7 +178,8 @@ export class Tempur {
       if (s.khas.algojo && m.nyawa < m.nyawaMaks * s.khas.algojo.batasNyawa) buff += s.khas.algojo.damage;
       critical = this.sim.acak() < batasiCritical(s.critical) || (belakang && !m.sadar && !!s.daya.pastiCritical);
     }
-    const damage = oleh ? damageAkhir({ damage: h.damage, buff, critical, titikLemah: !!h.titikLemah }) : h.damage;
+    let damage = oleh ? damageAkhir({ damage: h.damage, buff, critical, titikLemah: !!h.titikLemah }) : h.damage;
+    if (oleh && m.mengikat === oleh.id && this.sim.berdiri.some((t) => t !== oleh && !t.debuff.terikat)) damage *= IKATAN.potongSendiri;
     if (m.pemilik) this.pukulPemain(oleh, m, damage * DUEL.damage);
     else m.nyawa -= damage;
     const di = h.di ?? { x: m.x, y: m.data.tinggi * 0.6, z: m.z };
@@ -268,9 +270,14 @@ export class Tempur {
     if (!this.sim.ekspedisi.jadiHantu(p)) p.sisaJatuh = this.sim.markas.santai.duel.lamaJatuh ?? JATUH.lama;
   }
 
+  /** Menghilangkan monster tanpa dihitung sebagai bunuhan. */
+  hancurkan(m: Monster): void {
+    if (this.sim.monster.delete(m.id)) this.sim.catat({ j: 'mati', m: m.id, x: m.x, z: m.z });
+  }
+
   private matikan(m: Monster, oleh: PemainSimulasi | null): void {
-    this.sim.monster.delete(m.id);
-    this.sim.catat({ j: 'mati', m: m.id, x: m.x, z: m.z });
+    this.hancurkan(m);
+    this.sim.bos.mati(m);
     const { pengaruh } = this.sim;
     if (m.bakar.sisa > 0) {
       const daya = this.sim.pemain.get(m.bakar.oleh)?.sifat.daya;

@@ -1,4 +1,6 @@
-export const DEBUFF = ['berdarah', 'racun', 'membeku', 'terkutuk', 'tuli'] as const;
+import { IKATAN } from './bos';
+
+export const DEBUFF = ['berdarah', 'racun', 'membeku', 'terkutuk', 'tuli', 'terikat'] as const;
 export type Debuff = (typeof DEBUFF)[number];
 
 export interface DataDebuff {
@@ -16,6 +18,7 @@ export const DATA_DEBUFF: Record<Debuff, DataDebuff> = {
   membeku: { nama: 'Membeku', efek: 'Gerak −25%', lama: 4, kecepatan: -0.25 },
   terkutuk: { nama: 'Terkutuk', efek: 'Penyembuhan yang diterima −25%', lama: 20, sembuhTerima: -0.25 },
   tuli: { nama: 'Tuli', efek: 'Suara teman teredam', lama: 10 },
+  terikat: { nama: 'Terikat', efek: 'Tidak bisa bergerak sampai akarnya dipotong', lama: 14, kecepatan: -1, nyawaPerDetik: IKATAN.nyawaPerDetik },
 };
 /** Penguat voice teman selama Tuli. */
 export const VOICE_TULI = 0.2;

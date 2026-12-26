@@ -5,6 +5,7 @@ import {
   adalahIdArmor, batasUpgrade, bayar, beliUpgrade, catatPakai, cukup, daftarkan, ID_PERLENGKAPAN, kembalikanBekal, makanBersama, masakIkan, naikkanTingkat, naikLevel, naikRarity, racik, simpanBahan, slotBekal, terimaPulang,
   type IdPerlengkapan, type Markas,
 } from '../../bersama/simpanan';
+import { wilayahTertinggi } from '../../bersama/dungeon';
 import { bangunTempat } from '../../bersama/tempat';
 import type { Titik } from '../../bersama/ruangan';
 import { ID_BEKAL, dataBekal, type IdBekal } from '../../data/bekal';
@@ -101,13 +102,14 @@ export class PengaturMarkas {
     this.semua = true;
     // Server belum punya potongan milik tim baru, jadi simpanan pertama wajib menyertakannya.
     if (!bangunan) this.tandai(false, true);
-    this.tim.tujuan = markas.wilayah;
+    this.tim.tujuan = wilayahTertinggi(markas);
     if (markas.perjalanan) {
       const { masuk } = terimaPulang(markas, markas.perjalanan);
       this.kabar(`Hasil perjalanan terakhir diselamatkan: ${teksHasil(masuk) || 'tidak ada bahan'}.`);
       this.tandai(true);
     }
     this.masuk();
+    this.sim.adegan.putarSekali('pembukaan', 'pembukaan', 1);
   }
 
   /** Memindahkan tim ke markas. Bekal yang tersisa kembali ke gudang. */
@@ -242,7 +244,7 @@ export class PengaturMarkas {
         this.tim.versi++;
         return;
       case 'tujuan':
-        if (p.id !== this.sim.idHost || !Number.isInteger(a.wilayah) || a.wilayah < 1 || a.wilayah > m.wilayah) return;
+        if (p.id !== this.sim.idHost || !Number.isInteger(a.wilayah) || a.wilayah < 1 || a.wilayah > wilayahTertinggi(m)) return;
         this.tim.tujuan = a.wilayah;
         this.tim.versi++;
         return;

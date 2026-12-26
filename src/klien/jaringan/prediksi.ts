@@ -16,6 +16,8 @@ export class Prediksi {
   sifat: SifatTubuh = SIFAT_BAWAAN;
   jatuh = false;
   hantu = false;
+  /** Selama cutscene, badan tidak bergerak. */
+  beku = false;
   private cepat = 1;
   private lalu: KeadaanGerak;
   private belum: Masukan[] = [];
@@ -58,7 +60,7 @@ export class Prediksi {
   }
 
   private maju(k: KeadaanGerak, m: Masukan, aksi: Aksi[] = []): KeadaanGerak {
-    if (this.jatuh) return k;
+    if (this.jatuh || this.beku) return k;
     if (this.hantu) return langkahHantu(this.fisika, k, m, DT);
     const sifat = this.cepat === 1 ? this.sifat : { ...this.sifat, kecepatan: this.sifat.kecepatan * this.cepat };
     return langkahGerak(this.fisika, k, m, DT, sifat, aksi);

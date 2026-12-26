@@ -4,6 +4,7 @@ import { Monster } from '../../bersama/monster';
 import { adalahArmor, adalahHantu, bawaanKosong, ekspedisiBaru, PULANG, type Absen, type AkhirEkspedisi, type Bawaan, type KeadaanEkspedisi } from '../../bersama/perlengkapan';
 import { imbalanLokasi } from '../../bersama/peta';
 import { diDalam, type Objek } from '../../bersama/ruangan';
+import { wilayahTertinggi } from '../../bersama/dungeon';
 import { denganPengumpul, levelAnggota, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { isiArmor, isiMeja } from '../../bersama/tawaran';
@@ -67,12 +68,13 @@ export class PengaturEkspedisi {
     const { markas } = this.tim;
     // Bekal yang disiapkan di Meja Peta ikut berangkat.
     for (const b of Object.values(this.tim.pemain)) Object.assign(b, { senjata: null, armor: null, kartu: [], pilihTanda: null, penangkal: [], hantu: false, terlambat: false, lelah: 0 });
-    this.tim.ekspedisi = ekspedisiBaru(wilayah, seed, { makan: markas?.makan ?? 0, lempar: markas?.upgrade.lemparUlang ?? 0 });
+    this.tim.ekspedisi = ekspedisiBaru(wilayah, seed, { ulang: !!markas && markas.tamat >= wilayah, makan: markas?.makan ?? 0, lempar: markas?.upgrade.lemparUlang ?? 0 });
     if (markas) {
       markas.makan = 0;
       this.selamatkan();
     }
     this.masuk();
+    this.sim.adegan.putarSekali('wilayah', `wilayah${wilayah}`, wilayah);
   }
 
   /** Pindah ke lokasi yang sudah ditulis di `jalur`. */
@@ -249,7 +251,10 @@ export class PengaturEkspedisi {
     if (this.penjaga(o.bagian) === 0) this.aturPintu(o, false);
     else if (!tertutup && this.sim.berdiri.length && this.sim.berdiri.every((p) => diDalam(b, p.gerak, -1.2)) && this.semuaPenjagaDi(o.bagian)) {
       this.aturPintu(o, true);
-      this.sim.catat({ j: 'kabar', teks: 'Pintu tertutup. Kalahkan penjaganya.' });
+      if (this.sim.bos.bos) {
+        this.sim.bos.bangunkan();
+        this.sim.adegan.putar('bos', this.e!.wilayah);
+      } else this.sim.catat({ j: 'kabar', teks: 'Pintu tertutup. Kalahkan penjaganya.' });
     }
   }
 
@@ -257,6 +262,15 @@ export class PengaturEkspedisi {
     this.tim.objek[o.id] = 1;
     tambahHasil(this.e!.hasil, o.isi ?? {});
     this.sim.catat({ j: 'kabar', teks: teksHasil(o.isi ?? {}) });
+    this.berubah();
+  }
+
+  /** Hasil bos masuk ke kantong tim begitu ia mati. */
+  terimaDariBos(): void {
+    const s = this.e && simpulKini(this.tim);
+    if (!s?.bos) return;
+    tambahHasil(this.e!.hasil, s.hasil);
+    this.sim.catat({ j: 'kabar', teks: teksHasil(s.hasil) });
     this.berubah();
   }
 
@@ -292,7 +306,7 @@ export class PengaturEkspedisi {
     e.xp += xp;
     e.jiwa += jiwa;
     this.sim.bersihkanMonster();
-    if (e.lapis >= this.lapisAkhir) return this.akhiri('tamat');
+    if (jenis === 'bos') return this.akhiri('tamat');
     for (const b of Object.values(this.tim.pemain)) if (!adalahHantu(b)) b.lelah += KARAKTER.lelahPerDungeon;
     this.selamatkan();
     this.bagikanKartu();
@@ -397,10 +411,6 @@ export class PengaturEkspedisi {
     this.berubah();
   }
 
-  private get lapisAkhir(): number {
-    return this.e!.wilayah === 5 ? PETA.lapisTakhta : PETA.lapis;
-  }
-
   private bagikanKartu(): void {
     const e = this.e!;
     const dipilih = e.kartuTim.map((k) => k.id);
@@ -459,6 +469,13 @@ export class PengaturEkspedisi {
       Object.assign(e, { hasil: bawa.hasil, xp: bawa.xp, jiwa: bawa.jiwa }, terimaPulang(markas, bawa));
       for (const [nama, level] of lama) if (levelAnggota(markas, nama) > level) this.sim.markas.kabar(`${nama} naik ke level ${levelAnggota(markas, nama)}.`);
       this.sim.markas.tandai(true);
+    }
+    if (akhir === 'gugur') this.sim.adegan.putar('kalah', e.wilayah);
+    if (akhir === 'tamat' && markas && !e.ulang) {
+      markas.tamat = Math.max(markas.tamat, e.wilayah);
+      markas.wilayah = Math.max(markas.wilayah, Math.min(5, e.wilayah + 1)) as NomorWilayah;
+      this.tim.tujuan = wilayahTertinggi(markas);
+      this.sim.adegan.putar('segel', e.wilayah);
     }
     // Bekal yang tersisa sudah kembali ke gudang.
     for (const b of semua) Object.assign(b, { bekal: b.bekal.map(() => null), hantu: false, terlambat: false });

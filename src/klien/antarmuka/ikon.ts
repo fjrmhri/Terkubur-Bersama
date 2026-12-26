@@ -84,6 +84,7 @@ const JALUR_DEBUFF: Record<Debuff, string> = {
   membeku: SALJU,
   terkutuk: 'M12 2l10.5 19h-21zm0 7.5c-2.3 0-4.2 2.3-5 4.5.8 2.2 2.7 4 5 4s4.2-1.8 5-4c-.8-2.2-2.7-4.5-5-4.5zm0 2.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
   tuli: `${TELINGA}M3.2 1.8l19 19-1.4 1.4-19-19z`,
+  terikat: 'M12 5a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 5zM7 23v-7c0-2.8 2-4.5 5-4.5s5 1.7 5 4.5v7zM3 23C2 15 4 10 9 9c4-.8 7-3 7.5-8l2 .3C18 8 14.5 10.5 10 11.3 6 12 4.5 16 5.5 23zm18 0c1-6-1-10-6-12.5l1-1.7C22 11.5 24 16 23 23z',
 };
 export const ikonDebuff = (d: Debuff) => svg(JALUR_DEBUFF[d], 'currentColor', DATA_DEBUFF[d].nama);
 

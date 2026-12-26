@@ -1,0 +1,128 @@
+import { type BufferAttribute, type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, type MeshLambertMaterial, Sprite, SpriteMaterial, TubeGeometry, Vector3 } from 'three';
+import { EFEK, type PotretMonster } from '../jaringan/simulasi';
+import { BAHAN_DASAR, gabungBersama, olah, teksturPendar } from './bentuk';
+
+export const KULIT = 0x777a70;
+export const KULIT_GELAP = 0x454039;
+export const DAGING = 0x4d1712;
+export const TULANG = 0xa8a390;
+
+const LAMA_KILAT = 0.16;
+const LAMA_MATI = 1.6;
+
+let bahanNadi: SpriteMaterial | null = null;
+/** Denyut merah yang tetap terlihat di balik dinding. */
+function nadi(): Sprite {
+  bahanNadi ??= new SpriteMaterial({ map: teksturPendar(), color: 0xe04836, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+  const s = new Sprite(bahanNadi);
+  s.renderOrder = 8;
+  return s;
+}
+
+/** Yang sama di semua monster: letak, kilat saat terkena, warna efek, dan rebah saat mati. */
+export abstract class RupaMonster {
+  readonly grup = new Group();
+  protected readonly bahan = BAHAN_DASAR.clone();
+  protected laju = 0;
+  protected fase = Math.random() * 6;
+  private kilat = 0;
+  private mati = 0;
+  private nadi: Sprite | null = null;
+
+  /** Menggerakkan bagian tubuh. `pukul` 0 sampai 1 selama ancang-ancang serangan. */
+  protected abstract animasi(m: PotretMonster, waktu: number, dt: number): void;
+
+  gerak(m: PotretMonster, lantai: number, waktu: number, dt: number): void {
+    const beku = !!(m.efek & (EFEK.beku | EFEK.oleng));
+    this.grup.position.set(m.x, lantai, m.z);
+    this.grup.rotation.y = m.arah;
+    this.laju += (m.laju - this.laju) * Math.min(1, dt * 8);
+    this.grup.rotation.z += ((m.efek & EFEK.oleng ? 0.22 : 0) - this.grup.rotation.z) * Math.min(1, dt * 9);
+    if (!beku) this.animasi(m, waktu, dt);
+    this.kilat = Math.max(0, this.kilat - dt);
+    const e = this.bahan.emissive;
+    if (this.kilat > 0) e.setRGB(0.55, 0.42, 0.3).multiplyScalar(this.kilat / LAMA_KILAT);
+    else if (m.efek & EFEK.beku) e.setHex(0x1d3f5c);
+    else if (m.efek & EFEK.bakar) e.setHex(0x6a2a08).multiplyScalar(0.7 + 0.3 * Math.sin(waktu * 21));
+    else if (m.efek & EFEK.lambat) e.setHex(0x0c1f2e);
+    else if (m.efek & EFEK.darah) e.setHex(0x2c0503);
+    else e.setHex(0);
+  }
+
+  /** Denyut Nadi: menandai musuh yang berdarah, juga di balik dinding. */
+  aturNadi(tampil: boolean, tinggi: number, waktu: number): void {
+    if (tampil && !this.nadi) this.grup.add((this.nadi = nadi()));
+    if (!this.nadi) return;
+    this.nadi.visible = tampil;
+    this.nadi.position.y = tinggi * 0.6;
+    this.nadi.scale.setScalar(0.9 + 0.35 * Math.max(0, Math.sin(waktu * 6.5)) ** 3);
+  }
+
+  kena(): void {
+    this.kilat = LAMA_KILAT;
+  }
+
+  /** Mengembalikan false kalau tubuhnya sudah habis tenggelam. */
+  rebah(dt: number): boolean {
+    this.mati += dt;
+    const t = Math.min(1, this.mati / 0.45);
+    this.bahan.emissive.setHex(0);
+    if (this.nadi) this.nadi.visible = false;
+    this.grup.rotation.z = t * t * 1.45;
+    this.grup.position.y -= this.mati > 0.7 ? dt * 0.9 : 0;
+    return this.mati < LAMA_MATI;
+  }
+
+  lepas(): void {
+    this.grup.removeFromParent();
+    this.bahan.dispose();
+  }
+}
+
+export interface Anggota {
+  pangkal: Group;
+  tengah: Group;
+}
+
+export function anggotaBadan(kunci: string, bahan: MeshLambertMaterial, atas: number, bawah: number, tebal: number, ujung: () => BufferGeometry[]): Anggota {
+  const pangkal = new Group();
+  const tengah = new Group();
+  pangkal.add(
+    gabungBersama(`${kunci}:atas`, () => [
+      olah(new CylinderGeometry(tebal * 0.7, tebal, atas, 6, 2).translate(0, -atas / 2, 0), { warna: KULIT, goyang: tebal * 0.22, ragam: 0.28 }),
+      olah(new IcosahedronGeometry(tebal * 1.05, 0), { warna: KULIT_GELAP, goyang: 0.01 }),
+    ], bahan),
+  );
+  tengah.add(
+    gabungBersama(`${kunci}:bawah`, () => [
+      olah(new IcosahedronGeometry(tebal * 0.95, 0), { warna: TULANG, goyang: 0.008 }),
+      olah(new CylinderGeometry(tebal * 0.45, tebal * 0.72, bawah, 6, 2).translate(0, -bawah / 2, 0), { warna: KULIT_GELAP, goyang: tebal * 0.2, ragam: 0.28 }),
+      ...ujung(),
+    ], bahan),
+  );
+  tengah.position.y = -atas;
+  pangkal.add(tengah);
+  return { pangkal, tengah };
+}
+
+export function cakar(y: number): BufferGeometry[] {
+  return [-0.07, -0.02, 0.03, 0.08].flatMap((x, i) => [
+    olah(new CylinderGeometry(0.014, 0.02, 0.2, 4), { warna: KULIT_GELAP, posisi: [x, y - 0.1, 0], putar: [0.1, 0, x * 2] }),
+    olah(new ConeGeometry(0.018, 0.17 + (i % 2) * 0.04, 4).rotateX(Math.PI), { warna: TULANG, posisi: [x * 1.5, y - 0.27, -0.02], putar: [0.25, 0, x * 2] }),
+  ]);
+}
+
+/** Akar atau dahan yang meruncing sepanjang jalurnya. */
+export function akarLancip(jalur: readonly (readonly [number, number, number])[], pangkal: number, ujung: number, ruas = 8, sisi = 5): BufferGeometry {
+  const kurva = new CatmullRomCurve3(jalur.map((t) => new Vector3(...t)));
+  const g = new TubeGeometry(kurva, ruas, 1, sisi);
+  const p = g.getAttribute('position');
+  const [t, pusat] = [new Vector3(), new Vector3()];
+  for (let i = 0; i < p.count; i++) {
+    const s = Math.floor(i / (sisi + 1)) / ruas;
+    kurva.getPointAt(s, pusat);
+    t.fromBufferAttribute(p as BufferAttribute, i).sub(pusat).multiplyScalar(pangkal + (ujung - pangkal) * s).add(pusat);
+    p.setXYZ(i, t.x, t.y, t.z);
+  }
+  return g;
+}

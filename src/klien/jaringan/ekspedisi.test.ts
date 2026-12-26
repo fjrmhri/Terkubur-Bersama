@@ -85,18 +85,18 @@ describe('jalannya ekspedisi', () => {
     expect(t.sim.tim.objek[peti]).toBe(1);
   });
 
-  it.each([1, 2, 3])('dua pemain buatan menamatkan lima dungeon, seed %i', (seed) => {
+  it.each([1, 2, 3])('dua pemain buatan menamatkan lima dungeon dan bosnya, seed %i', (seed) => {
     const t = new Tim(2, seed * 31);
     const { sim } = t;
     const timDipilih: IdKartu[] = [];
-    for (let l = 1; l <= 5; l++) {
+    for (let l = 1; l <= 6; l++) {
       const simpul = simpulKini(sim.tim)!;
       const sebelum = { ...sim.tim.ekspedisi!.hasil };
       expect(sim.tim.babak).toBe('dungeon');
       expect(simpul.lapis).toBe(l);
       expect(t.sampai(() => sim.tim.babak !== 'dungeon', 900), `lapis ${l} ${simpul.jenis}`).toBe(true);
       for (const b of BAHAN) expect((sim.tim.ekspedisi!.hasil[b] ?? 0) - (sebelum[b] ?? 0)).toBe(simpul.hasil[b] ?? 0);
-      if (l === 5) break;
+      if (l === 6) break;
       expect(['kartu', 'peta']).toContain(sim.tim.babak);
       const { tawaran } = sim.tim.ekspedisi!;
       for (const isi of Object.values(tawaran)) for (const id of isi) expect(timDipilih).not.toContain(id);
@@ -107,7 +107,7 @@ describe('jalannya ekspedisi', () => {
     }
     expect(sim.tim.babak).toBe('hasil');
     expect(sim.tim.ekspedisi!.akhir).toBe('tamat');
-    expect(sim.tim.ekspedisi!.xp).toBe(225);
+    expect(sim.tim.ekspedisi!.xp).toBe(325);
   }, 60_000);
 
   it('tim bisa pulang setelah satu dungeon dengan suara terbanyak', () => {

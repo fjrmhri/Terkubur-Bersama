@@ -2,7 +2,7 @@ import { totalIsi } from '../../bersama/bangun';
 import { Fisika, MASUKAN_DIAM, type Masukan } from '../../bersama/gerak';
 import { adalahArmor } from '../../bersama/perlengkapan';
 import type { JenisObjek } from '../../bersama/ruangan';
-import { markasBaru, type Markas } from '../../bersama/simpanan';
+import { ID_CERITA, markasBaru, type Markas } from '../../bersama/simpanan';
 import type { IdPotongan } from '../../data/markas';
 import { RUANGAN_UJI } from '../../data/ruangan-uji';
 import type { Kejadian } from './kejadian';
@@ -15,6 +15,7 @@ export class Markas3d {
   private nomor = 0;
 
   constructor(nama: string[], ubah: (m: Markas) => void = () => {}, readonly m = markasBaru()) {
+    m.cerita = [...ID_CERITA];
     ubah(m);
     const { sim } = this;
     sim.idHost = 1;

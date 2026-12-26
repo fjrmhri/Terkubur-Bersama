@@ -5,6 +5,7 @@ import { PERSENJATAAN, POTONGAN, type Potongan } from '../data/potongan';
 import type { NomorWilayah } from '../data/wilayah';
 import { ambilAcak, buatAcak, bulatAcak, kocok, type Acak } from './acak';
 import type { Simpul } from './peta';
+import type { Markas } from './simpanan';
 import type { Bagian, Benda, JenisBagian, Lorong, Objek, Penghuni, Ruangan, Titik } from './ruangan';
 
 export const SEL = 2;
@@ -342,6 +343,8 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
     pasang({ jenis: 'pintu', x: akhir.masuk.x + KE[masuk].x * (TEBAL / 2), z: akhir.masuk.z + KE[masuk].z * (TEBAL / 2), y: 0, putar: (masuk % 2) * (Math.PI / 2), bagian: ruang.length - 1, lebar: LEBAR_LORONG });
   }
 
+  if (simpul.bos) penghuni.push({ jenis: simpul.bos, bagian: ruang.length - 1, patroli: [isiSemua.at(-1)!.bos!] });
+
   const ada = simpul.jenis === 'tempur' || simpul.jenis === 'zirah' || simpul.jenis === 'elite' || simpul.jenis === 'panen' || simpul.jenis === 'altar';
   let eliteSisa = simpul.jenis === 'elite' ? 2 : simpul.jenis === 'tempur' && simpul.lapis > 1 ? 1 : 0;
   const kali = simpul.jenis === 'panen' ? JATAH_MONSTER.panen : simpul.jenis === 'altar' ? JATAH_MONSTER.altar : 1;
@@ -368,3 +371,6 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
 
   return { seed: simpul.seed, ukuran, wilayah, benda, objek, munculPemain, arahMuncul: Math.PI, penghuni, lilin, bagian, lorong };
 }
+
+/** Wilayah terjauh yang bisa didatangi: segelnya terbuka dan ruangannya sudah ada. */
+export const wilayahTertinggi = (m: Markas): NomorWilayah => Math.min(m.wilayah, Math.max(...Object.keys(POTONGAN).map(Number))) as NomorWilayah;

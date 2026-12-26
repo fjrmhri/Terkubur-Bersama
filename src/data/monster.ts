@@ -17,6 +17,8 @@ export interface GerakanMonster {
   jeda: number;
   /** Debuff untuk pemain yang kena dan tidak menahannya. */
   debuff?: Debuff;
+  /** Hanya dipakai di fase bos ini. */
+  fase?: number;
 }
 
 export interface DataMonster {
@@ -36,6 +38,8 @@ export interface DataMonster {
   tinggiTelinga: number;
   jariJari: number;
   tinggi: number;
+  /** Tertanam di tanah dan tidak bisa digeser. */
+  tetap?: boolean;
   gerakan: GerakanMonster[];
 }
 
@@ -62,6 +66,33 @@ export const MONSTER = {
     kecepatanPatroli: 1.4, kecepatanCuriga: 2.8, kecepatanKejar: 5,
     tinggiTelinga: 2, jariJari: 0.5, tinggi: 2.4,
     gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 1.8, ancang: 0.55, lama: 0, laju: 0, pulih: 0.6, jeda: 1.8, debuff: 'tuli' }],
+  },
+  ibuAkar: {
+    nama: 'Ibu Akar', wilayah: 1, kelas: 'bos', poin: 0, nyawa: 6000, buta: false, jarakPandang: 40, sudutPandang: 360, pandangJongkok: 1,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.6,
+    tinggiTelinga: 3, jariJari: 1.2, tinggi: 4.2,
+    gerakan: [
+      { jenis: 'seruduk', damage: 34, berat: true, dari: 5, sampai: 14, ancang: 1.1, lama: 1.6, laju: 8.5, pulih: 1.8, jeda: 9, fase: 2 },
+      { jenis: 'pukul', damage: 30, berat: true, dari: 0, sampai: 3, ancang: 1.05, lama: 0, laju: 0, pulih: 1.1, jeda: 3.6 },
+    ],
+  },
+  sisaIbuAkar: {
+    nama: 'Sisa Ibu Akar', wilayah: 1, kelas: 'bos', poin: 0, nyawa: 3000, buta: false, jarakPandang: 40, sudutPandang: 360, pandangJongkok: 1,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.8,
+    tinggiTelinga: 2, jariJari: 0.9, tinggi: 3,
+    gerakan: [{ jenis: 'pukul', damage: 24, berat: true, dari: 0, sampai: 2.5, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.2 }],
+  },
+  telingaRaksasa: {
+    nama: 'Telinga Raksasa', wilayah: 1, kelas: 'bos', poin: 0, nyawa: 3000, ...INDRA, buta: true,
+    kecepatanPatroli: 1.5, kecepatanCuriga: 3, kecepatanKejar: 4.4,
+    tinggiTelinga: 3, jariJari: 0.8, tinggi: 3.6,
+    gerakan: [{ jenis: 'pukul', damage: 26, berat: true, dari: 0, sampai: 2.4, ancang: 0.8, lama: 0, laju: 0, pulih: 1, jeda: 3, debuff: 'tuli' }],
+  },
+  /** Akar yang mengikat satu pemain sampai dipotong. */
+  akarIkat: {
+    nama: 'Akar pengikat', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 55, ...INDRA, buta: true, tetap: true,
+    kecepatanPatroli: 0, kecepatanCuriga: 0, kecepatanKejar: 0,
+    tinggiTelinga: 0.5, jariJari: 0.45, tinggi: 1.5, gerakan: [],
   },
   /** Sasaran latihan di Arena Latihan. */
   boneka: {
