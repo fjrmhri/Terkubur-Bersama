@@ -1,0 +1,22 @@
+# Status pengerjaan
+
+Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Selesai di dalam PR tahapnya, jadi baru berlaku setelah pemilik repo menggabungkan PR itu.
+
+| Tahap | Berkas | Branch | Status |
+| --- | --- | --- | --- |
+| 1 | `docs/tahap/01-fondasi.md` | `tahap-1-fondasi` | Belum |
+| 2 | `docs/tahap/02-tempur.md` | `tahap-2-tempur` | Belum |
+| 3 | `docs/tahap/03-dungeon.md` | `tahap-3-dungeon` | Belum |
+| 4 | `docs/tahap/04-armor-tanda-anomali.md` | `tahap-4-armor` | Belum |
+| 5 | `docs/tahap/05-markas.md` | `tahap-5-markas` | Belum |
+| 6 | `docs/tahap/06-risiko.md` | `tahap-6-risiko` | Belum |
+| 7 | `docs/tahap/07-wilayah-1.md` | `tahap-7-wilayah-1` | Belum |
+| 8a | `docs/tahap/08-wilayah-2-sampai-5.md`, Biara Tenggelam | `tahap-8a-biara` | Belum |
+| 8b | `docs/tahap/08-wilayah-2-sampai-5.md`, Tambang Beku | `tahap-8b-tambang` | Belum |
+| 8c | `docs/tahap/08-wilayah-2-sampai-5.md`, Kota Abu | `tahap-8c-kota` | Belum |
+| 8d | `docs/tahap/08-wilayah-2-sampai-5.md`, Takhta Kosong | `tahap-8d-takhta` | Belum |
+| 9 | `docs/tahap/09-penyetelan-rilis.md` | `tahap-9-rilis` | Belum |
+
+## Catatan lanjutan
+
+Diisi kalau sesi berhenti sebelum tahapnya selesai: apa yang sudah jadi, apa yang tersisa, dan langkah pertama berikutnya. Hapus isinya setelah tahap selesai.
