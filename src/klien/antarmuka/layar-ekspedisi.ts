@@ -2,7 +2,7 @@ import type { Anggota } from '../../bersama/pesan';
 import { PULANG, type KeadaanTim } from '../../bersama/perlengkapan';
 import { cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
-import { kartuTimAktif } from '../../bersama/sifat';
+import { kartuTimAktif } from '../../bersama/tanda';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
 import { dataKartu, NAMA_JENIS_KARTU, type IdKartu } from '../../data/kartu';
 import { LOKASI } from '../../data/lokasi';

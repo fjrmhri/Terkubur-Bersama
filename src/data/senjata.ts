@@ -60,7 +60,7 @@ export const JURUS = {
   ledakan: { damage: 75, radius: 4, jangkauan: 20, /** Cooldown kalau ancang-ancangnya terputus. */ jedaBatal: 3 },
   perisaiSihir: { nyawa: 40, lama: 8, radius: 12 },
   pancingan: { radius: 10, lama: 6 },
-  doa: { nyawa: 35, radius: 8 },
+  doa: { nyawa: 35, radius: 8, suara: 8 },
   irama: { lama: 20, radius: 12 },
   tandaScholar: { damage: 0.15, lama: 6 },
 };

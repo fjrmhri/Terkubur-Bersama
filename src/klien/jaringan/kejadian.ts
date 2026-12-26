@@ -1,7 +1,8 @@
+import type { Debuff } from '../../data/debuff';
 import type { JenisSenjata } from '../../data/senjata';
 
 export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya';
-export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai';
+export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan';
 
 /** Hal sesaat yang ditampilkan dan dibunyikan setiap klien. */
 export type Kejadian =
@@ -17,6 +18,11 @@ export type Kejadian =
   | { j: 'peluru'; n: number; jenis: JenisPeluru; oleh: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; laju: number }
   | { j: 'habis'; n: number; x: number; y: number; z: number }
   | { j: 'area'; jenis: JenisArea; x: number; y: number; z: number; r: number; lama: number }
+  /** Bola nyawa dari musuh yang mati beku. */
+  | { j: 'bola'; n: number; x: number; z: number; lama: number }
+  | { j: 'bolaHabis'; n: number }
+  | { j: 'debuff'; id: number; jenis: Debuff }
+  | { j: 'armorHancur'; id: number }
   /** Pemberitahuan singkat untuk seluruh tim. */
   | { j: 'kabar'; teks: string }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };

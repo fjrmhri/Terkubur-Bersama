@@ -1,6 +1,7 @@
-import type { Hasil } from '../data/bahan';
+import { dataAnomali, ID_ANOMALI, MAKS_ANOMALI, PELUANG_ANOMALI, PELUANG_ANOMALI_KEDUA, type IdAnomali } from '../data/anomali';
+import { BAHAN, type Hasil } from '../data/bahan';
 import {
-  BAHAN_PANEN, BAHAN_UTAMA, IMBALAN, JENIS_LOKASI, LOKASI, PENGALI_HASIL, PETA, SENJATA_PENDUKUNG, type JenisLokasi,
+  BAHAN_PANEN, BAHAN_UTAMA, IMBALAN, JENIS_LOKASI, LOKASI, LOKASI_BERANOMALI, LOKASI_BERARMOR, PENGALI_HASIL, PETA, SENJATA_PENDUKUNG, type JenisLokasi,
 } from '../data/lokasi';
 import { JENIS_SENJATA, type JenisSenjata } from '../data/senjata';
 import { WILAYAH, type NomorWilayah } from '../data/wilayah';
@@ -16,6 +17,9 @@ export interface Simpul {
   hasil: Hasil;
   /** Jenis senjata yang ditawarkan di pintu masuk. */
   senjata: JenisSenjata[];
+  /** Ada armor di meja yang sama. */
+  armor: boolean;
+  anomali: IdAnomali[];
   /** Cabang yang bisa dipilih di lapis berikutnya. */
   ke: number[];
 }
@@ -35,6 +39,22 @@ export function hasilLokasi(jenis: JenisLokasi, wilayah: NomorWilayah): Hasil {
     hasil[bahan] = Math.round(n * pengali);
   }
   return hasil;
+}
+
+/** Setiap anomali menambah seperempat bahan dan satu Kristal Kutukan. */
+export function hasilBeranomali(hasil: Hasil, banyak: number): Hasil {
+  if (!banyak) return hasil;
+  const baru: Hasil = {};
+  for (const b of BAHAN) if (hasil[b]) baru[b] = Math.round(hasil[b] * (1 + IMBALAN.anomali.bahan * banyak));
+  baru.kristal = (hasil.kristal ?? 0) + IMBALAN.anomali.kristal * banyak;
+  return baru;
+}
+
+function pilihAnomali(acak: Acak, wilayah: NomorWilayah, lapis: number, jenis: JenisLokasi): IdAnomali[] {
+  if (lapis === 1 || !LOKASI_BERANOMALI.includes(jenis) || acak() >= PELUANG_ANOMALI) return [];
+  const calon = kocok(acak, ID_ANOMALI.filter((a) => dataAnomali(a).mulai <= wilayah));
+  const banyak = MAKS_ANOMALI[wilayah] > 1 && acak() < PELUANG_ANOMALI_KEDUA ? 2 : 1;
+  return calon.slice(0, banyak);
 }
 
 export const imbalanLokasi = (jenis: JenisLokasi, wilayah: NomorWilayah) => {
@@ -65,13 +85,18 @@ export function buatPeta(wilayah: NomorWilayah, seed: number): Peta {
   const [dari, sampai] = WILAYAH[wilayah].level;
   const lapis: Simpul[][] = [];
 
-  const simpul = (l: number, nomor: number, jenis: JenisLokasi, ke: number[]): Simpul => ({
-    lapis: l, nomor, jenis, ke,
-    seed: turunkanSeed(seed, wilayah, l, nomor),
-    level: Math.round(dari + ((sampai - dari) * (l - 1)) / banyak),
-    hasil: hasilLokasi(jenis, wilayah),
-    senjata: pilihSenjata(acak, l, jenis),
-  });
+  const simpul = (l: number, nomor: number, jenis: JenisLokasi, ke: number[]): Simpul => {
+    const benih = turunkanSeed(seed, wilayah, l, nomor);
+    const anomali = pilihAnomali(buatAcak(turunkanSeed(benih, 4)), wilayah, l, jenis);
+    return {
+      lapis: l, nomor, jenis, ke, anomali,
+      seed: benih,
+      level: Math.round(dari + ((sampai - dari) * (l - 1)) / banyak),
+      hasil: hasilBeranomali(hasilLokasi(jenis, wilayah), anomali.length),
+      senjata: pilihSenjata(acak, l, jenis),
+      armor: l === 1 || LOKASI_BERARMOR.includes(jenis),
+    };
+  };
 
   for (let l = 1; l <= banyak; l++) {
     if (l === 1 || takhta) {

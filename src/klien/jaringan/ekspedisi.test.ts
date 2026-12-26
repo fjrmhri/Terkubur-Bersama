@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buatAcak } from '../../bersama/acak';
 import { Fisika } from '../../bersama/gerak';
-import { PULANG } from '../../bersama/perlengkapan';
+import { adalahArmor, bawaanKosong, PULANG } from '../../bersama/perlengkapan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { isiMeja } from '../../bersama/tawaran';
 import { tawarkanKartu } from '../../bersama/tawaran-kartu';
@@ -55,7 +55,9 @@ describe('jalannya ekspedisi', () => {
   it('pintu Ruang Persenjataan terbuka setelah semua pemain memegang senjata dan siap', () => {
     const t = new Tim(2, 11);
     const { sim } = t;
-    expect(sim.tim.meja).toHaveLength(4);
+    // Jumlah pemain ditambah dua senjata, dan satu armor untuk setiap pemain.
+    expect(sim.tim.meja.filter((b) => !adalahArmor(b))).toHaveLength(4);
+    expect(sim.tim.meja.filter(adalahArmor)).toHaveLength(2);
     expect(sim.ekspedisi.tertidur).toBe(true);
     const pintu = t.dekatkan(1, 'pintu');
     sim.aksi(1, { a: 'pakai', id: pintu });
@@ -95,7 +97,7 @@ describe('jalannya ekspedisi', () => {
       expect(t.sampai(() => sim.tim.babak !== 'dungeon', 900), `lapis ${l} ${simpul.jenis}`).toBe(true);
       for (const b of BAHAN) expect((sim.tim.ekspedisi!.hasil[b] ?? 0) - (sebelum[b] ?? 0)).toBe(simpul.hasil[b] ?? 0);
       if (l === 5) break;
-      expect(sim.tim.babak).toBe('kartu');
+      expect(['kartu', 'peta']).toContain(sim.tim.babak);
       const { tawaran } = sim.tim.ekspedisi!;
       for (const isi of Object.values(tawaran)) for (const id of isi) expect(timDipilih).not.toContain(id);
       t.sampai(() => sim.tim.babak === 'peta', 5);
@@ -166,7 +168,7 @@ describe('kartu', () => {
   });
 
   it('kartu senjata tidak aktif saat memegang jenis lain', () => {
-    const b = (id: IdSenjata) => ({ senjata: { n: 1, id, level: 1, rarity: 0 as const, stat: [], tanda: 'api' as const }, kartu: ['tanganAlgojo' as const] });
+    const b = (id: IdSenjata) => ({ ...bawaanKosong(), senjata: { n: 1, id, level: 1, rarity: 0 as const, stat: [], tanda: 'api' as const }, kartu: ['tanganAlgojo' as const] });
     expect(hitungSifat(b('duaSumpah')).buffSerang).toBeCloseTo(0.15);
     expect(hitungSifat(b('busurSunyi')).buffSerang).toBe(0);
   });

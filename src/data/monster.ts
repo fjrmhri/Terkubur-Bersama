@@ -1,3 +1,5 @@
+import type { Debuff } from './debuff';
+
 export interface GerakanMonster {
   /** `pukul` mengenai satu sasaran di depan, `seruduk` menerjang lurus. */
   jenis: 'pukul' | 'seruduk';
@@ -12,6 +14,8 @@ export interface GerakanMonster {
   laju: number;
   pulih: number;
   jeda: number;
+  /** Debuff untuk pemain yang kena dan tidak menahannya. */
+  debuff?: Debuff;
 }
 
 export interface DataMonster {
@@ -48,7 +52,7 @@ export const MONSTER = {
     kecepatanPatroli: 1.3, kecepatanCuriga: 2.4, kecepatanKejar: 3,
     tinggiTelinga: 1.7, jariJari: 0.55, tinggi: 2,
     gerakan: [
-      { jenis: 'seruduk', damage: 22, berat: true, dari: 3.5, sampai: 11, ancang: 0.9, lama: 1.5, laju: 8, pulih: 1.3, jeda: 4 },
+      { jenis: 'seruduk', damage: 22, berat: true, dari: 3.5, sampai: 11, ancang: 0.9, lama: 1.5, laju: 8, pulih: 1.3, jeda: 4, debuff: 'berdarah' },
       { jenis: 'pukul', damage: 14, berat: false, dari: 0, sampai: 1.9, ancang: 0.55, lama: 0, laju: 0, pulih: 0.5, jeda: 1.8 },
     ],
   },
@@ -56,7 +60,7 @@ export const MONSTER = {
     nama: 'Si Telinga', wilayah: 1, kelas: 'elite', poin: 6, nyawa: 420, ...INDRA, buta: true,
     kecepatanPatroli: 1.4, kecepatanCuriga: 2.8, kecepatanKejar: 5,
     tinggiTelinga: 2, jariJari: 0.5, tinggi: 2.4,
-    gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 1.8, ancang: 0.55, lama: 0, laju: 0, pulih: 0.6, jeda: 1.8 }],
+    gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 1.8, ancang: 0.55, lama: 0, laju: 0, pulih: 0.6, jeda: 1.8, debuff: 'tuli' }],
   },
 } as const satisfies Record<string, DataMonster>;
 

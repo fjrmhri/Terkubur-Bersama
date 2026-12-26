@@ -10,6 +10,8 @@ export interface Sasaran extends Titik3 {
   id: number;
   jongkok: boolean;
   tinggiMata: number;
+  /** Tidak bisa dilihat, tetapi masih bisa didengar. */
+  sembunyi: boolean;
 }
 
 export interface LingkunganMonster {
@@ -68,6 +70,8 @@ export class Monster {
   /** Ruangan yang dijaganya. */
   bagian = 0;
 
+  /** Pemain yang jejaknya sedang hilang, beserta sisa waktunya. */
+  private readonly lupa = new Map<number, number>();
   private kebalOleng = 0;
   private pemancing = 0;
   private sisaPancing = 0;
@@ -150,6 +154,12 @@ export class Monster {
     this.batalkanSerangan();
   }
 
+  /** Kehilangan jejak satu pemain untuk sementara. */
+  lupakan(id: number, lama: number): void {
+    this.lupa.set(id, lama);
+    if (this.keadaan === 'mengejar' && this.sasaranId === id) this.mulaiMencari(this.tujuan);
+  }
+
   pancing(id: number, lama: number): void {
     this.pemancing = id;
     this.sisaPancing = lama;
@@ -161,8 +171,11 @@ export class Monster {
     this.kejar(oleh);
   }
 
-  langkah(dt: number, sasaran: readonly Sasaran[], suara: readonly SumberSuara[], dunia: LingkunganMonster): SeranganMonster[] {
+  langkah(dt: number, semua: readonly Sasaran[], bunyi: readonly SumberSuara[], dunia: LingkunganMonster): SeranganMonster[] {
     this.kurangiEfek(dt);
+    const diingat = (s: { id: number }) => !this.lupa.has(s.id);
+    const sasaran = this.lupa.size ? semua.filter(diingat) : semua;
+    const suara = this.lupa.size ? bunyi.filter(diingat) : bunyi;
     this.laju = 0;
     if (this.sisaBeku > 0 || this.sisaOleng > 0) return [];
 
@@ -184,6 +197,10 @@ export class Monster {
     }
     if (this.sisaLambat <= 0) this.lambat = 0;
     if (this.sisaTanda <= 0) this.ditandai = 0;
+    for (const [id, sisa] of this.lupa) {
+      if (sisa <= dt) this.lupa.delete(id);
+      else this.lupa.set(id, sisa - dt);
+    }
     this.sejakDengar += dt;
     for (let i = 0; i < this.jeda.length; i++) this.jeda[i] = Math.max(0, this.jeda[i]! - dt);
   }
@@ -276,6 +293,7 @@ export class Monster {
     let terbaik: Sasaran | null = null;
     let dekat = Infinity;
     for (const s of sasaran) {
+      if (s.sembunyi) continue;
       const dx = s.x - this.x;
       const dz = s.z - this.z;
       const jarak = Math.hypot(dx, dz);

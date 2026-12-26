@@ -1,13 +1,15 @@
 import { kocok } from '../../bersama/acak';
 import { Monster } from '../../bersama/monster';
-import { PULANG, type AkhirEkspedisi, type KeadaanEkspedisi } from '../../bersama/perlengkapan';
+import { bawaanKosong, PULANG, type AkhirEkspedisi, type KeadaanEkspedisi } from '../../bersama/perlengkapan';
 import { imbalanLokasi } from '../../bersama/peta';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
-import { isiMeja } from '../../bersama/tawaran';
+import { isiArmor, isiMeja } from '../../bersama/tawaran';
 import { kartuTersedia, tawarkanKartu } from '../../bersama/tawaran-kartu';
 import { isiMonster } from '../../bersama/dungeon';
+import { ANGKA_ANOMALI } from '../../data/anomali';
 import { BAHAN, NAMA_BAHAN, type Hasil } from '../../data/bahan';
+import { BEKAL_AWAL } from '../../data/bekal';
 import { dataKartu, type IdKartu } from '../../data/kartu';
 import { GELOMBANG, JATAH_MONSTER, LAMA_PANEN, PETA } from '../../data/lokasi';
 import { dataSenjata } from '../../data/senjata';
@@ -58,9 +60,12 @@ export class PengaturEkspedisi {
 
   mulai(wilayah: NomorWilayah, seed: number, banyakPemain: number): void {
     this.banyakPemain = banyakPemain;
-    for (const b of Object.values(this.tim.pemain)) Object.assign(b, { senjata: null, kartu: [] });
+    for (const b of Object.values(this.tim.pemain)) {
+      Object.assign(b, bawaanKosong());
+      BEKAL_AWAL.forEach((id, i) => (b.bekal[i] = id));
+    }
     this.tim.ekspedisi = {
-      wilayah, seed, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, kartuTim: [], tawaran: {}, pilihan: {}, suara: {}, batas: 0, akhir: null,
+      wilayah, seed, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {}, batas: 0, akhir: null,
     };
     this.masuk();
   }
@@ -70,10 +75,13 @@ export class PengaturEkspedisi {
     const simpul = simpulKini(this.tim)!;
     const e = this.e!;
     Object.assign(this.tim, { babak: 'dungeon', siap: [], objek: {}, tempat: { ke: this.tim.tempat.ke + 1, jenis: 'dungeon' } });
-    Object.assign(e, { tawaran: {}, pilihan: {}, suara: {} });
-    const meja = isiMeja(this.sim.acak, simpul, e.wilayah, Math.max(this.banyakPemain, this.sim.pemain.size) + 2, this.tim.nomorBarang);
-    this.tim.meja = meja;
-    this.tim.nomorBarang += meja.length;
+    Object.assign(e, { tawaran: {}, pilihan: {}, suara: {}, berkatBulan: e.anomali.includes('bulanDarah'), anomali: simpul.anomali });
+    for (const b of Object.values(this.tim.pemain)) b.penangkal = [];
+    const banyak = Math.max(this.banyakPemain, this.sim.pemain.size);
+    const senjata = isiMeja(this.sim.acak, simpul, e.wilayah, banyak + 2, this.tim.nomorBarang, e.berkatBulan ? ANGKA_ANOMALI.bulanDarah.peluangRarity : 0);
+    const armor = simpul.armor ? isiArmor(this.sim.acak, simpul, e.wilayah, banyak, this.tim.nomorBarang + senjata.length) : [];
+    this.tim.meja = [...senjata, ...armor];
+    this.tim.nomorBarang += this.tim.meja.length;
     this.banyakPemain = 1;
     this.sisaGelombang = GELOMBANG.jeda;
     this.gelombangKe = 0;
@@ -122,7 +130,7 @@ export class PengaturEkspedisi {
     e.pilihan[id] = kartu;
     const data = dataKartu(kartu);
     if (!data.tim) this.tim.pemain[id]?.kartu.push(kartu);
-    else e.kartuTim.push({ id: kartu, sampai: data.sekali ? e.lapis + 1 : SELAMANYA });
+    else e.kartuTim.push({ id: kartu, sampai: data.sekali ? e.lapis + 1 : SELAMANYA, oleh: id });
     this.berubah();
     this.sim.hitungSemua();
   }

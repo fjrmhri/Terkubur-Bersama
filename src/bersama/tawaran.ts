@@ -1,8 +1,10 @@
+import { dataArmor, ID_ARMOR, type IdArmor } from '../data/armor';
 import { DATA_STAT, dataSenjata, ID_SENJATA, JENIS_STAT, type IdSenjata, type JenisSenjata, type Rarity } from '../data/senjata';
-import { TANDA_JENIS } from '../data/tanda';
+import { TANDA, TANDA_JENIS } from '../data/tanda';
 import { WILAYAH, type NomorWilayah } from '../data/wilayah';
-import { ambilAcak, kocok, type Acak } from './acak';
-import type { Senjata } from './perlengkapan';
+import { ambilAcak, ambilBerbobot, kocok, type Acak } from './acak';
+import { durabilityMaks } from './armor';
+import type { Armor, Senjata } from './perlengkapan';
 import type { Simpul } from './peta';
 
 export function acakRarity(acak: Acak, wilayah: NomorWilayah): Rarity {
@@ -37,7 +39,7 @@ export const senjataBerjenis = (jenis: JenisSenjata): IdSenjata[] => ID_SENJATA.
  * Isi meja bersama. Setiap jenis senjata yang tertulis di peta muncul minimal sekali kalau tempatnya cukup,
  * dan tidak ada jenis lain yang ikut muncul.
  */
-export function isiMeja(acak: Acak, simpul: Pick<Simpul, 'senjata' | 'jenis'>, wilayah: NomorWilayah, banyak: number, nomorAwal: number): Senjata[] {
+export function isiMeja(acak: Acak, simpul: Pick<Simpul, 'senjata' | 'jenis'>, wilayah: NomorWilayah, banyak: number, nomorAwal: number, peluangNaik = 0): Senjata[] {
   const urutan = kocok(acak, simpul.senjata).slice(0, banyak);
   while (urutan.length < banyak) urutan.push(ambilAcak(acak, simpul.senjata));
   const dipakai = new Set<IdSenjata>();
@@ -46,7 +48,30 @@ export function isiMeja(acak: Acak, simpul: Pick<Simpul, 'senjata' | 'jenis'>, w
     const baru = semua.filter((id) => !dipakai.has(id));
     const id = ambilAcak(acak, baru.length ? baru : semua);
     dipakai.add(id);
-    const rarity = Math.min(3, acakRarity(acak, wilayah) + (simpul.jenis === 'elite' ? 1 : 0)) as Rarity;
+    const naik = (simpul.jenis === 'elite' ? 1 : 0) + (peluangNaik && acak() < peluangNaik ? 1 : 0);
+    const rarity = Math.min(3, acakRarity(acak, wilayah) + naik) as Rarity;
     return buatSenjata(acak, nomorAwal + i, id, WILAYAH[wilayah].levelSenjata, rarity);
+  });
+}
+
+export function buatArmor(acak: Acak, n: number, id: IdArmor, level: number, rarity: Rarity): Armor {
+  const data = dataArmor(id);
+  const tanda = data.tandaTetap ?? ambilAcak(acak, data.untuk ? TANDA_JENIS[data.untuk] : TANDA);
+  return { n, id, level, rarity, tanda, sisa: durabilityMaks({ id, level, rarity }) };
+}
+
+/** Peluang armor yang tidak cocok dengan senjata di meja, dibanding yang cocok. */
+const BOBOT_TAK_COCOK = 0.25;
+
+/** Armor di meja yang sama. Yang cocok dengan senjata yang ditawarkan lebih sering muncul. */
+export function isiArmor(acak: Acak, simpul: Pick<Simpul, 'senjata'>, wilayah: NomorWilayah, banyak: number, nomorAwal: number): Armor[] {
+  const sisa = [...ID_ARMOR];
+  return Array.from({ length: Math.min(banyak, ID_ARMOR.length) }, (_, i) => {
+    const id = ambilBerbobot(acak, sisa, (a) => {
+      const { untuk } = dataArmor(a);
+      return !untuk || simpul.senjata.includes(untuk) ? 1 : BOBOT_TAK_COCOK;
+    });
+    sisa.splice(sisa.indexOf(id), 1);
+    return buatArmor(acak, nomorAwal + i, id, WILAYAH[wilayah].levelSenjata, acakRarity(acak, wilayah));
   });
 }

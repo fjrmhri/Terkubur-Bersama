@@ -27,7 +27,7 @@ export const LOKASI: Record<JenisLokasi, DataLokasi> = {
     hasil: { kayu: 120, batu: 80, herbal: 12, makanan: 15 }, ruangan: [3, 3], bobot: 3, mulaiLapis: 2,
   },
   zirah: {
-    nama: 'Gudang zirah', risiko: 'Sedang', keterangan: 'Kulit terbanyak tersimpan di sini.',
+    nama: 'Gudang zirah', risiko: 'Sedang', keterangan: 'Armor pasti ada di meja, dan kulit terbanyak tersimpan di sini.',
     hasil: { kulit: 30, inti: 4 }, ruangan: [3, 4], bobot: 2, mulaiLapis: 2,
   },
   elite: {
@@ -47,6 +47,10 @@ export const LOKASI: Record<JenisLokasi, DataLokasi> = {
     hasil: { inti: 10, jantung: 1 }, ruangan: [1, 1], bobot: 0, mulaiLapis: 6,
   },
 };
+
+/** Selain dungeon pertama, armor hanya ada di sini. */
+export const LOKASI_BERARMOR: readonly JenisLokasi[] = ['zirah', 'elite'];
+export const LOKASI_BERANOMALI: readonly JenisLokasi[] = ['tempur', 'panen', 'zirah', 'elite'];
 
 export const IMBALAN = {
   lokasi: { xp: 45, jiwa: 40 },

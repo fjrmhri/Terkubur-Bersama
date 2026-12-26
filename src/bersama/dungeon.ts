@@ -315,6 +315,9 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
         pasang({ jenis: 'sumber', x: t.x, z: t.z, y: 0.6, putar: acak() * 6, bagian: t.bagian, bahan: b, isi: jatah });
       }
     }
+    // Imbalan yang tidak punya titik panen sendiri, misalnya Kristal dari anomali, ikut di titik terakhir.
+    const terakhir = objek.findLast((o) => o.jenis === 'sumber')!;
+    for (const b of BAHAN) if (simpul.hasil[b] && !TITIK_PANEN[b]) terakhir.isi = { ...terakhir.isi, [b]: simpul.hasil[b] };
   }
 
   // Gerbang keluar di ujung ruangan terakhir, di seberang pintu masuk kalau bisa.

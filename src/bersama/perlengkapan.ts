@@ -1,4 +1,8 @@
+import type { IdAnomali } from '../data/anomali';
+import type { IdArmor } from '../data/armor';
 import type { Hasil } from '../data/bahan';
+import { SLOT_BEKAL, type IdBekal } from '../data/bekal';
+import type { IdGabungan } from '../data/gabungan';
 import type { IdKartu } from '../data/kartu';
 import type { IdSenjata, JenisStat, Rarity } from '../data/senjata';
 import type { Tanda } from '../data/tanda';
@@ -15,12 +19,33 @@ export interface Senjata {
   tanda: Tanda;
 }
 
-export interface Bawaan {
-  senjata: Senjata | null;
-  kartu: IdKartu[];
+export interface Armor {
+  n: number;
+  id: IdArmor;
+  level: number;
+  rarity: Rarity;
+  tanda: Tanda;
+  /** Sisa durability. Nol berarti hancur. */
+  sisa: number;
 }
 
-export const bawaanKosong = (): Bawaan => ({ senjata: null, kartu: [] });
+export type Barang = Senjata | Armor;
+export const adalahArmor = (b: Barang): b is Armor => 'sisa' in b;
+
+export interface Bawaan {
+  senjata: Senjata | null;
+  armor: Armor | null;
+  kartu: IdKartu[];
+  /** Pilihan pemain kalau tanda terbanyaknya seri. */
+  pilihTanda: Tanda | null;
+  bekal: (IdBekal | null)[];
+  /** Penangkal yang sudah dipakai untuk dungeon ini. */
+  penangkal: IdBekal[];
+}
+
+export const bawaanKosong = (): Bawaan => ({
+  senjata: null, armor: null, kartu: [], pilihTanda: null, bekal: Array.from({ length: SLOT_BEKAL.awal }, () => null), penangkal: [],
+});
 
 /** Tempat yang sedang ditempati tim. Setiap klien membangunnya sendiri dari data ini. */
 export interface Tempat {
@@ -44,8 +69,14 @@ export interface KeadaanEkspedisi {
   hasil: Hasil;
   xp: number;
   jiwa: number;
-  /** Kartu tim beserta lapis terakhir kartu itu berlaku. */
-  kartuTim: { id: IdKartu; sampai: number }[];
+  /** Anomali di tempat ini. */
+  anomali: IdAnomali[];
+  /** Bulan Darah di dungeon sebelumnya menaikkan rarity senjata di sini. */
+  berkatBulan: boolean;
+  /** Gabungan yang dipilih tim kalau yang tersedia lebih dari batasnya. */
+  gabungan: IdGabungan[];
+  /** Kartu tim beserta lapis terakhir kartu itu berlaku dan pemain yang memilihnya. */
+  kartuTim: { id: IdKartu; sampai: number; oleh: number }[];
   tawaran: Record<number, IdKartu[]>;
   pilihan: Record<number, IdKartu>;
   /** Pilihan cabang setiap pemain, atau `PULANG`. */
@@ -60,7 +91,7 @@ export interface KeadaanTim {
   versi: number;
   babak: Babak;
   tempat: Tempat;
-  meja: Senjata[];
+  meja: Barang[];
   pemain: Record<number, Bawaan>;
   /** Pemain yang sudah siap membuka pintu dungeon. */
   siap: number[];
