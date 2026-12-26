@@ -58,5 +58,5 @@ try {
   console.log('LOLOS  sepuluh kode salah ditolak, percobaan berikutnya dibatasi, termasuk kode yang benar');
   for (const a of [...anggota, ganti]) a.ws?.close();
 } finally {
-  matikan();
+  await matikan();
 }

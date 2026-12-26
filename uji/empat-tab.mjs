@@ -177,7 +177,7 @@ try {
   lolos('tidak ada galat di konsol');
 } finally {
   await Promise.all([browser.close(), browserBeku.close()]);
-  matikan();
+  await matikan();
 }
 
 function sinyal(proses, nama) {

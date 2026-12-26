@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uji itch.io: Terkubur Bersama</title>
+    <script type="module" src="./halaman.ts"></script>
+  </head>
+  <body>
+    <main class="uji">
+      <h1>Uji itch.io</h1>
+      <p>Tekan kedua tombol, lalu salin hasilnya ke <code>docs/catatan-uji.md</code>.</p>
+      <div class="sebaris">
+        <button type="button" class="tombol utama" id="mikrofon">Uji mikrofon</button>
+        <button type="button" class="tombol utama" id="kursor">Uji penguncian kursor</button>
+      </div>
+      <dl id="hasil"></dl>
+      <p id="cadangan" hidden>
+        Ada yang ditolak di sini.
+        <a id="tab-baru" target="_blank" rel="noopener">Buka di tab baru</a>
+        <span id="tanpa-alamat">Alamat Cloudflare belum diisi saat ZIP dibuat.</span>
+      </p>
+      <button type="button" class="tombol" id="salin">Salin hasil</button>
+      <textarea id="teks" rows="8" readonly aria-label="Hasil uji"></textarea>
+    </main>
+  </body>
+</html>

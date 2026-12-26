@@ -27,11 +27,17 @@ export async function nyalakanServer() {
   );
   let log = '';
   for (const s of [proses.stdout, proses.stderr]) s.on('data', (d) => (log += d));
+  let diminta = false;
   proses.on('exit', (kode) => {
-    if (kode) console.error(log.slice(-2_000));
+    if (kode && !diminta) console.error(log.slice(-2_000));
   });
   await sampai('server lokal siap', () => fetch(ALAMAT).then((r) => r.ok, () => false), 40_000);
-  return () => proses.kill('SIGTERM');
+  return () =>
+    new Promise((selesai) => {
+      diminta = true;
+      proses.once('exit', selesai);
+      proses.kill('SIGTERM');
+    });
 }
 
 export async function bukaBrowser(tambahan = []) {
