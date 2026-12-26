@@ -10,3 +10,4 @@ coverage/
 test-results/
 Thumbs.db
 .DS_Store
+src/server/tipe-worker.d.ts

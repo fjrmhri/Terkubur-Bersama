@@ -1,0 +1,11 @@
+html, body { overflow: auto; }
+.uji { max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem; display: grid; gap: 1.1rem; }
+.uji h1 { font-size: 2.6rem; line-height: 1; }
+.uji .sebaris { flex-wrap: wrap; }
+.uji dl { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: 0.35rem 1.25rem; margin: 0; }
+.uji dt { color: var(--tulang-redup); }
+.uji dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.uji dd.lolos { color: var(--emas); }
+.uji dd.gagal { color: #f0a08c; }
+.uji a { color: var(--emas); }
+.uji textarea { font: 0.95rem/1.4 ui-monospace, monospace; color: var(--tulang); background: #0f0c0a; border: 1px solid var(--besi); padding: 0.75rem; }

@@ -1,0 +1,139 @@
+import { DurableObject } from 'cloudflare:workers';
+import { TOLAK, type Anggota, type PesanDariServer, type PesanKeServer } from '../bersama/pesan';
+import { bersihkanChat, bersihkanNama } from '../bersama/teks';
+import { BATAS_TEKS, JARINGAN, VERSI_PERMAINAN } from '../data/jaringan';
+
+interface Tempelan extends Anggota {
+  masuk: number;
+}
+
+/** Satu objek per kode tim: daftar anggota, pertukaran sinyal WebRTC, dan chat. */
+export class RuangTim extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // Ping dijawab tanpa membangunkan objek, supaya jatah gratis tidak terpakai.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  /** Mengembalikan false kalau kode ini sudah dipakai tim lain. */
+  buat(): boolean {
+    const simpanan = this.ctx.storage.kv;
+    if (simpanan.get('dibuat')) return false;
+    simpanan.put('dibuat', Date.now());
+    return true;
+  }
+
+  ada(): boolean {
+    return this.ctx.storage.kv.get('dibuat') !== undefined;
+  }
+
+  override async fetch(permintaan: Request): Promise<Response> {
+    const url = new URL(permintaan.url);
+    const [klien, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
+    const tolak = (kode: number) => {
+      server.accept();
+      server.close(kode);
+      return new Response(null, { status: 101, webSocket: klien });
+    };
+
+    const nama = bersihkanNama(url.searchParams.get('nama'));
+    if (url.searchParams.get('versi') !== VERSI_PERMAINAN) return tolak(TOLAK.versi);
+    if (!nama) return tolak(TOLAK.nama);
+    this.buangBasi();
+    const terpakai = new Set(this.anggota().map((a) => a.tempat));
+    if (terpakai.size >= JARINGAN.maksPemain) return tolak(TOLAK.penuh);
+
+    const id = (this.ctx.storage.kv.get<number>('urutan') ?? 0) + 1;
+    this.ctx.storage.kv.put('urutan', id);
+    let tempat = 0;
+    while (terpakai.has(tempat)) tempat++;
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ id, nama, tempat, masuk: Date.now() } satisfies Tempelan);
+
+    const anggota = this.anggota();
+    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota });
+    this.siarkan({ j: 'anggota', anggota }, server);
+    return new Response(null, { status: 101, webSocket: klien });
+  }
+
+  override webSocketMessage(ws: WebSocket, isi: string | ArrayBuffer): void {
+    const pengirim = this.tempelan(ws);
+    if (!pengirim || typeof isi !== 'string' || isi.length > BATAS_TEKS.pesanServer) return;
+    let pesan: PesanKeServer | null;
+    try {
+      pesan = JSON.parse(isi) as PesanKeServer | null;
+    } catch {
+      return;
+    }
+    switch (pesan?.j) {
+      case 'sinyal': {
+        const tujuan = this.cari(pesan.ke);
+        if (tujuan && tujuan !== ws) this.kirim(tujuan, { j: 'sinyal', dari: pengirim.id, isi: pesan.isi });
+        break;
+      }
+      case 'chat': {
+        const teks = bersihkanChat(pesan.teks);
+        if (teks) this.siarkan({ j: 'chat', dari: pengirim.id, nama: pengirim.nama, teks });
+        break;
+      }
+      case 'hilang': {
+        const target = this.cari(pesan.id);
+        if (target && target !== ws && this.basi(target)) this.keluarkan(target);
+        break;
+      }
+    }
+  }
+
+  override webSocketClose(ws: WebSocket): void {
+    this.siarkan({ j: 'anggota', anggota: this.anggota(ws) }, ws);
+  }
+
+  override webSocketError(ws: WebSocket): void {
+    this.webSocketClose(ws);
+  }
+
+  private keluarkan(ws: WebSocket): void {
+    ws.serializeAttachment(null);
+    ws.close(TOLAK.hilang);
+    this.siarkan({ j: 'anggota', anggota: this.anggota() });
+  }
+
+  private buangBasi(): void {
+    for (const ws of this.ctx.getWebSockets()) if (this.tempelan(ws) && this.basi(ws)) this.keluarkan(ws);
+  }
+
+  private basi(ws: WebSocket): boolean {
+    const terakhir = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? this.tempelan(ws)?.masuk ?? 0;
+    return Date.now() - terakhir > JARINGAN.pingBasiMs;
+  }
+
+  private tempelan(ws: WebSocket): Tempelan | null {
+    return ws.readyState === WebSocket.OPEN ? (ws.deserializeAttachment() as Tempelan | null) : null;
+  }
+
+  private anggota(kecuali?: WebSocket): Anggota[] {
+    return this.ctx
+      .getWebSockets()
+      .filter((ws) => ws !== kecuali)
+      .map((ws) => this.tempelan(ws))
+      .filter((t) => t !== null)
+      .map(({ id, nama, tempat }) => ({ id, nama, tempat }))
+      .sort((a, b) => a.id - b.id);
+  }
+
+  private cari(id: number): WebSocket | undefined {
+    return this.ctx.getWebSockets().find((ws) => this.tempelan(ws)?.id === id);
+  }
+
+  private kirim(ws: WebSocket, pesan: PesanDariServer): void {
+    try {
+      ws.send(JSON.stringify(pesan));
+    } catch {
+      // Soket yang baru saja putus dibersihkan lewat webSocketClose.
+    }
+  }
+
+  private siarkan(pesan: PesanDariServer, kecuali?: WebSocket): void {
+    for (const ws of this.ctx.getWebSockets()) if (ws !== kecuali && this.tempelan(ws)) this.kirim(ws, pesan);
+  }
+}

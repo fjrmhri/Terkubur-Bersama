@@ -4,7 +4,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 
 | Tahap | Berkas | Branch | Status |
 | --- | --- | --- | --- |
-| 1 | `docs/tahap/01-fondasi.md` | `tahap-1-fondasi` | Belum |
+| 1 | `docs/tahap/01-fondasi.md` | `tahap-1-fondasi` | Selesai |
 | 2 | `docs/tahap/02-tempur.md` | `tahap-2-tempur` | Belum |
 | 3 | `docs/tahap/03-dungeon.md` | `tahap-3-dungeon` | Belum |
 | 4 | `docs/tahap/04-armor-tanda-anomali.md` | `tahap-4-armor` | Belum |

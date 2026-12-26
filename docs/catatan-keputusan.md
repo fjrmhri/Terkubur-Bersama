@@ -1,0 +1,59 @@
+# Catatan keputusan
+
+Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang diambil. Semuanya ASUMSI sampai diuji main, dan angkanya berada di `src/data/`.
+
+## Tahap 1
+
+### Gerak
+
+| Hal | ASUMSI |
+| --- | --- |
+| Menghindar | 0,3 detik untuk 4 m. Tanpa tombol arah, karakter mundur. |
+| Melompat | Gravitasi 16 m/dtk², laju awal 5,2 m/dtk, tinggi sekitar 0,85 m. |
+| Lari | Hanya berlaku saat maju. |
+| Jongkok | Tombol C adalah sakelar. Lompat atau lari membuat karakter berdiri lagi. |
+| Ukuran karakter | Tinggi 1,8 m, 1,1 m saat jongkok, lebar 0,6 m. |
+| Sesama pemain | Tidak saling bertabrakan, supaya tidak ada yang terjepit di lorong. |
+
+### Suara dan voice
+
+| Hal | ASUMSI |
+| --- | --- |
+| Peredam voice | Penuh sampai 1,5 m, lalu turun kuadrat sampai nol di 20 m. |
+| Volume bicara | Pelan 0,25, normal 1, dan teriak 4 kali hasil kalibrasi pemain. Jarak di antaranya dihitung halus. |
+| Menghindar | Terdengar 12 m, sama dengan lari. Diam tidak terdengar. |
+| Lobi | Voice terdengar penuh antar pemain di lobi. Pemain di lobi dan di ruangan tidak saling mendengar. |
+| Tanpa mikrofon | Pemain tetap bisa masuk dan mendengar. Suara langkahnya tetap terdengar monster. |
+
+### Si Telinga versi sederhana
+
+| Hal | ASUMSI |
+| --- | --- |
+| Penglihatan | Memakai aturan umum 12 m dan 100 derajat, karena kriteria tahap 1 menyebut jarak pandang. Sifat butanya masuk di tahap 2. |
+| Pukulan | Hanya mendorong sejauh 4 m, karena nyawa baru ada di tahap 2. |
+| Hitungan suara | Satu suara dihitung per 1 detik. Suara kedua dianggap beruntun kalau jaraknya paling lama 1,5 detik. |
+| Terlihat sekilas | Kurang dari 0,4 detik membuatnya curiga. Lebih lama dari itu membuatnya mengejar. |
+| Kecepatan | Patroli 1,4 m/dtk dan curiga 2,8 m/dtk. Kejaran memakai angka desain, 5 m/dtk. |
+| Serangan | Ancang-ancang 0,45 detik, jangkauan 1,8 m, dan jeda 1,6 detik. |
+
+### Room dan jaringan
+
+| Hal | ASUMSI |
+| --- | --- |
+| Masuk ruangan | Setiap pemain masuk sendiri dari lobi, tanpa menunggu host menekan tombol. |
+| Penentuan host | Anggota yang paling lama berada di room. |
+| Host keluar | Anggota tertua berikutnya melanjutkan dari keadaan terakhir yang diterimanya. Salinan berkala dan undian ulang dikerjakan di tahap 6. |
+| Pemain hilang | Dilaporkan ke server setelah 7 detik tanpa data, dan dihapus paling lambat 10 detik. |
+| Server putus | Permainan mencoba menyambung lagi selama 30 detik. Pemain kembali di posisi terakhirnya sebagai anggota baru. |
+| Kode salah | Maksimal 10 kali per menit untuk satu alamat IP. IPv6 dihitung per blok /64. Penghitungnya satu Durable Object kecil per alamat, karena objek room tidak bisa melihat percobaan ke kode lain. |
+| Tab tersembunyi | Detak simulasi berjalan di Web Worker, supaya permainan tidak berhenti saat host berpindah tab. |
+| Setelan pemain | Nama, mode bicara, dan kalibrasi disimpan di `localStorage`. |
+
+### Alat
+
+| Hal | Alasan |
+| --- | --- |
+| `wrangler types` | Menghasilkan tipe Workers sesuai `wrangler.jsonc`, jadi tidak perlu paket tipe tambahan. Hasilnya tidak disimpan di repo. |
+| Huruf | Disalin dari paket npm Fontsource ke `aset/huruf/`. Paketnya tidak menjadi dependensi. |
+| `uji/itch/buat-zip.mjs` | Pembuat ZIP kecil memakai `node:zlib`, supaya tidak menambah paket. |
+| `?uji` | Membuka `window.uji` untuk uji browser. Tanpa parameter itu pintunya tidak ada. |

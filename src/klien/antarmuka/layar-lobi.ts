@@ -1,0 +1,148 @@
+import type { Anggota } from '../../bersama/pesan';
+import { hitungKalibrasi, jarakDariVolume, type HasilKalibrasi } from '../../bersama/suara';
+import { JARINGAN } from '../../data/jaringan';
+import { KALIBRASI } from '../../data/suara';
+import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
+import type { Mikrofon, ModeBicara } from '../suara/mikrofon';
+import { Telinga } from './telinga';
+import { el } from './unsur';
+
+export function pilihanMode(nama: string, mode: ModeBicara, saatGanti: (m: ModeBicara) => void): HTMLElement {
+  const satu = (nilai: ModeBicara, teks: string) =>
+    el('label', { class: 'pilihan' }, el('input', { type: 'radio', name: nama, value: nilai, checked: nilai === mode, change: () => saatGanti(nilai) }), teks);
+  return el('div', { class: 'bidang', role: 'radiogroup', 'aria-label': 'Mode bicara' }, satu('terus', 'Bicara terus'), satu('tekan', 'Tahan V untuk bicara'));
+}
+
+/** Lobi: kode tim, daftar anggota, chat, kalibrasi mikrofon, dan mode bicara. */
+export class LayarLobi {
+  readonly unsur: HTMLElement;
+  onNyalakan: () => Promise<Mikrofon> = () => Promise.reject(new Error('Mikrofon belum siap'));
+  onKalibrasi: (h: HasilKalibrasi) => void = () => {};
+  onMode: (m: ModeBicara) => void = () => {};
+  onTurun: () => void = () => {};
+  onKeluar: () => void = () => {};
+  readonly tempatObrolan = el('div');
+  private readonly kode = el('span', { class: 'kode-tim', id: 'kode-tim' });
+  private readonly daftar = el('ul', { class: 'anggota' });
+  private readonly telinga = new Telinga();
+  private readonly petunjuk = el('p', { role: 'status' });
+  private readonly keterangan = el('p', { class: 'redup' });
+  private readonly tombolMik = el('button', { type: 'button', class: 'tombol', id: 'mikrofon', click: () => void this.tekanMikrofon() }, 'Nyalakan mikrofon');
+  private readonly tempatMode = el('div');
+  private mik: Mikrofon | null = null;
+  private sibuk = false;
+
+  constructor() {
+    const salin = el('button', { type: 'button', class: 'tombol kecil', click: () => void this.salin(salin) }, 'Salin');
+    this.unsur = el('main', { class: 'layar lobi' },
+      el('section', { class: 'lembar buka' },
+        el('h2', {}, 'Tim'),
+        el('div', { class: 'sebaris' }, this.kode, salin),
+        el('p', { class: 'redup' }, 'Bagikan kode ini hanya ke teman, karena alamat IP kalian saling terlihat.'),
+        this.daftar,
+        this.tempatObrolan,
+      ),
+      el('section', { class: 'lembar buka' },
+        el('h2', {}, 'Suaramu'),
+        el('div', { class: 'telinga-lobi' }, this.telinga.svg, el('div', { class: 'bidang' }, this.petunjuk, this.keterangan)),
+        this.tombolMik,
+        this.tempatMode,
+        el('p', { class: 'redup' }, 'Pakai headset supaya suara permainan tidak masuk ke mikrofon.'),
+        el('button', { type: 'button', class: 'tombol utama', id: 'turun', click: () => this.onTurun() }, 'Masuk ke makam'),
+        el('button', { type: 'button', class: 'tombol kecil', click: () => this.onKeluar() }, 'Keluar dari tim'),
+      ),
+    );
+  }
+
+  siapkan(kode: string, mode: ModeBicara, mik: Mikrofon | null, terkalibrasi: boolean): void {
+    this.kode.textContent = kode;
+    this.mik = mik;
+    this.tempatMode.replaceChildren(pilihanMode('mode-lobi', mode, (m) => this.onMode(m)));
+    if (!mik) {
+      this.tombolMik.textContent = 'Nyalakan mikrofon';
+      this.petunjuk.textContent = 'Monster mendengar suaramu.';
+      this.keterangan.textContent = 'Nyalakan mikrofon, lalu kalibrasi supaya bisikan dan teriakanmu terbaca benar.';
+    } else this.siapKalibrasi(terkalibrasi);
+  }
+
+  perbaruiAnggota(anggota: readonly Anggota[], idSaya: number, host: number | null): void {
+    const kosong = JARINGAN.maksPemain - anggota.length;
+    this.daftar.replaceChildren(
+      ...anggota.map((a) =>
+        el('li', { style: `--warna:${WARNA_PEMAIN[a.tempat]}` },
+          el('span', { class: 'api' }),
+          el('span', { class: 'nama' }, a.nama),
+          el('span', { class: 'redup' }, [a.id === idSaya && 'kamu', a.id === host && 'host'].filter(Boolean).join(', ')),
+        ),
+      ),
+      ...Array.from({ length: kosong }, () => el('li', { class: 'redup' }, el('span', { class: 'api' }), 'Belum ada')),
+    );
+  }
+
+  gerak(dt: number): void {
+    const jarak = this.mik ? jarakDariVolume(this.mik.volumeMentah()) : 0;
+    this.telinga.atur(jarak, dt);
+    if (this.mik && !this.sibuk) {
+      this.keterangan.textContent = jarak ? `Terdengar monster sampai ${Math.round(jarak)} meter.` : 'Tidak terdengar.';
+    }
+  }
+
+  private siapKalibrasi(terkalibrasi: boolean): void {
+    this.tombolMik.textContent = terkalibrasi ? 'Kalibrasi ulang' : 'Mulai kalibrasi';
+    this.petunjuk.textContent = terkalibrasi ? 'Mikrofon siap. Coba berbisik, lalu bicara biasa.' : 'Mikrofon menyala, tetapi belum dikalibrasi.';
+  }
+
+  private async tekanMikrofon(): Promise<void> {
+    this.tombolMik.disabled = true;
+    try {
+      if (this.mik) await this.kalibrasi(this.mik);
+      else {
+        this.mik = await this.onNyalakan();
+        this.siapKalibrasi(false);
+      }
+    } catch (e) {
+      const ditolak = e instanceof DOMException && e.name === 'NotAllowedError';
+      this.petunjuk.textContent = ditolak ? 'Izin mikrofon ditolak.' : 'Mikrofon tidak ditemukan.';
+      this.keterangan.textContent = `${ditolak ? 'Izinkan mikrofon lewat ikon di bilah alamat, lalu coba lagi.' : 'Sambungkan mikrofon, lalu coba lagi.'} Kamu tetap bisa bermain dan memakai chat.`;
+    } finally {
+      this.tombolMik.disabled = false;
+    }
+  }
+
+  private async kalibrasi(mik: Mikrofon): Promise<void> {
+    this.sibuk = true;
+    this.petunjuk.textContent = 'Diam dulu.';
+    this.keterangan.textContent = 'Mengukur suara ruanganmu.';
+    const diam = await rekamRms(mik, KALIBRASI.lamaDiamMs);
+    this.petunjuk.textContent = 'Sekarang bicara seperti biasa.';
+    this.keterangan.textContent = '“Kami dulu ikut mengubur raja itu hidup-hidup.”';
+    const bicara = await rekamRms(mik, KALIBRASI.lamaBicaraMs);
+    this.sibuk = false;
+    const hasil = hitungKalibrasi(diam, bicara);
+    if (hasil) this.onKalibrasi(hasil);
+    this.siapKalibrasi(!!hasil);
+    if (!hasil) this.petunjuk.textContent = 'Suaramu belum terdengar jelas. Dekatkan mikrofon, lalu ulangi.';
+  }
+
+  private async salin(tombol: HTMLElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.kode.textContent ?? '');
+      tombol.textContent = 'Tersalin';
+    } catch {
+      getSelection()?.selectAllChildren(this.kode);
+      tombol.textContent = 'Tekan Ctrl+C';
+    }
+    setTimeout(() => (tombol.textContent = 'Salin'), 1_800);
+  }
+}
+
+function rekamRms(mik: Mikrofon, lama: number): Promise<number[]> {
+  return new Promise((selesai) => {
+    const hasil: number[] = [];
+    const jeda = setInterval(() => hasil.push(mik.rmsMentah()), 50);
+    setTimeout(() => {
+      clearInterval(jeda);
+      selesai(hasil);
+    }, lama);
+  });
+}

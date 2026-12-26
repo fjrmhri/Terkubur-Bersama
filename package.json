@@ -1,0 +1,29 @@
+{
+  "name": "terkubur-bersama",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run bangun && wrangler dev",
+    "periksa": "wrangler types src/server/tipe-worker.d.ts && tsc -p tsconfig.json && tsc -p src/server/tsconfig.json",
+    "uji": "vitest run",
+    "bangun": "vite build",
+    "zip-itch": "vite build --mode itch && node uji/itch/buat-zip.mjs",
+    "uji:browser": "node uji/kode-tim.mjs && node uji/empat-tab.mjs && node uji/sambung-ulang.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}
