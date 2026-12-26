@@ -16,8 +16,8 @@ Baca di `docs/desain.md`: Senjata; Angka awal (Senjata dan gerak, Monster dan bo
 
 ## Selesai jika
 
-- [ ] Senjata level 10 Legendaris menghasilkan 2,58 kali damage dasar, dibuktikan dengan tes.
-- [ ] Setiap senjata bisa menyelesaikan satu ruangan sendirian.
-- [ ] Serangan tidak melukai teman.
-- [ ] Bell tree terdengar monster sampai 18 meter, dan Pohon Bisu setengahnya.
-- [ ] Dua klien melihat nyawa monster yang sama setelah pertarungan.
+- [x] Senjata level 10 Legendaris menghasilkan 2,58 kali damage dasar, dibuktikan dengan tes.
+- [x] Setiap senjata bisa menyelesaikan satu ruangan sendirian.
+- [x] Serangan tidak melukai teman.
+- [x] Bell tree terdengar monster sampai 18 meter, dan Pohon Bisu setengahnya.
+- [x] Dua klien melihat nyawa monster yang sama setelah pertarungan.

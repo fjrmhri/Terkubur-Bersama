@@ -17,9 +17,9 @@ const pindah = (host, posisi) =>
 
 const pindahMonster = (host, x, z) =>
   host.evaluate(([x, z]) => {
-    const { monster } = window.uji.sesi.simulasi;
-    Object.assign(monster, { x, z, arah: 0 });
-    monster.mulaiKembali();
+    const monster = window.uji.sesi.simulasi.monster.get(1);
+    Object.assign(monster, { x, z });
+    monster.lanjutkan('patroli', 0);
   }, [x, z]);
 
 /** Puncak sinyal voice seorang teman setelah peredam jarak, diukur selama lebih dari satu bunyi. */
@@ -75,6 +75,9 @@ try {
   await sampai('semua melihat empat pemain', async () => (await Promise.all(tab.map(keadaan))).every((k) => k.dunia?.pemain.length === 4));
   const id = (await Promise.all(tab.map(keadaan))).map((k) => k.id);
 
+  // Hanya Si Telinga yang dibiarkan hidup, supaya hasilnya tidak bergantung pada monster lain.
+  await tab[0].evaluate(() => [2, 3, 4, 5].forEach((n) => window.uji.sesi.simulasi.monster.delete(n)));
+
   // 1. Sinkron posisi
   await Promise.all(tab.map(async (t, i) => {
     await t.evaluate((p) => (window.uji.kendali.putar = p), -1.2 + i * 0.8);
@@ -93,7 +96,7 @@ try {
   lolos(`empat tab bergerak dan sinkron, beda posisi terbesar ${(beda * 100).toFixed(1)} cm`);
 
   // 2. Voice menurut jarak. Monster dihentikan dulu supaya tidak mengganggu pengukuran.
-  await tab[0].evaluate(() => (window.uji.sesi.simulasi.monster.langkah = () => null));
+  await tab[0].evaluate(() => (window.uji.sesi.simulasi.monster.get(1).langkah = () => []));
   await sinta.keyboard.down('v');
   const penguat = [];
   const puncak = [];
@@ -104,7 +107,7 @@ try {
     puncak.push(await puncakSuara(tab[0], id[1]));
   }
   await sinta.keyboard.up('v');
-  await tab[0].evaluate(() => delete window.uji.sesi.simulasi.monster.langkah);
+  await tab[0].evaluate(() => delete window.uji.sesi.simulasi.monster.get(1).langkah);
   assert.ok(penguat[0] > penguat[1] && penguat[1] > penguat[2], `penguat ${penguat}`);
   assert.ok(puncak[0] > puncak[1] * 1.5 && puncak[1] > 0.02 && puncak[2] < 0.01, `puncak ${puncak}`);
   const angka = (d) => d.map((p) => p.toFixed(2)).join(', ');
@@ -116,7 +119,7 @@ try {
   await pindahMonster(tab[0], 0, -5.4);
   await tunggu(500);
   for (let i = 0; i < 12; i++) {
-    const { monster, pemain } = (await keadaan(tab[2])).dunia;
+    const { monster: [monster], pemain } = (await keadaan(tab[2])).dunia;
     assert.ok(['kembali', 'patroli'].includes(monster.keadaan), `putaran ${i}: ${JSON.stringify({ monster, pemain: pemain.map(({ id, x, z, jongkok, jarakSuara, volume }) => ({ id, x, z, jongkok, jarakSuara, volume })) })}`);
     await tunggu(500);
   }
@@ -127,9 +130,9 @@ try {
   let terbuka = 0;
   const lama = await sampai('monster mendatangi Sinta', async () => {
     const k = await keadaan(tab[2]);
-    terlihat.add(k.dunia.monster.keadaan);
+    terlihat.add(k.dunia.monster[0].keadaan);
     terbuka = Math.max(terbuka, Number(await sinta.getAttribute('.main .telinga', 'data-buka')));
-    return jarak(k.dunia.monster, k.dunia.pemain.find((p) => p.id === id[1])) < 2.5;
+    return jarak(k.dunia.monster[0], k.dunia.pemain.find((p) => p.id === id[1])) < 2.5;
   });
   assert.ok(terlihat.has('mengejar'));
   assert.ok(terbuka > 0.3, `telinga ${terbuka}`);

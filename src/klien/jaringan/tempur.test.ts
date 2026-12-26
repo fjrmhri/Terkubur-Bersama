@@ -181,6 +181,17 @@ describe('jurus', () => {
   });
 });
 
+describe('serangan monster', () => {
+  it('tetap memukul pemain yang berdiri menempel, dan tidak menembus badannya', () => {
+    const a = new Arena({ 1: {} }, [['siTelinga', 0, -0.2]]);
+    a.jalan(3, { 1: { volume: 4 } });
+    const m = a.sim.monster.get(1)!;
+    const p = a.sim.pemain.get(1)!;
+    expect(p.nyawa).toBeLessThan(100);
+    expect(Math.hypot(m.x - p.gerak.x, m.z - p.gerak.z)).toBeGreaterThan(0.7);
+  });
+});
+
 describe('stamina', () => {
   it('serangan, lari, dan menghindar memakai stamina, lalu pulih 18 per detik setelah 0,8 detik', () => {
     const a = new Arena({ 1: { pakai: 'janjiAlgojo' } });

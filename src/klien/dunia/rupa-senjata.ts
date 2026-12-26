@@ -86,7 +86,7 @@ function busur(c: Corak, id: IdSenjata): BufferGeometry[] {
 }
 
 function tongkat(c: Corak, id: IdSenjata): BufferGeometry[] {
-  const batang = new CatmullRomCurve3([[-0.75, 0, 0], [-0.3, 0.012, 0.01], [0.2, -0.012, 0], [0.62, 0.01, -0.01]].map(([y, x, z]) => new Vector3(x, y, z)));
+  const batang = new CatmullRomCurve3([[-0.75, 0, 0], [-0.3, 0.012, 0.01], [0.2, -0.012, 0], [0.66, 0.004, 0]].map(([y, x, z]) => new Vector3(x, y, z)));
   const g = [olah(new TubeGeometry(batang, 10, 0.021, 6), { warna: c.gagang, goyang: 0.006, ragam: 0.3 })];
   if (id === 'tongkatBara' || id === 'tongkatBadai') {
     for (let i = 0; i < 4; i++) {

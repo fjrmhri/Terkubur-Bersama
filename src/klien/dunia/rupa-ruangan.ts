@@ -8,6 +8,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -42,7 +43,12 @@ const TULANG = 0xb8ad94;
 const LILIN = 0xd8c9a0;
 
 /** Cahaya tipis yang naik dari senjata, sewarna rarity-nya. */
-const PENDAR = new CylinderGeometry(0.2, 0.16, 0.8, 12, 1, true).translate(0, 0.4, 0);
+const PENDAR = new CylinderGeometry(0.1, 0.17, 0.8, 12, 1, true).translate(0, 0.4, 0);
+{
+  // Memudar ke atas.
+  const p = PENDAR.getAttribute('position');
+  PENDAR.setAttribute('color', new Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => (p.getY(i) > 0.4 ? [0, 0, 0] : [1, 1, 1])).flat(), 3));
+}
 
 type Acak = () => number;
 const antara = (a: Acak, min: number, maks: number) => min + (maks - min) * a();
@@ -477,10 +483,12 @@ export class RupaRuangan {
         g.add(kiri);
       }
       rebah.position.y = 0.05;
-      const pendar = new Mesh(PENDAR, new MeshBasicMaterial({ color: RARITY[s.rarity].warna, transparent: true, opacity: 0.1 + s.rarity * 0.1, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
-      pendar.position.y = 0.01;
-      pendar.scale.y = 0.4 + s.rarity * 0.5;
-      g.add(rebah, pendar);
+      g.add(rebah);
+      if (s.rarity) {
+        const pendar = new Mesh(PENDAR, new MeshBasicMaterial({ color: RARITY[s.rarity].warna, vertexColors: true, transparent: true, opacity: 0.08 + s.rarity * 0.06, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+        pendar.scale.y = 0.6 + s.rarity * 0.45;
+        g.add(pendar);
+      }
       g.position.set(x, y, z);
       g.rotation.y = o.putar;
       this.meja.add(g);

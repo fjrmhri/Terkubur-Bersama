@@ -60,3 +60,43 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Huruf | Disalin dari paket npm Fontsource ke `aset/huruf/`. Paketnya tidak menjadi dependensi. |
 | `uji/itch/buat-zip.mjs` | Pembuat ZIP kecil memakai `node:zlib`, supaya tidak menambah paket. |
 | `?uji` | Membuka `window.uji` untuk uji browser. Tanpa parameter itu pintunya tidak ada. |
+
+## Tahap 2: tempur
+
+### Senjata dan jurus
+
+| Hal | ASUMSI |
+| --- | --- |
+| Serangan pedang, palu, dan bell tree | Dihitung sebagai ayunan di depan pemain: 110, 90, dan 360 derajat. Dinding menghalanginya. |
+| Panah dan bola sihir | Peluru sungguhan yang dihitung host: panah 42, bola Mage 20, tanda Scholar 24, dan cahaya Buku 26 meter per detik. |
+| Tarikan busur | Penuh setelah 1 detik ditahan. Tarikan sebagian memberi 35 sampai 100% damage, minimal 0,25 detik. |
+| Titik lemah | 22% bagian teratas tubuh monster. |
+| Tangkis dan balas | Jendela 0,6 detik. Tangkisan sempurna 0,25 detik pertama. |
+| Ledakan | Ancang-ancang 0,8 detik. Kalau terputus, cooldownnya 3 detik. |
+| Hujan panah | Enam gelombang dalam 3 detik, radius 4 m. |
+| Hantaman penuh | Pukulan ketiga beruntun, jarak antar pukulan paling lama 1,4 detik. |
+| Menahan serangan | Perisai menahan 90% dari depan, pedang 60%, senjata lain 40%. Setiap serangan yang ditahan memakai 10 stamina. |
+| Busur dan klik kanan | Memperbesar pandangan, bukan menahan. |
+| Irama | Tahan Q lalu geser mouse: kiri serang, atas bertahan, kanan lari. Q sebentar memakai irama terakhir. |
+| Bunyi serangan | Bertahan 0,35 detik supaya monster sempat mendengarnya. |
+
+### Monster
+
+| Hal | ASUMSI |
+| --- | --- |
+| Kecepatan dan ancang-ancang | Angka yang tidak ada di desain ada di `src/data/monster.ts`. |
+| Si Telinga | Buta sepenuhnya. Dipukul tidak membuatnya tahu posisi penyerang, tetapi bunyi senjatanya terdengar. |
+| Rusa Tanpa Kulit | Arah seruduk terkunci 0,3 detik sebelum lari, jadi bisa dihindari. |
+| Nyawa menurut pemain | Dinaikkan saat pemain bergabung dan tidak diturunkan saat ada yang pergi. |
+| Pemain dan monster | Monster tidak bisa berdiri di dalam badan pemain. |
+
+### Sementara
+
+| Hal | Diganti di |
+| --- | --- |
+| Pemain gugur bangkit di tempat muncul setelah 5 detik | Tahap 6 |
+| Meja ruangan uji berisi satu senjata Biasa level 1 untuk setiap jenis | Tahap 3 |
+
+### Uji senjata sendirian
+
+`src/klien/jaringan/bot.ts` memainkan setiap senjata melawan lima monster di ruangan uji, tiga kali dengan acak berbeda. Semua senjata menyelesaikannya dalam 26 sampai 64 detik. Bot bukan pengganti uji main; angkanya hanya menunjukkan bahwa tidak ada senjata yang buntu.

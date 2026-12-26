@@ -366,10 +366,19 @@ export class Simulasi {
     return k;
   }
 
-  /** Mendorong monster yang berhimpitan supaya gerombolan tetap terbaca. */
+  /** Mendorong monster yang berhimpitan, supaya gerombolan terbaca dan tidak ada yang berdiri di dalam pemain. */
   private pisahkanMonster(): void {
     const daftar = [...this.monster.values()];
+    const orang = this.berdiri;
     for (let i = 0; i < daftar.length; i++) {
+      const m = daftar[i]!;
+      for (const { gerak: p } of orang) {
+        const d = Math.hypot(m.x - p.x, m.z - p.z);
+        const kurang = m.data.jariJari + BADAN.jariJari - d;
+        if (kurang <= 0 || p.y > m.data.tinggi) continue;
+        const k = { x: m.x + ((m.x - p.x) / (d || 1)) * kurang, z: m.z + ((m.z - p.z) / (d || 1)) * kurang };
+        if (this.kisiUntuk(m).bebas(k)) Object.assign(m, k);
+      }
       for (let j = i + 1; j < daftar.length; j++) {
         const a = daftar[i]!;
         const b = daftar[j]!;

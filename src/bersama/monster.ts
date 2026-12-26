@@ -284,7 +284,7 @@ export class Monster {
 
   private serang(dt: number, sasaran: readonly Sasaran[]): SeranganMonster[] {
     const korban = sasaran.find((s) => s.id === this.sasaranId);
-    const jarak = korban ? Math.hypot(korban.x - this.x, korban.z - this.z) - BADAN_KORBAN : Infinity;
+    const jarak = korban ? Math.max(0, Math.hypot(korban.x - this.x, korban.z - this.z) - BADAN_KORBAN) : Infinity;
     if (this.gerakanKe >= 0) {
       const g = this.data.gerakan[this.gerakanKe]!;
       // Seruduk mengunci arahnya di akhir ancang-ancang, jadi pemain sempat menyingkir.
