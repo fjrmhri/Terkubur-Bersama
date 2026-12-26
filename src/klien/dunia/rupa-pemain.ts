@@ -25,8 +25,8 @@ export class RupaPemain {
   private lalu: { x: number; z: number } | null = null;
 
   constructor(warnaNama: string, private readonly cahaya: PointLight | null) {
-    // Digelapkan supaya warnanya tidak memutih di bawah cahaya lentera.
-    const warna = new Color(warnaNama).multiplyScalar(0.38);
+    // Cahaya lentera jingga memakan hijau dan biru. Diimbangi supaya warna pemain tetap bisa dibedakan.
+    const warna = new Color(warnaNama).multiply(new Color(0.3, 0.6, 1.7));
     const profil = [[0.4, 0.12], [0.37, 0.35], [0.29, 0.75], [0.25, 1.05], [0.27, 1.25], [0.21, 1.4], [0.1, 1.48]].map(([r, y]) => new Vector2(r, y));
     this.jubah = gabung([
       olah(new LatheGeometry(profil, 9), { warna: KAIN, goyang: 0.035, ragam: 0.25 }),
