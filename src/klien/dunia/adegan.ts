@@ -1,41 +1,38 @@
 import {
   ACESFilmicToneMapping,
   AdditiveBlending,
-  BoxGeometry,
   BufferGeometry,
   Color,
-  CylinderGeometry,
   DirectionalLight,
   Float32BufferAttribute,
   FogExp2,
-  Group,
   HemisphereLight,
-  MeshBasicMaterial,
   PerspectiveCamera,
   PointLight,
   Points,
   PointsMaterial,
-  Quaternion,
   Scene,
-  Vector3,
   WebGLRenderer,
-  type Mesh,
 } from 'three';
 import { tinggiMata } from '../../bersama/gerak';
 import type { Anggota } from '../../bersama/pesan';
-import { SI_TELINGA } from '../../data/monster';
-import { TINGGI_UNDAKAN, type Ruangan } from '../../data/ruangan-uji';
+import type { KeadaanTim } from '../../bersama/perlengkapan';
+import type { Ruangan } from '../../bersama/ruangan';
+import type { Aksi } from '../../bersama/tubuh';
+import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
+import type { Kejadian } from '../jaringan/kejadian';
 import type { Potret } from '../jaringan/simulasi';
-import { gabung, olah, panggangCahaya } from './bentuk';
-import { RupaMonster } from './rupa-monster';
+import { Efek } from './efek';
+import { buatRupaMonster, type RupaMonster } from './rupa-monster';
 import { RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
-import { lentera, RupaRuangan, type Api } from './rupa-ruangan';
+import { RupaRuangan } from './rupa-ruangan';
+import { RupaTangan, type KeadaanTangan } from './rupa-tangan';
 
-const BAHAN_TANGAN = new MeshBasicMaterial({ vertexColors: true, fog: false });
 const KABUT = 0x1b2218;
 const PANDANG = 74;
+const PANDANG_BIDIK = 48;
 
-export interface PandanganSaya {
+export interface PandanganSaya extends KeadaanTangan {
   x: number;
   y: number;
   z: number;
@@ -44,6 +41,8 @@ export interface PandanganSaya {
   jongkok: boolean;
   laju: number;
   menapak: boolean;
+  membidik: boolean;
+  jatuh: boolean;
 }
 
 /** Seluruh gambar 3D: satu ruangan yang juga menjadi latar halaman judul dan lobi. */
@@ -52,18 +51,23 @@ export class Adegan {
   private readonly penggambar: WebGLRenderer;
   private readonly adegan = new Scene();
   private readonly rupaRuangan: RupaRuangan;
-  private readonly monster = new RupaMonster();
+  private readonly monster = new Map<number, RupaMonster>();
+  private readonly rebah = new Set<RupaMonster>();
+  private readonly efek = new Efek();
   private readonly pemain = new Map<number, RupaPemain>();
   private readonly cahayaPemain: PointLight[] = [];
-  private readonly tangan = new Group();
-  private readonly apiTangan: Api;
+  private readonly tangan = new RupaTangan();
   private readonly cahayaSaya = new PointLight(0xffb062, 0, 17, 1.3);
   private readonly debu: Points;
   private readonly bulan = new DirectionalLight(0xa4bb93, 1.25);
+  private tim: KeadaanTim | null = null;
   private waktu = 0;
   private fase = 0;
   private mata = tinggiMata(false);
   private guncang = 0;
+  private jatuh = 0;
+  /** Sudut pandang vertikal dari pengaturan. */
+  pandang = PANDANG;
 
   constructor(private readonly kanvas: HTMLCanvasElement, private readonly ruangan: Ruangan) {
     this.penggambar = new WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' });
@@ -88,13 +92,10 @@ export class Adegan {
       this.cahayaPemain.push(c);
       this.adegan.add(c);
     }
-    const { grup, api } = this.buatTangan();
-    this.tangan.add(grup);
-    this.apiTangan = api;
     this.debu = this.buatDebu();
-    this.kamera.add(this.tangan, this.cahayaSaya);
-    this.cahayaSaya.position.set(0.3, 0.05, -0.35);
-    this.adegan.add(this.rupaRuangan.grup, this.monster.grup, this.kamera, this.debu, this.bulan, new HemisphereLight(0x74896a, 0x2a251a, 0.95));
+    this.kamera.add(this.tangan.grup, this.cahayaSaya);
+    this.cahayaSaya.position.set(-0.3, 0.05, -0.35);
+    this.adegan.add(this.rupaRuangan.grup, this.efek.grup, this.kamera, this.debu, this.bulan, new HemisphereLight(0x74896a, 0x2a251a, 0.95));
     this.ukur();
     addEventListener('resize', () => this.ukur());
   }
@@ -104,6 +105,23 @@ export class Adegan {
     this.guncang = 1;
   }
 
+  /** Membuka tampilan serangan sendiri tanpa menunggu host. */
+  aksi(a: Aksi): void {
+    this.tangan.aksi(a);
+  }
+
+  terima(k: Kejadian, idSaya: number): void {
+    this.efek.terima(k);
+    if (k.j === 'kena') this.monster.get(k.m)?.kena();
+    else if (k.j === 'serang' && k.id !== idSaya) this.pemain.get(k.id)?.serang(k.kombo);
+  }
+
+  aturTim(tim: KeadaanTim, idSaya: number): void {
+    this.rupaRuangan.aturMeja(this.ruangan.objek.find((o) => o.jenis === 'meja'), tim.meja);
+    this.tangan.aturSenjata(tim.pemain[idSaya]?.senjata?.id ?? null);
+    this.tim = tim;
+  }
+
   aturLilin(jumlah: number): void {
     this.rupaRuangan.lilinMakam = jumlah;
   }
@@ -111,9 +129,9 @@ export class Adegan {
   /** Latar judul dan lobi: kamera melayang di depan makam yang dikelilingi anggota tim. */
   gambarLatar(dt: number, anggota: readonly Anggota[], geser: number): void {
     this.waktu += dt;
-    this.tangan.visible = false;
+    this.tangan.grup.visible = false;
+    this.bersihkan();
     this.cahayaSaya.intensity = 0;
-    this.monster.grup.visible = false;
     this.selaraskan(anggota.map((a) => a.id), anggota);
     const berdiri = [[-2.1, -0.9], [-0.2, -2.3], [-1.75, 0.9], [1.9, -0.9]] as const;
     for (const a of anggota) {
@@ -134,11 +152,45 @@ export class Adegan {
     if (this.kamera.view) this.kamera.clearViewOffset();
     const teman = dunia?.pemain.filter((p) => p.id !== idSaya) ?? [];
     this.selaraskan(teman.map((p) => p.id), anggota);
-    for (const p of teman) this.pemain.get(p.id)?.gerak(p, this.waktu, dt, this.kamera.position);
-    this.monster.grup.visible = !!dunia;
-    if (dunia) this.monster.gerak(dunia.monster, this.lantai(dunia.monster.x, dunia.monster.z), this.waktu, dt);
+    for (const p of teman) {
+      const rupa = this.pemain.get(p.id);
+      rupa?.aturSenjata(this.tim?.pemain[p.id]?.senjata?.id ?? null);
+      rupa?.gerak(p, this.waktu, dt, this.kamera.position);
+    }
+    this.gerakMonster(dt, dunia);
+    this.efek.gerak(dt, this.waktu);
     this.gerakKamera(dt, saya);
     this.gambar();
+  }
+
+  private gerakMonster(dt: number, dunia: Potret | null): void {
+    if (!dunia) return;
+    for (const m of dunia.monster) {
+      let r = this.monster.get(m.id);
+      if (!r) {
+        this.monster.set(m.id, (r = buatRupaMonster(m.jenis)));
+        this.adegan.add(r.grup);
+      }
+      r.gerak(m, this.lantai(m.x, m.z), this.waktu, dt);
+    }
+    for (const [id, r] of this.monster) {
+      if (dunia.monster.some((m) => m.id === id)) continue;
+      this.monster.delete(id);
+      this.rebah.add(r);
+    }
+    for (const r of this.rebah) {
+      if (r.rebah(dt)) continue;
+      r.lepas();
+      this.rebah.delete(r);
+    }
+  }
+
+  private bersihkan(): void {
+    for (const r of [...this.monster.values(), ...this.rebah]) r.lepas();
+    this.monster.clear();
+    this.rebah.clear();
+    this.efek.kosongkan();
+    this.tim = null;
   }
 
   private gerakKamera(dt: number, p: PandanganSaya): void {
@@ -148,14 +200,17 @@ export class Adegan {
     this.guncang = Math.max(0, this.guncang - dt * 2.2);
     const g = this.guncang * this.guncang * 0.09;
     const acak = (n: number) => Math.sin(this.waktu * 47 * n + n) * g;
-    this.kamera.position.set(p.x, p.y + this.mata + Math.abs(Math.sin(this.fase)) * 0.045 * ayun, p.z);
-    this.kamera.rotation.set(p.angguk + acak(1.1), p.putar + acak(0.9), Math.sin(this.fase) * 0.006 * ayun + acak(1.4), 'YXZ');
+    this.jatuh += ((p.jatuh ? 1 : 0) - this.jatuh) * Math.min(1, dt * 6);
+    this.kamera.position.set(p.x, p.y + this.mata * (1 - this.jatuh * 0.8) + Math.abs(Math.sin(this.fase)) * 0.045 * ayun, p.z);
+    this.kamera.rotation.set(p.angguk + acak(1.1), p.putar + acak(0.9), Math.sin(this.fase) * 0.006 * ayun + acak(1.4) + this.jatuh * 1.1, 'YXZ');
+    const pandang = p.membidik ? PANDANG_BIDIK : this.pandang;
+    if (Math.abs(this.kamera.fov - pandang) > 0.05) {
+      this.kamera.fov += (pandang - this.kamera.fov) * Math.min(1, dt * 11);
+      this.kamera.updateProjectionMatrix();
+    }
 
-    this.tangan.visible = true;
-    const napas = Math.sin(this.waktu * 1.3) * 0.004;
-    this.tangan.position.set(0.4 + Math.sin(this.fase) * 0.014 * ayun, -0.5 + napas - Math.abs(Math.cos(this.fase)) * 0.018 * ayun, -0.78);
-    this.tangan.rotation.set(-p.angguk * 0.12, 0, Math.sin(this.fase) * 0.05 * ayun);
-    this.apiTangan.gerak(this.waktu);
+    this.tangan.grup.visible = !p.jatuh;
+    this.tangan.gerak(dt, this.waktu, this.fase, ayun, p.angguk, p);
     this.cahayaSaya.intensity = 10 * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
   }
 
@@ -178,7 +233,7 @@ export class Adegan {
 
   private lantai(x: number, z: number): number {
     const u = this.ruangan.benda.find((b) => b.jenis === 'undakan');
-    const r = SI_TELINGA.jariJari / 2;
+    const r = 0.25;
     return u && Math.abs(x - u.x) < u.lebar / 2 + r && Math.abs(z - u.z) < u.dalam / 2 + r ? u.tinggi : 0;
   }
 
@@ -195,37 +250,6 @@ export class Adegan {
     this.penggambar.setSize(l, t, false);
     this.kamera.aspect = l / Math.max(1, t);
     this.kamera.updateProjectionMatrix();
-  }
-
-  private buatTangan(): { grup: Group; api: Api } {
-    const { grup: lampu, api } = lentera();
-    const kulit = 0x8a7862;
-    const kain = 0x3a332c;
-    const arah = new Vector3(0.3, -0.3, 0.3);
-    const pangkal = new Vector3(0.03, 0.31, 0.03);
-    const lengan = new CylinderGeometry(0.042, 0.095, arah.length(), 8, 3).applyQuaternion(
-      new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), arah.clone().normalize()),
-    );
-    const tengah = pangkal.clone().addScaledVector(arah, 0.5);
-    const potongan = [
-      olah(lengan, { warna: kain, goyang: 0.01, posisi: tengah.toArray() }),
-      olah(new BoxGeometry(0.075, 0.055, 0.08), { warna: kulit, goyang: 0.009, posisi: [0.008, 0.325, 0.015] }),
-    ];
-    for (let i = 0; i < 4; i++) {
-      potongan.push(olah(new BoxGeometry(0.016, 0.045, 0.02), { warna: kulit, goyang: 0.004, posisi: [-0.024 + i * 0.018, 0.312, -0.03], putar: [0.3, 0, 0] }));
-    }
-    const tangan = gabung(potongan, BAHAN_TANGAN);
-    const lentera3d = lampu.children[0] as Mesh;
-    lentera3d.material = BAHAN_TANGAN;
-    // Cahaya lentera sendiri terlalu dekat untuk dihitung per lampu, jadi dipanggang ke warna titik.
-    for (const m of [tangan, lentera3d]) {
-      panggangCahaya(m.geometry, new Vector3(0, 0.13, 0));
-      m.castShadow = false;
-      m.receiveShadow = false;
-    }
-    const grup = new Group();
-    grup.add(lampu, tangan);
-    return { grup, api };
   }
 
   private buatDebu(): Points {

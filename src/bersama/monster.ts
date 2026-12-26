@@ -1,0 +1,435 @@
+import { EFEK_MONSTER } from '../data/efek';
+import { dataMonster, PERILAKU, type DataMonster, type GerakanMonster, type IdMonster } from '../data/monster';
+import type { Titik } from './ruangan';
+import { suaraTerkeras, type SumberSuara, type Titik3 } from './suara';
+
+export const KEADAAN_MONSTER = ['patroli', 'curiga', 'mengejar', 'mencari', 'kembali'] as const;
+export type KeadaanMonster = (typeof KEADAAN_MONSTER)[number];
+
+export interface Sasaran extends Titik3 {
+  id: number;
+  jongkok: boolean;
+  tinggiMata: number;
+}
+
+export interface LingkunganMonster {
+  terhalang(dari: Titik3, ke: Titik3): boolean;
+  cariJalur(m: Monster, ke: Titik): Titik[];
+  bebas(m: Monster, p: Titik): boolean;
+  acak(): number;
+}
+
+export interface SeranganMonster {
+  korban: number;
+  gerakan: GerakanMonster;
+  /** Arah satuan dari monster ke korban. */
+  arahX: number;
+  arahZ: number;
+}
+
+const RADIAN = Math.PI / 180;
+const LAJU_PUTAR = 5;
+/** Sudut di depan monster yang terkena pukulannya. */
+const SUDUT_PUKUL = 70 * RADIAN;
+
+interface EfekBerdetak {
+  sisa: number;
+  perDetik: number;
+  /** Pemain yang memicunya, supaya bunuhannya tetap dihitung. */
+  oleh: number;
+}
+
+/** Satu monster: indra, keadaan, gerak, serangan, nyawa, dan efek yang menempel. */
+export class Monster {
+  readonly data: DataMonster;
+  x: number;
+  z: number;
+  arah = 0;
+  laju = 0;
+  keadaan: KeadaanMonster = 'patroli';
+  nyawa: number;
+  readonly nyawaMaks: number;
+  /** Sisa ancang-ancang serangan. */
+  ancang = 0;
+  /** Nomor gerakan yang sedang dijalankan, atau -1. */
+  gerakanKe = -1;
+
+  readonly bakar: EfekBerdetak = { sisa: 0, perDetik: 0, oleh: 0 };
+  readonly darah: EfekBerdetak = { sisa: 0, perDetik: 0, oleh: 0 };
+  lambat = 0;
+  sisaLambat = 0;
+  sisaBeku = 0;
+  sisaOleng = 0;
+  /** Tambahan damage yang diterima dari tanda Scholar atau Mata Pemburu. */
+  ditandai = 0;
+  sisaTanda = 0;
+  /** Pemain terakhir yang diburu, untuk tanda dari belakang dan pancingan. */
+  sasaranId: number | null = null;
+
+  private kebalOleng = 0;
+  private pemancing = 0;
+  private sisaPancing = 0;
+  private sisaTerjang = 0;
+  private terjangX = 0;
+  private terjangZ = 0;
+  private readonly kena = new Set<number>();
+  private sisaPulih = 0;
+  private readonly jeda: number[];
+
+  private tujuan: Titik;
+  private jalur: Titik[] = [];
+  private umurJalur = Infinity;
+  private titikPatroli = 0;
+  private sisa = 0;
+  private hilang = 0;
+  private jedaDengar = 0;
+  private sejakDengar = Infinity;
+  private dengarBeruntun = 0;
+  private lamaLihat = 0;
+
+  constructor(
+    readonly id: number,
+    readonly jenis: IdMonster,
+    readonly patroli: readonly Titik[],
+    pengaliNyawa = 1,
+  ) {
+    this.data = dataMonster(jenis);
+    this.x = patroli[0]!.x;
+    this.z = patroli[0]!.z;
+    this.nyawa = this.nyawaMaks = Math.round(this.data.nyawa * pengaliNyawa);
+    this.jeda = this.data.gerakan.map(() => 0);
+    this.tujuan = patroli[0]!;
+  }
+
+  get hidup(): boolean {
+    return this.nyawa > 0;
+  }
+
+  get besar(): boolean {
+    return this.data.kelas === 'elite' || this.data.kelas === 'bos';
+  }
+
+  /** Sedang menerjang dan bisa melukai siapa pun yang dilewati. */
+  get menerjang(): boolean {
+    return this.sisaTerjang > 0;
+  }
+
+  get sadar(): boolean {
+    return this.keadaan === 'mengejar';
+  }
+
+  /** Melanjutkan monster dari salinan keadaan terakhir saat host berganti. */
+  lanjutkan(keadaan: KeadaanMonster, arah: number): void {
+    this.arah = arah;
+    if (keadaan === 'patroli' || keadaan === 'kembali') this.mulaiKembali();
+    else this.mulaiMencari({ x: this.x, z: this.z });
+  }
+
+  olengkan(paksa = false): boolean {
+    if (this.kebalOleng > 0 || (this.besar && !paksa)) return false;
+    this.sisaOleng = this.lamaEfek(EFEK_MONSTER.oleng.lama);
+    this.kebalOleng = this.sisaOleng + (this.besar ? EFEK_MONSTER.oleng.kebalBesar : EFEK_MONSTER.oleng.kebal);
+    this.batalkanSerangan();
+    return true;
+  }
+
+  lambatkan(kuat: number, lama: number): void {
+    this.lambat = Math.min(EFEK_MONSTER.lambatMaks, Math.max(this.sisaLambat > 0 ? this.lambat : 0, kuat));
+    this.sisaLambat = Math.max(this.sisaLambat, this.lamaEfek(lama));
+  }
+
+  bekukan(): void {
+    this.sisaBeku = this.lamaEfek(EFEK_MONSTER.beku.lama);
+    this.batalkanSerangan();
+  }
+
+  pancing(id: number, lama: number): void {
+    this.pemancing = id;
+    this.sisaPancing = lama;
+  }
+
+  /** Dipukul membuat monster menoleh ke penyerangnya. Monster buta hanya menebak dari bunyinya. */
+  terluka(oleh: Titik & { id: number }): void {
+    if (this.data.buta || this.keadaan === 'mengejar') return;
+    this.kejar(oleh);
+  }
+
+  langkah(dt: number, sasaran: readonly Sasaran[], suara: readonly SumberSuara[], dunia: LingkunganMonster): SeranganMonster[] {
+    this.kurangiEfek(dt);
+    this.laju = 0;
+    if (this.sisaBeku > 0 || this.sisaOleng > 0) return [];
+
+    const telinga = { x: this.x, y: this.data.tinggiTelinga, z: this.z };
+    const dipancing = this.sisaPancing > 0 ? sasaran.find((s) => s.id === this.pemancing) : undefined;
+    const terdengar = dipancing ?? suaraTerkeras(telinga, suara, dunia.terhalang);
+    const terlihat = this.data.buta ? null : this.lihat(sasaran, telinga, dunia);
+    this.rasakan(dt, terdengar, terlihat, !!dipancing, dunia);
+
+    if (this.sisaTerjang > 0) return this.terjang(dt, sasaran, dunia);
+    const hasil = this.serang(dt, sasaran);
+    if (this.gerakanKe < 0 && this.sisaPulih <= 0) this.jalan(dt, dunia);
+    return hasil;
+  }
+
+  private kurangiEfek(dt: number): void {
+    for (const k of ['sisaLambat', 'sisaBeku', 'sisaOleng', 'sisaTanda', 'kebalOleng', 'sisaPancing', 'sisaPulih', 'jedaDengar'] as const) {
+      this[k] = Math.max(0, this[k] - dt);
+    }
+    if (this.sisaLambat <= 0) this.lambat = 0;
+    if (this.sisaTanda <= 0) this.ditandai = 0;
+    this.sejakDengar += dt;
+    for (let i = 0; i < this.jeda.length; i++) this.jeda[i] = Math.max(0, this.jeda[i]! - dt);
+  }
+
+  private lamaEfek(lama: number): number {
+    return this.data.kelas === 'bos' ? lama * EFEK_MONSTER.pengaliBos : lama;
+  }
+
+  private batalkanSerangan(): void {
+    this.ancang = 0;
+    this.gerakanKe = -1;
+    this.sisaTerjang = 0;
+  }
+
+  private rasakan(dt: number, terdengar: (Titik & { id: number }) | null, terlihat: Sasaran | null, pasti: boolean, dunia: LingkunganMonster): void {
+    let suaraBaru = false;
+    if (terdengar && this.jedaDengar <= 0) {
+      const beruntun = this.sejakDengar <= PERILAKU.jedaDengar * 1.5;
+      this.dengarBeruntun = beruntun ? this.dengarBeruntun + 1 : 1;
+      this.sejakDengar = 0;
+      this.jedaDengar = PERILAKU.jedaDengar;
+      suaraBaru = true;
+    }
+    this.lamaLihat = terlihat ? this.lamaLihat + dt : 0;
+
+    // Suara selalu lebih menarik daripada penglihatan.
+    const petunjuk = terdengar ?? terlihat;
+    if (this.keadaan === 'mengejar') {
+      if (petunjuk) {
+        this.hilang = 0;
+        this.sasaranId = petunjuk.id;
+        this.tujuan = { x: petunjuk.x, z: petunjuk.z };
+      } else {
+        this.hilang += dt;
+        if (this.hilang >= PERILAKU.lamaHilang) this.mulaiMencari(this.tujuan);
+      }
+    } else if (petunjuk && (pasti || this.lamaLihat >= PERILAKU.lamaSekilas || (suaraBaru && this.dengarBeruntun >= 2))) {
+      this.kejar(petunjuk);
+    } else if (petunjuk && (suaraBaru || terlihat)) {
+      this.keadaan = 'curiga';
+      this.sisa = PERILAKU.lamaCuriga;
+      this.arahkan(petunjuk);
+    } else {
+      this.lanjutTanpaPetunjuk(dt, dunia);
+    }
+  }
+
+  private kejar(t: Titik & { id: number }): void {
+    this.keadaan = 'mengejar';
+    this.hilang = 0;
+    this.sasaranId = t.id;
+    this.arahkan(t);
+  }
+
+  private lanjutTanpaPetunjuk(dt: number, dunia: LingkunganMonster): void {
+    const sampai = Math.hypot(this.tujuan.x - this.x, this.tujuan.z - this.z) < 0.4 || this.buntu;
+    this.sisa -= dt;
+    switch (this.keadaan) {
+      case 'curiga':
+        if (this.sisa <= 0) this.mulaiKembali();
+        break;
+      case 'mencari':
+        if (this.sisa <= 0) this.mulaiKembali();
+        else if (sampai) {
+          this.hilang += dt;
+          if (this.hilang >= PERILAKU.jedaPeriksa) {
+            this.hilang = 0;
+            const sudut = dunia.acak() * Math.PI * 2;
+            const r = PERILAKU.radiusPeriksa * (0.4 + 0.6 * dunia.acak());
+            this.arahkan({ x: this.x + Math.cos(sudut) * r, z: this.z + Math.sin(sudut) * r });
+          }
+        }
+        break;
+      case 'kembali':
+        if (sampai) {
+          this.keadaan = 'patroli';
+          this.sisa = PERILAKU.jedaPatroli;
+        }
+        break;
+      case 'patroli':
+        if (sampai && this.sisa <= 0) {
+          this.titikPatroli = (this.titikPatroli + 1) % this.patroli.length;
+          this.arahkan(this.patroli[this.titikPatroli]!);
+        } else if (!sampai) this.sisa = PERILAKU.jedaPatroli;
+        break;
+    }
+  }
+
+  private lihat(sasaran: readonly Sasaran[], mata: Titik3, dunia: LingkunganMonster): Sasaran | null {
+    let terbaik: Sasaran | null = null;
+    let dekat = Infinity;
+    for (const s of sasaran) {
+      const dx = s.x - this.x;
+      const dz = s.z - this.z;
+      const jarak = Math.hypot(dx, dz);
+      const batas = this.data.jarakPandang * (s.jongkok ? this.data.pandangJongkok : 1);
+      if (jarak > batas || jarak >= dekat) continue;
+      if (selisihSudut(Math.atan2(-dx, -dz), this.arah) > (this.data.sudutPandang / 2) * RADIAN) continue;
+      if (dunia.terhalang(mata, { x: s.x, y: s.y + s.tinggiMata, z: s.z })) continue;
+      dekat = jarak;
+      terbaik = s;
+    }
+    return terbaik;
+  }
+
+  private serang(dt: number, sasaran: readonly Sasaran[]): SeranganMonster[] {
+    const korban = sasaran.find((s) => s.id === this.sasaranId);
+    const jarak = korban ? Math.hypot(korban.x - this.x, korban.z - this.z) - BADAN_KORBAN : Infinity;
+    if (this.gerakanKe >= 0) {
+      const g = this.data.gerakan[this.gerakanKe]!;
+      // Seruduk mengunci arahnya di akhir ancang-ancang, jadi pemain sempat menyingkir.
+      if (korban && (g.jenis === 'pukul' || this.ancang > 0.3)) this.hadap(Math.atan2(this.x - korban.x, this.z - korban.z), dt);
+      this.ancang = Math.max(0, this.ancang - dt);
+      if (this.ancang > 0) return [];
+      this.gerakanKe = -1;
+      if (g.jenis === 'seruduk') {
+        this.gerakanKe = this.data.gerakan.indexOf(g);
+        this.sisaTerjang = g.lama;
+        this.terjangX = -Math.sin(this.arah);
+        this.terjangZ = -Math.cos(this.arah);
+        this.kena.clear();
+        return [];
+      }
+      this.sisaPulih = g.pulih;
+      return this.kenai(sasaran, g, g.sampai * 1.25);
+    }
+    if (this.keadaan !== 'mengejar' || this.hilang > 0 || this.sisaPulih > 0 || !korban) return [];
+    const pilih = this.data.gerakan.findIndex((g, i) => this.jeda[i]! <= 0 && jarak >= g.dari && jarak <= g.sampai);
+    if (pilih >= 0) {
+      const g = this.data.gerakan[pilih]!;
+      this.gerakanKe = pilih;
+      this.ancang = g.ancang;
+      this.jeda[pilih] = g.jeda;
+    }
+    return [];
+  }
+
+  /** Pemain terdekat di depan monster yang terkena satu pukulan. */
+  private kenai(sasaran: readonly Sasaran[], g: GerakanMonster, jangkauan: number): SeranganMonster[] {
+    const kena = sasaran
+      .map((s) => ({ s, dx: s.x - this.x, dz: s.z - this.z }))
+      .map((k) => ({ ...k, d: Math.max(0.01, Math.hypot(k.dx, k.dz)) }))
+      .filter((k) => k.d - BADAN_KORBAN <= jangkauan && Math.abs(k.s.y) < this.data.tinggi && (k.d < 0.8 || selisihSudut(Math.atan2(-k.dx, -k.dz), this.arah) < SUDUT_PUKUL))
+      .sort((a, b) => Number(b.s.id === this.sasaranId) - Number(a.s.id === this.sasaranId) || a.d - b.d)[0];
+    return kena ? [{ korban: kena.s.id, gerakan: g, arahX: kena.dx / kena.d, arahZ: kena.dz / kena.d }] : [];
+  }
+
+  private terjang(dt: number, sasaran: readonly Sasaran[], dunia: LingkunganMonster): SeranganMonster[] {
+    const g = this.data.gerakan[this.gerakanKe]!;
+    this.sisaTerjang = Math.max(0, this.sisaTerjang - dt);
+    this.laju = g.laju;
+    const maju = { x: this.x + this.terjangX * g.laju * dt, z: this.z + this.terjangZ * g.laju * dt };
+    const menabrak = !dunia.bebas(this, maju);
+    if (menabrak) {
+      this.batalkanSerangan();
+      // Menabrak dinding membuatnya terhuyung lebih lama, celah untuk menyerang.
+      this.sisaPulih = g.pulih * 1.5;
+    } else {
+      this.x = maju.x;
+      this.z = maju.z;
+    }
+    const hasil: SeranganMonster[] = [];
+    for (const s of sasaran) {
+      const d = Math.hypot(s.x - this.x, s.z - this.z);
+      if (this.kena.has(s.id) || d > this.data.jariJari + BADAN_KORBAN + 0.25) continue;
+      this.kena.add(s.id);
+      hasil.push({ korban: s.id, gerakan: g, arahX: this.terjangX, arahZ: this.terjangZ });
+    }
+    if (this.sisaTerjang <= 0 && !menabrak) {
+      this.batalkanSerangan();
+      this.sisaPulih = g.pulih;
+    }
+    return hasil;
+  }
+
+  private jalan(dt: number, dunia: LingkunganMonster): void {
+    this.umurJalur += dt;
+    const jarakTujuan = Math.hypot(this.tujuan.x - this.x, this.tujuan.z - this.z);
+    const jangkauan = Math.min(...this.data.gerakan.filter((g) => g.jenis === 'pukul').map((g) => g.sampai));
+    if (jarakTujuan < (this.keadaan === 'mengejar' ? jangkauan * 0.6 : 0.3)) {
+      if (this.keadaan === 'mengejar') this.hadap(Math.atan2(this.x - this.tujuan.x, this.z - this.tujuan.z), dt);
+      return;
+    }
+    if (this.umurJalur > 0.4) {
+      this.jalur = dunia.cariJalur(this, this.tujuan);
+      this.umurJalur = 0;
+    }
+    const kecepatan =
+      (this.keadaan === 'mengejar'
+        ? this.data.kecepatanKejar
+        : this.keadaan === 'curiga' || this.keadaan === 'mencari'
+          ? this.data.kecepatanCuriga
+          : this.data.kecepatanPatroli) *
+      (1 - this.lambat);
+    let sisa = kecepatan * dt;
+    while (sisa > 0 && this.jalur.length) {
+      const t = this.jalur[0]!;
+      const dx = t.x - this.x;
+      const dz = t.z - this.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.01) this.hadap(Math.atan2(-dx, -dz), dt);
+      const maju = Math.min(d, sisa);
+      if (d > 0.01) {
+        this.x += (dx / d) * maju;
+        this.z += (dz / d) * maju;
+      }
+      sisa -= Math.max(maju, 0.001);
+      if (maju >= d) this.jalur.shift();
+      this.laju = kecepatan;
+    }
+  }
+
+  private get buntu(): boolean {
+    return this.umurJalur <= 0.4 && this.jalur.length === 0;
+  }
+
+  private arahkan(t: Titik): void {
+    this.tujuan = { x: t.x, z: t.z };
+    this.umurJalur = Infinity;
+  }
+
+  private mulaiMencari(t: Titik): void {
+    this.keadaan = 'mencari';
+    this.sisa = PERILAKU.lamaMencari;
+    this.hilang = 0;
+    this.sasaranId = null;
+    this.arahkan(t);
+  }
+
+  private mulaiKembali(): void {
+    this.keadaan = 'kembali';
+    this.sasaranId = null;
+    let dekat = Infinity;
+    this.patroli.forEach((p, i) => {
+      const d = Math.hypot(p.x - this.x, p.z - this.z);
+      if (d < dekat) {
+        dekat = d;
+        this.titikPatroli = i;
+      }
+    });
+    this.arahkan(this.patroli[this.titikPatroli]!);
+  }
+
+  private hadap(sudut: number, dt: number): void {
+    const beda = Math.atan2(Math.sin(sudut - this.arah), Math.cos(sudut - this.arah));
+    const maks = LAJU_PUTAR * dt;
+    this.arah += Math.min(maks, Math.max(-maks, beda));
+  }
+}
+
+/** Setengah lebar badan pemain. Jangkauan serangan dihitung sampai ke permukaannya. */
+const BADAN_KORBAN = 0.3;
+
+export function selisihSudut(a: number, b: number): number {
+  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+}

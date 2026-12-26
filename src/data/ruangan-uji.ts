@@ -1,39 +1,4 @@
-export type JenisBenda =
-  | 'dinding'
-  | 'undakan'
-  | 'sarkofagus'
-  | 'pilar'
-  | 'pohon'
-  | 'nisan'
-  | 'batu'
-  | 'balok';
-
-export interface Benda {
-  jenis: JenisBenda;
-  x: number;
-  z: number;
-  /** Ukuran penuh pada sumbu x dan z sebelum diputar. */
-  lebar: number;
-  dalam: number;
-  tinggi: number;
-  dasar?: number;
-  putar?: number;
-}
-
-export interface Titik {
-  x: number;
-  z: number;
-}
-
-export interface Ruangan {
-  seed: number;
-  ukuran: number;
-  benda: Benda[];
-  munculPemain: Titik[];
-  patroli: Titik[];
-  /** Lilin penerang selain empat lilin makam. */
-  lilin: { x: number; y: number; z: number }[];
-}
+import type { Ruangan } from '../bersama/ruangan';
 
 export const TINGGI_UNDAKAN = 0.22;
 
@@ -41,6 +6,7 @@ export const RUANGAN_UJI: Ruangan = {
   seed: 1897,
   ukuran: 28,
   benda: [
+    { jenis: 'meja', x: -4.8, z: 12.9, lebar: 3.6, dalam: 0.9, tinggi: 0.85 },
     { jenis: 'dinding', x: 0, z: -14.5, lebar: 30, dalam: 1, tinggi: 5 },
     { jenis: 'dinding', x: 0, z: 14.5, lebar: 30, dalam: 1, tinggi: 5 },
     { jenis: 'dinding', x: -14.5, z: 0, lebar: 1, dalam: 30, tinggi: 5 },
@@ -93,13 +59,23 @@ export const RUANGAN_UJI: Ruangan = {
     { x: 3.4, z: 12.2 },
     { x: 0, z: 10.4 },
   ],
-  patroli: [
-    { x: -5.6, z: -9.9 },
-    { x: 0.6, z: -8.6 },
-    { x: 3.4, z: -11.6 },
-    { x: 9.6, z: -8.4 },
-    { x: 7.4, z: -1.2 },
-    { x: 0, z: -5.4 },
+  objek: [{ id: 1, jenis: 'meja', x: -4.8, y: 0.85, z: 12.9, putar: 0 }],
+  penghuni: [
+    {
+      jenis: 'siTelinga',
+      patroli: [
+        { x: -5.6, z: -9.9 },
+        { x: 0.6, z: -8.6 },
+        { x: 3.4, z: -11.6 },
+        { x: 9.6, z: -8.4 },
+        { x: 7.4, z: -1.2 },
+        { x: 0, z: -5.4 },
+      ],
+    },
+    { jenis: 'perayapAkar', patroli: [{ x: -8, z: 0 }, { x: -6, z: 4 }] },
+    { jenis: 'perayapAkar', patroli: [{ x: -7, z: 1.5 }, { x: -11, z: 2 }] },
+    { jenis: 'perayapAkar', patroli: [{ x: -9, z: 3 }, { x: -6, z: 1 }] },
+    { jenis: 'rusaTanpaKulit', patroli: [{ x: 10.5, z: 8 }, { x: 12, z: 5.5 }, { x: 6, z: 1 }] },
   ],
   lilin: [
     { x: -6.4, y: 0, z: 6.9 },

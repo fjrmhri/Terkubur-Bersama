@@ -76,7 +76,7 @@ export function warnaiTitik(g: BufferGeometry, pilih: (titik: Vector3, warna: Co
 }
 
 /** Menyimpan terang dari satu sumber cahaya ke warna titik. */
-export function panggangCahaya(g: BufferGeometry, sumber: Vector3): void {
+export function panggangCahaya(g: BufferGeometry, sumber: Vector3, redam = 26): void {
   const n = g.getAttribute('normal');
   const arah = new Vector3();
   const p = g.getAttribute('position');
@@ -85,7 +85,7 @@ export function panggangCahaya(g: BufferGeometry, sumber: Vector3): void {
     arah.set(sumber.x - p.getX(i), sumber.y - p.getY(i), sumber.z - p.getZ(i));
     const jarak = arah.length();
     const hadap = Math.abs(arah.normalize().dot(new Vector3(n.getX(i), n.getY(i), n.getZ(i))));
-    const terang = 0.24 + (0.95 * (0.25 + 0.75 * hadap)) / (1 + jarak * jarak * 26);
+    const terang = 0.24 + (0.95 * (0.25 + 0.75 * hadap)) / (1 + jarak * jarak * redam);
     c.setXYZ(i, c.getX(i) * terang * 1.5, c.getY(i) * terang * 1.12, c.getZ(i) * terang * 0.8);
   }
 }
@@ -99,5 +99,17 @@ export function gabung(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR
   const mesh = new Mesh(g, bahan);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  return mesh;
+}
+
+const geometriBersama = new Map<string, BufferGeometry>();
+
+/** Seperti `gabung`, tetapi bentuknya dibuat sekali lalu dipakai bersama oleh semua yang memakai kunci sama. */
+export function gabungBersama(kunci: string, buat: () => BufferGeometry[], bahan: Material = BAHAN_DASAR): Mesh {
+  const lama = geometriBersama.get(kunci);
+  const mesh = lama ? new Mesh(lama, bahan) : gabung(buat(), bahan);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  geometriBersama.set(kunci, mesh.geometry);
   return mesh;
 }

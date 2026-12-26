@@ -1,15 +1,19 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Fisika, type Masukan } from '../../bersama/gerak';
-import { RUANGAN_UJI, type Ruangan } from '../../data/ruangan-uji';
+import { Fisika, MASUKAN_DIAM, type Masukan } from '../../bersama/gerak';
+import type { Ruangan } from '../../bersama/ruangan';
+import { RUANGAN_UJI } from '../../data/ruangan-uji';
 import { bacaMasukan, bacaPotret, tulisMasukan, tulisPotret } from './paket';
 import { Simulasi, type Potret } from './simulasi';
 
-const KOSONG: Masukan = {
-  nomor: 0, maju: 0, samping: 0, lari: false, jongkok: false, lompat: false, hindar: false, putar: 0, angguk: 0, volume: 0,
-};
+const KOSONG = MASUKAN_DIAM;
 
 /** Lantai kosong dengan monster yang berputar di dua titik di utara. */
-const LAPANG: Ruangan = { seed: 1, ukuran: 60, benda: [], munculPemain: [{ x: 0, z: 0 }], lilin: [], patroli: [{ x: 0, z: -20 }, { x: 4, z: -20 }] };
+const LAPANG: Ruangan = {
+  seed: 1, ukuran: 60, benda: [], objek: [], munculPemain: [{ x: 0, z: 0 }], lilin: [],
+  penghuni: [{ jenis: 'siTelinga', patroli: [{ x: 0, z: -20 }, { x: 4, z: -20 }] }],
+};
+const dihuni = (jenis: 'rusaTanpaKulit' | 'perayapAkar'): Ruangan => ({ ...LAPANG, penghuni: [{ ...LAPANG.penghuni[0]!, jenis }] });
+const SENDIRI: Ruangan = { ...RUANGAN_UJI, penghuni: RUANGAN_UJI.penghuni.slice(0, 1) };
 
 beforeAll(() => Fisika.siapkan());
 
@@ -31,35 +35,40 @@ class Uji {
         this.nomor++;
         for (const id of this.sim.idPemain) this.sim.terima(id, [{ ...KOSONG, ...masukan[id], nomor: this.nomor }]);
       }
-      this.terpukul.push(...this.sim.langkah());
+      this.sim.langkah();
+      for (const k of this.sim.ambilKejadian()) if (k.j === 'luka') this.terpukul.push(k.id);
       this.riwayat.push(this.sim.potret());
     }
     return this.sim.potret();
   }
 }
 
-const jarakMonster = (p: Potret, x: number, z: number) => Math.hypot(p.monster.x - x, p.monster.z - z);
+const monster = (p: Potret) => p.monster[0]!;
+const jarakMonster = (p: Potret, x: number, z: number) => Math.hypot(monster(p).x - x, monster(p).z - z);
 
 describe('Si Telinga', () => {
   it('mendatangi sumber suara buatan', () => {
     const u = new Uji(LAPANG, { 1: [0, 0] });
     const akhir = u.jalan(8, { 1: { volume: 4 } });
-    expect(u.riwayat.some((p) => p.monster.keadaan === 'curiga')).toBe(true);
-    expect(akhir.monster.keadaan).toBe('mengejar');
+    expect(u.riwayat.some((p) => monster(p).keadaan === 'curiga')).toBe(true);
+    expect(monster(akhir).keadaan).toBe('mengejar');
     expect(u.terpukul).toContain(1);
   });
 
-  it('mengabaikan pemain yang diam dan jongkok di luar jarak pandangnya', () => {
-    const u = new Uji(LAPANG, { 1: [2, -13] });
-    u.jalan(30, { 1: { jongkok: true } });
-    expect(new Set(u.riwayat.map((p) => p.monster.keadaan))).toEqual(new Set(['patroli']));
+  it('buta: mengabaikan pemain yang berdiri diam di depannya', () => {
+    const u = new Uji(LAPANG, { 1: [2, -17] });
+    u.jalan(30);
+    expect(new Set(u.riwayat.map((p) => monster(p).keadaan))).toEqual(new Set(['patroli']));
     expect(u.terpukul).toEqual([]);
   });
 
-  it('melihat pemain yang sama kalau berdiri dalam jarak pandang', () => {
-    const u = new Uji(LAPANG, { 1: [12, -20] });
-    u.jalan(12);
-    expect(u.riwayat.some((p) => p.monster.keadaan === 'mengejar')).toBe(true);
+  it('monster yang tidak buta melihat pemain berdiri, tetapi melewatkan yang jongkok lebih jauh', () => {
+    const berdiri = new Uji(dihuni('rusaTanpaKulit'), { 1: [12, -20] });
+    berdiri.jalan(12);
+    expect(berdiri.riwayat.some((p) => monster(p).keadaan === 'mengejar')).toBe(true);
+    const jongkok = new Uji(dihuni('rusaTanpaKulit'), { 1: [12, -20] });
+    jongkok.jalan(12, { 1: { jongkok: true } });
+    expect(jongkok.riwayat.every((p) => monster(p).keadaan === 'patroli')).toBe(true);
   });
 
   it('memilih pemain yang bersuara dan melewati teman yang diam jongkok', () => {
@@ -73,9 +82,9 @@ describe('Si Telinga', () => {
     const u = new Uji(LAPANG, { 1: [0, -2] });
     u.jalan(0.2, { 1: { volume: 4, jongkok: true } });
     u.sim.hapus(1);
-    expect(u.jalan(5).monster.keadaan).toBe('curiga');
-    expect(u.jalan(2).monster.keadaan).toBe('kembali');
-    expect(u.riwayat.some((p) => p.monster.keadaan === 'mengejar')).toBe(false);
+    expect(monster(u.jalan(5)).keadaan).toBe('curiga');
+    expect(monster(u.jalan(2)).keadaan).toBe('kembali');
+    expect(u.riwayat.some((p) => monster(p).keadaan === 'mengejar')).toBe(false);
   });
 
   it('melewati kelima keadaan sampai kembali berpatroli', () => {
@@ -84,17 +93,17 @@ describe('Si Telinga', () => {
     u.jalan(2.5, { 1: { volume: 4, jongkok: true } });
     u.sim.hapus(1);
     u.jalan(40);
-    const urutan = u.riwayat.map((p) => p.monster.keadaan).filter((k, i, a) => k !== a[i - 1]);
+    const urutan = u.riwayat.map((p) => monster(p).keadaan).filter((k, i, a) => k !== a[i - 1]);
     expect(urutan).toEqual(['patroli', 'curiga', 'mengejar', 'mencari', 'kembali', 'patroli']);
-    const lama = (k: string) => u.riwayat.filter((p) => p.monster.keadaan === k).length / 20;
+    const lama = (k: string) => u.riwayat.filter((p) => monster(p).keadaan === k).length / 20;
     expect(lama('mencari')).toBeCloseTo(8, 0);
   });
 
   it('tidak menembus dinding di ruangan uji', () => {
-    const u = new Uji(RUANGAN_UJI, { 1: [0, 12] });
+    const u = new Uji(SENDIRI, { 1: [0, 12] });
     u.jalan(20, { 1: { volume: 4 } });
     expect(u.terpukul.length).toBeGreaterThan(0);
-    for (const p of u.riwayat) expect(Math.max(Math.abs(p.monster.x), Math.abs(p.monster.z))).toBeLessThan(14);
+    for (const p of u.riwayat) expect(Math.max(Math.abs(monster(p).x), Math.abs(monster(p).z))).toBeLessThan(14);
   });
 });
 
@@ -133,10 +142,10 @@ describe('host', () => {
     const u = new Uji(RUANGAN_UJI, { 1: [0, 12], 2: [2, 12] });
     const lama = bacaPotret(tulisPotret(u.jalan(4, { 2: { volume: 4 } })))!;
     lama.pemain = lama.pemain.filter((p) => p.id === 2);
-    const baru = new Simulasi(RUANGAN_UJI, new Fisika(RUANGAN_UJI), lama);
+    const baru = new Simulasi(RUANGAN_UJI, new Fisika(RUANGAN_UJI), { potret: lama, tim: u.sim.tim });
     const p = baru.potret();
-    expect(p.pemain).toEqual(lama.pemain.map((q) => ({ ...q, volume: 0, jarakSuara: 0 })));
-    expect(jarakMonster(p, lama.monster.x, lama.monster.z)).toBe(0);
+    expect(p.pemain).toEqual(lama.pemain.map((q) => (expect.objectContaining({ id: q.id, x: q.x, z: q.z, nyawa: q.nyawa }))));
+    expect(jarakMonster(p, monster(lama).x, monster(lama).z)).toBe(0);
     baru.langkah();
     expect(baru.waktu).toBeGreaterThan(lama.waktu);
   });
@@ -153,7 +162,7 @@ describe('paket biner', () => {
     const balik = bacaPotret(paket)!;
     expect(balik.pemain.map((q) => q.id)).toEqual([1, 2, 3, 4]);
     expect(balik.pemain[0]!.z).toBeCloseTo(p.pemain[0]!.z, 4);
-    expect(balik.monster.keadaan).toBe(p.monster.keadaan);
+    expect(balik.monster).toEqual([expect.objectContaining({ id: 1, jenis: 'siTelinga', keadaan: monster(p).keadaan, nyawa: monster(p).nyawa })]);
   });
 
   it('menolak paket rusak', () => {

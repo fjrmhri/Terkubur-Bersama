@@ -1,4 +1,4 @@
-import type { Benda, Ruangan, Titik } from '../data/ruangan-uji';
+import type { Benda, Ruangan, Titik } from './ruangan';
 
 const SEL = 0.5;
 const LANGKAH_RENDAH = 0.35;
@@ -16,23 +16,43 @@ function jarakKeBenda(b: Benda, x: number, z: number): number {
   return Math.hypot(Math.max(lx, 0), Math.max(lz, 0));
 }
 
+/** Batas sel yang diperiksa per pencarian, supaya tujuan yang mustahil tidak membebani host. */
+const MAKS_PERIKSA = 9_000;
+
 /** Kisi jalan untuk monster dengan pencarian A*. */
 export class Kisi {
   readonly sisi: number;
   private readonly asal: number;
   private readonly buntu: Uint8Array;
+  private readonly biaya: Float32Array;
+  private readonly sebelum: Int32Array;
+  /** Nomor pencarian terakhir yang menyentuh sel, supaya larik tidak perlu dikosongkan. */
+  private readonly sentuh: Uint32Array;
+  private readonly tutup: Uint32Array;
+  private pencarian = 0;
 
   constructor(ruangan: Ruangan, jariJari: number, tinggi: number) {
     this.sisi = Math.round(ruangan.ukuran / SEL);
     this.asal = -ruangan.ukuran / 2 + SEL / 2;
-    this.buntu = new Uint8Array(this.sisi * this.sisi);
-    const halangan = ruangan.benda.filter((b) => {
+    const n = this.sisi * this.sisi;
+    this.buntu = new Uint8Array(n);
+    this.biaya = new Float32Array(n);
+    this.sebelum = new Int32Array(n);
+    this.sentuh = new Uint32Array(n);
+    this.tutup = new Uint32Array(n);
+    for (const b of ruangan.benda) {
       const dasar = b.dasar ?? 0;
-      return dasar < tinggi && dasar + b.tinggi > LANGKAH_RENDAH;
-    });
-    for (let i = 0; i < this.buntu.length; i++) {
-      const p = this.pusat(i);
-      if (halangan.some((b) => jarakKeBenda(b, p.x, p.z) < jariJari)) this.buntu[i] = 1;
+      if (dasar >= tinggi || dasar + b.tinggi <= LANGKAH_RENDAH) continue;
+      const r = Math.hypot(b.lebar, b.dalam) / 2 + jariJari;
+      const [x0, x1, z0, z1] = [b.x - r, b.x + r, b.z - r, b.z + r].map((v) => Math.min(this.sisi - 1, Math.max(0, Math.round((v - this.asal) / SEL)))) as [number, number, number, number];
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) {
+          const i = x + z * this.sisi;
+          if (this.buntu[i]) continue;
+          const p = this.pusat(i);
+          if (jarakKeBenda(b, p.x, p.z) < jariJari) this.buntu[i] = 1;
+        }
+      }
     }
   }
 
@@ -43,13 +63,13 @@ export class Kisi {
 
   /** Titik belok menuju tujuan tanpa posisi awal. Kosong kalau tidak ada jalan. */
   cari(dari: Titik, ke: Titik): Titik[] {
+    if (this.bebas(ke) && this.garisBebas(dari, ke)) return [{ x: ke.x, z: ke.z }];
     const awal = this.terdekatBebas(dari);
     const akhir = this.terdekatBebas(ke);
     if (awal < 0 || akhir < 0) return [];
     const n = this.sisi;
-    const biaya = new Float32Array(n * n).fill(Infinity);
-    const asal = new Int32Array(n * n).fill(-1);
-    const tutup = new Uint8Array(n * n);
+    const { biaya, sebelum, sentuh, tutup } = this;
+    const kini = ++this.pencarian;
     const ax = akhir % n;
     const az = (akhir / n) | 0;
     const taksir = (i: number) => {
@@ -59,12 +79,15 @@ export class Kisi {
     };
     const antre = new Tumpukan();
     biaya[awal] = 0;
+    sebelum[awal] = -1;
+    sentuh[awal] = kini;
+    let periksa = 0;
     antre.masuk(awal, taksir(awal));
-    while (antre.ada) {
+    while (antre.ada && periksa++ < MAKS_PERIKSA) {
       const i = antre.keluar();
       if (i === akhir) break;
-      if (tutup[i]) continue;
-      tutup[i] = 1;
+      if (tutup[i] === kini) continue;
+      tutup[i] = kini;
       const x = i % n;
       const z = (i / n) | 0;
       for (let dz = -1; dz <= 1; dz++) {
@@ -74,17 +97,18 @@ export class Kisi {
           if (dx && dz && !(this.bukaSel(x + dx, z) && this.bukaSel(x, z + dz))) continue;
           const j = i + dx + dz * n;
           const baru = biaya[i]! + (dx && dz ? 1.414 : 1);
-          if (baru < biaya[j]!) {
+          if (sentuh[j] !== kini || baru < biaya[j]!) {
             biaya[j] = baru;
-            asal[j] = i;
+            sebelum[j] = i;
+            sentuh[j] = kini;
             antre.masuk(j, baru + taksir(j));
           }
         }
       }
     }
-    if (awal !== akhir && asal[akhir] === -1) return [];
+    if (sentuh[akhir] !== kini) return [];
     const jalur: Titik[] = [];
-    for (let i = akhir; i !== -1 && i !== awal; i = asal[i]!) jalur.push(this.pusat(i));
+    for (let i = akhir; i !== -1 && i !== awal; i = sebelum[i]!) jalur.push(this.pusat(i));
     jalur.reverse();
     if (this.bebas(ke)) jalur[Math.max(0, jalur.length - 1)] = { x: ke.x, z: ke.z };
     return this.luruskan(dari, jalur);

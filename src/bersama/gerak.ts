@@ -1,7 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { BADAN, GERAK } from '../data/gerak';
-import type { Ruangan } from '../data/ruangan-uji';
+import type { Ruangan } from './ruangan';
+import { SIFAT_BAWAAN, type SifatTubuh } from './sifat';
 import type { CaraGerak, Titik3 } from './suara';
+import { bolehLari, langkahTubuh, tubuhAwal, type Aksi, type KeadaanTubuh } from './tubuh';
 
 export interface Masukan {
   nomor: number;
@@ -12,13 +14,19 @@ export interface Masukan {
   jongkok: boolean;
   lompat: boolean;
   hindar: boolean;
+  serang: boolean;
+  tahan: boolean;
+  jurus: boolean;
+  interaksi: boolean;
+  /** Irama bell tree yang dipilih, 0 sampai 2. */
+  irama: number;
   putar: number;
   angguk: number;
   volume: number;
 }
 
 /** Posisi x, y, z adalah titik telapak kaki. */
-export interface KeadaanGerak extends Titik3 {
+export interface KeadaanGerak extends Titik3, KeadaanTubuh {
   vy: number;
   menapak: boolean;
   jongkok: boolean;
@@ -32,6 +40,7 @@ export interface KeadaanGerak extends Titik3 {
 
 export function keadaanAwal(x: number, y: number, z: number): KeadaanGerak {
   return {
+    ...tubuhAwal(),
     x, y, z,
     vy: 0,
     menapak: true,
@@ -113,13 +122,28 @@ export class Fisika {
     return this.dunia.castRay(sinar, 1, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS) !== null;
   };
 
+  /** Jarak ke dinding atau lantai pertama di arah satuan, atau null kalau tidak ada sampai `jauh`. */
+  sinar(dari: Titik3, arah: Titik3, jauh: number): number | null {
+    const kena = this.dunia.castRay(new RAPIER.Ray(dari, arah), jauh, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
+    return kena ? kena.timeOfImpact : null;
+  }
+
   bebaskan(): void {
     this.dunia.free();
   }
 }
 
-/** Satu langkah gerak. Dipakai host dan pemain dengan hasil yang sama. */
-export function langkahGerak(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: number): KeadaanGerak {
+/** Masukan kosong: berdiri diam dan melihat ke -z. */
+export const MASUKAN_DIAM: Masukan = {
+  nomor: 0, maju: 0, samping: 0, lari: false, jongkok: false, lompat: false, hindar: false,
+  serang: false, tahan: false, jurus: false, interaksi: false, irama: 0, putar: 0, angguk: 0, volume: 0,
+};
+
+/**
+ * Satu langkah gerak dan stamina. Dipakai host dan pemain dengan hasil yang sama.
+ * Serangan dan jurus yang terjadi di langkah ini ditambahkan ke `aksi`.
+ */
+export function langkahGerak(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: number, sifat: SifatTubuh = SIFAT_BAWAAN, aksi: Aksi[] = []): KeadaanGerak {
   const b = { ...k };
   b.jedaHindar = Math.max(0, k.jedaHindar - dt);
 
@@ -136,7 +160,8 @@ export function langkahGerak(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: nu
     uz = (-c * m.maju - s * m.samping) / panjang;
   }
 
-  if (m.hindar && b.jedaHindar <= 0 && b.menapak && b.sisaDorong <= 0) {
+  const gerak = langkahTubuh(b, m, dt, sifat, panjang > 0, aksi);
+  if (gerak.hindar) {
     b.sisaHindar = GERAK.lamaHindar;
     b.jedaHindar = GERAK.jedaHindar;
     // Tanpa tombol arah, pemain mundur menjauhi yang dilihatnya.
@@ -157,13 +182,13 @@ export function langkahGerak(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: nu
     vz = b.arahZ * laju;
     b.sisaHindar = Math.max(0, b.sisaHindar - dt);
   } else {
-    const laju = b.jongkok ? GERAK.kecepatanJongkok : m.lari && m.maju > 0 ? GERAK.kecepatanLari : GERAK.kecepatanJalan;
-    vx = ux * laju;
-    vz = uz * laju;
+    const laju = b.jongkok ? GERAK.kecepatanJongkok : gerak.lari ? GERAK.kecepatanLari : GERAK.kecepatanJalan;
+    vx = ux * laju * gerak.pengali;
+    vz = uz * laju * gerak.pengali;
   }
 
   // Saat menapak, gerak turun diserahkan ke pengendali Rapier. Kalau digabung, sebagian langkah hilang.
-  if (m.lompat && b.menapak && !b.jongkok) b.vy = GERAK.lajuLompat;
+  if (m.lompat && b.menapak && !b.jongkok && gerak.pengali > 0) b.vy = GERAK.lajuLompat;
   else if (!b.menapak) b.vy -= GERAK.gravitasi * dt;
 
   const mauNaik = b.vy * dt;
@@ -188,7 +213,7 @@ export function caraGerak(m: Masukan, k: KeadaanGerak): CaraGerak {
   if (k.sisaHindar > 0) return 'lari';
   if (!m.maju && !m.samping) return 'diam';
   if (k.jongkok) return 'jongkok';
-  return m.lari && m.maju > 0 ? 'lari' : 'jalan';
+  return bolehLari(m, k) ? 'lari' : 'jalan';
 }
 
 export const tinggiMata = (jongkok: boolean) => (jongkok ? BADAN.mataJongkok : BADAN.mataBerdiri);

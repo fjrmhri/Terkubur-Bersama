@@ -1,7 +1,9 @@
 import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type Mesh, type Vector3 } from 'three';
 import { BADAN } from '../../data/gerak';
+import { DATA_JENIS, SENJATA, type IdSenjata } from '../../data/senjata';
 import { gabung, olah } from './bentuk';
 import { lentera, type Api } from './rupa-ruangan';
+import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
 
 /** Warna kain dan nama menurut tempat 0 sampai 3. */
 export const WARNA_PEMAIN = ['#D9A441', '#6AA5CC', '#D0654C', '#93B058'] as const;
@@ -35,13 +37,35 @@ function papanNama(nama: string, warna: string): Sprite {
   return papan;
 }
 
-/** Orang terkutuk berjubah dengan lentera di tangan kanan. Menghadap ke -z. */
+/** Yang dibutuhkan untuk menggerakkan satu orang. Bagian tempur boleh kosong, misalnya di lobi. */
+export interface SikapPemain {
+  x: number;
+  y: number;
+  z: number;
+  putar: number;
+  angguk: number;
+  jongkok: boolean;
+  tarik?: number;
+  menahan?: boolean;
+  sisaAncang?: number;
+  sisaTangkis?: number;
+  jatuh?: boolean;
+}
+
+/** Orang terkutuk berjubah dengan lentera di tangan kiri dan senjata di tangan kanan. Menghadap ke -z. */
 export class RupaPemain {
   readonly grup = new Group();
   private readonly badan = new Group();
   private readonly jubah: Mesh;
   private readonly kepala = new Group();
   private readonly tangan = new Group();
+  private readonly lenganKanan = new Group();
+  private readonly lampu: Group;
+  private senjata: Senjata3d | null = null;
+  private idSenjata: IdSenjata | null = null;
+  private ayunan = 1;
+  private arahAyun = 1;
+  private rebah = 0;
   private readonly kaki: Mesh[] = [];
   private readonly api: Api;
   private readonly papan: Sprite;
@@ -74,31 +98,58 @@ export class RupaPemain {
       olah(new CylinderGeometry(0.1, 0.06, 0.5, 6), { warna: KAIN, goyang: 0.015, putar: [1.25, 0, 0], posisi: [0, 0, -0.22] }),
       olah(new BoxGeometry(0.07, 0.08, 0.1), { warna: KULIT, goyang: 0.01, posisi: [0, -0.08, -0.48] }),
     ]);
-    const kiri = gabung([
-      olah(new CylinderGeometry(0.1, 0.07, 0.55, 6), { warna: KAIN, goyang: 0.015, putar: [0.25, 0, -0.12], posisi: [-0.27, 1.05, -0.06] }),
-      olah(new BoxGeometry(0.06, 0.13, 0.08), { warna: KULIT, goyang: 0.012, posisi: [-0.31, 0.74, -0.14] }),
+    // Bahunya di titik nol, lengannya menggantung ke bawah.
+    const kanan = gabung([
+      olah(new CylinderGeometry(0.1, 0.07, 0.55, 6), { warna: KAIN, goyang: 0.015, posisi: [0, -0.24, 0] }),
+      olah(new BoxGeometry(0.07, 0.1, 0.08), { warna: KULIT, goyang: 0.012, posisi: [0, -0.54, 0] }),
     ]);
+    this.lenganKanan.add(kanan);
+    this.lenganKanan.position.set(0.26, 1.3, 0);
     const { grup: lampu, api } = lentera();
     this.api = api;
+    this.lampu = lampu;
     lampu.position.set(0, -0.42, -0.5);
     this.tangan.add(lengan, lampu);
-    this.tangan.position.set(0.25, 1.22, 0);
+    this.tangan.position.set(-0.25, 1.22, 0);
     for (const x of [-0.12, 0.12]) {
       const k = gabung([olah(new BoxGeometry(0.12, 0.14, 0.28), { warna: KAIN_GELAP, goyang: 0.015, posisi: [0, 0.07, -0.05] })]);
       k.position.x = x;
       this.kaki.push(k);
     }
-    this.badan.add(this.jubah, this.kepala, this.tangan, kiri);
+    this.badan.add(this.jubah, this.kepala, this.tangan, this.lenganKanan);
     this.papan = papanNama(nama, warnaNama);
     this.grup.add(this.badan, ...this.kaki, this.papan);
     if (cahaya) {
-      cahaya.position.set(0.25, 1.05, -0.62);
+      cahaya.position.set(-0.25, 1.05, -0.62);
       this.grup.add(cahaya);
     }
   }
 
+  aturSenjata(id: IdSenjata | null): void {
+    if (id === this.idSenjata) return;
+    this.idSenjata = id;
+    this.senjata?.utama.removeFromParent();
+    this.senjata?.kiri?.removeFromParent();
+    this.senjata = id ? buatSenjata3d(id) : null;
+    if (this.senjata) {
+      this.senjata.utama.position.set(0, -0.56, 0);
+      this.lenganKanan.add(this.senjata.utama);
+      if (this.senjata.kiri) {
+        this.senjata.kiri.position.set(0, -0.12, -0.42);
+        this.tangan.add(this.senjata.kiri);
+      }
+    }
+    this.lampu.position.set(this.senjata?.kiri ? -0.12 : 0, this.senjata?.kiri ? -0.5 : -0.42, this.senjata?.kiri ? 0.05 : -0.5);
+  }
+
+  /** Memulai ayunan serangan. */
+  serang(kombo: number): void {
+    this.ayunan = 0;
+    this.arahAyun = kombo === 2 ? -1 : 1;
+  }
+
   /** `kuat` adalah terang lentera, 0 sampai 1. */
-  gerak(p: { x: number; y: number; z: number; putar: number; angguk: number; jongkok: boolean }, waktu: number, dt: number, mata: Vector3, kuat = 1): void {
+  gerak(p: SikapPemain, waktu: number, dt: number, mata: Vector3, kuat = 1): void {
     if (this.lalu && dt > 0) {
       const v = Math.hypot(p.x - this.lalu.x, p.z - this.lalu.z) / dt;
       this.laju += (Math.min(v, 8) - this.laju) * Math.min(1, dt * 10);
@@ -116,6 +167,9 @@ export class RupaPemain {
     this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25, 0, s * 0.03 * ayun);
     this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7));
     this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun;
+    this.gerakSenjata(p, dt, s, ayun);
+    this.rebah += ((p.jatuh ? 1 : 0) - this.rebah) * Math.min(1, dt * 7);
+    this.grup.rotation.x = this.rebah * 1.45;
     this.kaki.forEach((k, i) => {
       const f = Math.sin(this.fase + i * Math.PI);
       k.position.z = f * 0.28 * ayun;
@@ -131,7 +185,46 @@ export class RupaPemain {
     }
   }
 
+  private gerakSenjata(p: SikapPemain, dt: number, s: number, ayun: number): void {
+    const jenis = this.idSenjata ? SENJATA[this.idSenjata].jenis : null;
+    this.ayunan = Math.min(1, this.ayunan + dt / (jenis ? Math.min(0.5, DATA_JENIS[jenis].jeda * 0.8) : 1));
+    const t = this.ayunan;
+    const pukul = t < 0.35 ? t / 0.35 : 1 - (t - 0.35) / 0.65;
+    const ancang = (p.sisaAncang ?? 0) > 0 ? 1 : 0;
+    const tarik = p.tarik ?? 0;
+    let x = jenis ? 0.55 : -s * 0.35 * ayun;
+    let y = 0;
+    if (jenis === 'pedang' || jenis === 'perisai' || jenis === 'lonceng') {
+      x += t < 0.35 ? 2.1 * pukul : 0.9 * pukul;
+      y = this.arahAyun * (0.5 - t) * 1.6 * (t < 1 ? 1 : 0);
+    } else if (jenis) x += 0.75 * pukul;
+    if (tarik > 0) x = 1.5 + p.angguk;
+    if (ancang) x = 2.3;
+    const menahan = p.menahan || (p.sisaTangkis ?? 0) > 0;
+    if (menahan && jenis !== 'perisai') x = 1.5;
+    const halus = Math.min(1, dt * 22);
+    const r = this.lenganKanan.rotation;
+    r.x += (x - r.x) * halus;
+    r.y += (y - r.y) * halus;
+    if (this.senjata) {
+      // Senjata tegak lurus lengan bawah, jadi mata pedang mengarah ke depan saat lengan turun.
+      const u = this.senjata.utama.rotation;
+      const tegak = jenis === 'pedang' || jenis === 'perisai' ? -1.35 : -0.5;
+      const sikap = tarik > 0 || jenis === 'buku' ? -r.x : menahan ? -1.5 : tegak;
+      u.x += (sikap - u.x) * halus;
+      u.z += ((menahan && jenis === 'pedang' ? 1.2 : 0) - u.z) * halus;
+      this.senjata.tarik(tarik);
+      if (this.senjata.kiri) {
+        const z = p.menahan ? -0.55 : -0.42;
+        this.senjata.kiri.position.z += (z - this.senjata.kiri.position.z) * halus;
+        this.senjata.kiri.rotation.y = p.menahan ? -0.35 : 0.5;
+      }
+    }
+  }
+
   lepas(): void {
+    this.senjata?.utama.removeFromParent();
+    this.senjata?.kiri?.removeFromParent();
     if (this.cahaya) {
       this.cahaya.intensity = 0;
       this.cahaya.removeFromParent();

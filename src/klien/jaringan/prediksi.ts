@@ -1,5 +1,7 @@
 import { keadaanAwal, langkahGerak, type Fisika, type KeadaanGerak, type Masukan } from '../../bersama/gerak';
+import { SIFAT_BAWAAN, type SifatTubuh } from '../../bersama/sifat';
 import type { Titik3 } from '../../bersama/suara';
+import type { Aksi } from '../../bersama/tubuh';
 import { JARINGAN } from '../../data/jaringan';
 import type { PotretPemain } from './simulasi';
 
@@ -10,6 +12,10 @@ const JARAK_LOMPAT = 3;
 /** Menggerakkan karakter sendiri tanpa menunggu host, lalu mencocokkannya dengan hasil host. */
 export class Prediksi {
   kini: KeadaanGerak;
+  /** Sifat dari perlengkapan. Pengali sesaat seperti irama datang dari potret host. */
+  sifat: SifatTubuh = SIFAT_BAWAAN;
+  jatuh = false;
+  private cepat = 1;
   private lalu: KeadaanGerak;
   private belum: Masukan[] = [];
   private koreksi = { x: 0, y: 0, z: 0 };
@@ -19,9 +25,9 @@ export class Prediksi {
   }
 
   /** Masukan terbaru yang belum dibalas host, untuk dikirim bersama cadangannya. */
-  langkah(m: Masukan): readonly Masukan[] {
+  langkah(m: Masukan, aksi: Aksi[] = []): readonly Masukan[] {
     this.lalu = this.kini;
-    this.kini = langkahGerak(this.fisika, this.kini, m, DT);
+    this.kini = this.maju(this.kini, m, aksi);
     this.belum.push(m);
     if (this.belum.length > MAKS_BELUM) this.belum.shift();
     return this.belum.slice(-1 - JARINGAN.masukanCadangan);
@@ -29,12 +35,14 @@ export class Prediksi {
 
   cocokkan(p: PotretPemain): void {
     const lama = this.kini;
+    this.cepat = p.cepat;
+    this.jatuh = p.jatuh;
     this.belum = this.belum.filter((m) => m.nomor > p.nomor);
     let k: KeadaanGerak = { ...p };
     let sebelum = k;
     for (const m of this.belum) {
       sebelum = k;
-      k = langkahGerak(this.fisika, k, m, DT);
+      k = this.maju(k, m);
     }
     this.lalu = sebelum;
     this.kini = k;
@@ -45,6 +53,12 @@ export class Prediksi {
       this.koreksi.y += beda.y;
       this.koreksi.z += beda.z;
     }
+  }
+
+  private maju(k: KeadaanGerak, m: Masukan, aksi: Aksi[] = []): KeadaanGerak {
+    if (this.jatuh) return k;
+    const sifat = this.cepat === 1 ? this.sifat : { ...this.sifat, kecepatan: this.sifat.kecepatan * this.cepat };
+    return langkahGerak(this.fisika, k, m, DT, sifat, aksi);
   }
 
   /** Posisi halus untuk kamera. `alfa` adalah bagian langkah yang sudah berjalan. */

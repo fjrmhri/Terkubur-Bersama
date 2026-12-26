@@ -1,11 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
-import { dorong, Fisika, keadaanAwal, langkahGerak, type KeadaanGerak, type Masukan } from './gerak';
+import { dorong, Fisika, keadaanAwal, langkahGerak, MASUKAN_DIAM, type KeadaanGerak, type Masukan } from './gerak';
 
 const DT = 1 / 30;
-const KOSONG: Masukan = {
-  nomor: 0, maju: 0, samping: 0, lari: false, jongkok: false, lompat: false, hindar: false, putar: 0, angguk: 0, volume: 0,
-};
+const KOSONG = MASUKAN_DIAM;
 let fisika: Fisika;
 
 beforeAll(async () => {
@@ -27,7 +25,7 @@ describe('gerak pemain', () => {
     ['lari', { maju: 1, lari: true }, 6],
     ['serong', { maju: 1, samping: 1 }, 3.5],
   ])('%s sesuai kecepatan desain', (_nama, m, laju) => {
-    const awal = keadaanAwal(0, 0, 12.5);
+    const awal = keadaanAwal(1, 0, 11);
     expect(jarak(jalankan(awal, { ...m, putar: Math.PI / 2 }, 0.8), awal)).toBeCloseTo(laju * 0.8, 1);
   });
 

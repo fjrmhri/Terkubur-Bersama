@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -25,8 +26,12 @@ import {
   type Texture,
 } from 'three';
 import { buatAcak } from '../../bersama/acak';
-import { TINGGI_UNDAKAN, type Benda, type Ruangan } from '../../data/ruangan-uji';
+import type { Senjata } from '../../bersama/perlengkapan';
+import { letakMeja, type Benda, type Objek, type Ruangan } from '../../bersama/ruangan';
+import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
+import { RARITY, SENJATA } from '../../data/senjata';
 import { gabung, olah, warnaiTitik } from './bentuk';
+import { buatSenjata3d } from './rupa-senjata';
 
 const BATU = 0x5b5f52;
 const BATU_GELAP = 0x3f4339;
@@ -35,6 +40,9 @@ const TANAH = 0x2f2b1f;
 const KAYU = 0x3b3127;
 const TULANG = 0xb8ad94;
 const LILIN = 0xd8c9a0;
+
+/** Cahaya tipis yang naik dari senjata, sewarna rarity-nya. */
+const PENDAR = new CylinderGeometry(0.2, 0.16, 0.8, 12, 1, true).translate(0, 0.4, 0);
 
 type Acak = () => number;
 const antara = (a: Acak, min: number, maks: number) => min + (maks - min) * a();
@@ -223,6 +231,24 @@ function balok(b: Benda): BufferGeometry[] {
   ];
 }
 
+function meja(b: Benda, a: Acak): BufferGeometry[] {
+  const hasil: BufferGeometry[] = [];
+  const pasang = (g: BufferGeometry, x: number, y: number, z: number, warna: number, goyang = 0.012) => {
+    g.translate(x, y, z).rotateY(b.putar ?? 0).translate(b.x, b.dasar ?? 0, b.z);
+    hasil.push(olah(g, { warna, goyang, ragam: 0.3 }));
+  };
+  const papan = Math.max(3, Math.round(b.dalam / 0.24));
+  for (let i = 0; i < papan; i++) {
+    const p = b.dalam / papan;
+    pasang(new BoxGeometry(b.lebar + antara(a, -0.12, 0.06), 0.06, p - 0.015, 4, 1, 1), 0, b.tinggi - 0.03, -b.dalam / 2 + (i + 0.5) * p, KAYU);
+  }
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) pasang(new BoxGeometry(0.11, b.tinggi - 0.06, 0.11), x * (b.lebar / 2 - 0.18), (b.tinggi - 0.06) / 2, z * (b.dalam / 2 - 0.12), 0x2f271f);
+    pasang(new BoxGeometry(0.07, 0.09, b.dalam - 0.2), x * (b.lebar / 2 - 0.18), 0.22, 0, 0x2f271f);
+  }
+  return hasil;
+}
+
 function lantai(ukuran: number, a: Acak): Mesh {
   const g = olah(new PlaneGeometry(ukuran + 2, ukuran + 2, 44, 44).rotateX(-Math.PI / 2), { warna: TANAH, goyang: 0.035, ragam: 0.28 });
   const lumut = new Color(LUMUT);
@@ -372,6 +398,7 @@ function batangLilin(tinggi: number, r: number): BufferGeometry {
 /** Seluruh isi ruangan uji yang terlihat. Tabrakannya dihitung terpisah dari data yang sama. */
 export class RupaRuangan {
   readonly grup = new Group();
+  private readonly meja = new Group();
   /** Banyak lilin makam yang menyala, satu untuk setiap anggota. */
   lilinMakam = 0;
   private readonly api: Api[] = [];
@@ -390,6 +417,7 @@ export class RupaRuangan {
       else if (b.jenis === 'batu') potongan.push(...batu(b));
       else if (b.jenis === 'balok') potongan.push(...balok(b));
       else if (b.jenis === 'undakan') potongan.push(...undakan(b, a));
+      else if (b.jenis === 'meja') potongan.push(...meja(b, a));
       else {
         potongan.push(...sarkofagus(b));
         this.grup.add(ukiran(b));
@@ -406,7 +434,7 @@ export class RupaRuangan {
     potongan.push(...tulang(a));
     for (const l of ruangan.lilin) this.pasangLilin(l, a, potongan);
 
-    this.grup.add(gabung(potongan), lantai(ruangan.ukuran, a), rumput(ruangan.ukuran, ruangan.benda, a), this.cahayaMakam);
+    this.grup.add(gabung(potongan), lantai(ruangan.ukuran, a), rumput(ruangan.ukuran, ruangan.benda, a), this.cahayaMakam, this.meja);
 
     const tekstur = teksturKabut(a);
     [0.22, 0.5, 0.85].forEach((y, i) => {
@@ -421,6 +449,41 @@ export class RupaRuangan {
       m.renderOrder = 2 + i;
       this.kabut.push(m);
       this.grup.add(m);
+    });
+  }
+
+  /** Menata senjata di atas meja bersama. */
+  aturMeja(o: Objek | undefined, isi: readonly Senjata[]): void {
+    this.meja.clear();
+    if (!o) return;
+    isi.forEach((s, i) => {
+      const { x, y, z } = letakMeja(o, i, isi.length);
+      const g = new Group();
+      const { utama, kiri, tarik } = buatSenjata3d(s.id);
+      tarik(0);
+      const rebah = new Group();
+      rebah.add(utama);
+      const { jenis } = SENJATA[s.id];
+      const tegak = jenis === 'mage' || jenis === 'scholar' ? 0 : jenis === 'buku' || jenis === 'busur' ? 0 : -0.3;
+      utama.position.y = tegak;
+      if (jenis === 'buku') rebah.rotation.set(-Math.PI / 2, 0, 0);
+      else rebah.rotation.set(-Math.PI / 2, 0, Math.PI * 0.94);
+      if (jenis === 'busur') rebah.rotation.set(-Math.PI / 2, Math.PI / 2, 0);
+      rebah.scale.setScalar(jenis === 'mage' || jenis === 'scholar' ? 0.72 : 0.82);
+      if (kiri) {
+        kiri.scale.setScalar(0.5);
+        kiri.position.set(0.02, 0.05, 0.16);
+        kiri.rotation.x = -Math.PI / 2;
+        g.add(kiri);
+      }
+      rebah.position.y = 0.05;
+      const pendar = new Mesh(PENDAR, new MeshBasicMaterial({ color: RARITY[s.rarity].warna, transparent: true, opacity: 0.1 + s.rarity * 0.1, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+      pendar.position.y = 0.01;
+      pendar.scale.y = 0.4 + s.rarity * 0.5;
+      g.add(rebah, pendar);
+      g.position.set(x, y, z);
+      g.rotation.y = o.putar;
+      this.meja.add(g);
     });
   }
 
