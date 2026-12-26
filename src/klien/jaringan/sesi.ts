@@ -3,7 +3,7 @@ import { pilihHost, type Anggota, type PesanDariServer } from '../../bersama/pes
 import { peredamJarak, type Titik3 } from '../../bersama/suara';
 import { JARINGAN } from '../../data/jaringan';
 import type { Ruangan } from '../../data/ruangan-uji';
-import { Jala } from './jala';
+import { Jala, type StatusTeman } from './jala';
 import { bacaMasukan, bacaPotret, tulisMasukan, tulisPotret } from './paket';
 import { Penyangga } from './penyangga';
 import { Prediksi } from './prediksi';
@@ -25,7 +25,6 @@ const LANGKAH_MASUKAN = 1000 / JARINGAN.masukanPerDetik;
 const LANGKAH_SIMULASI = 1000 / JARINGAN.simulasiPerDetik;
 const LANGKAH_POTRET = 1000 / JARINGAN.keadaanPerDetik;
 const MAKS_KEJAR = 250;
-const BATAS_SAMBUNG_HOST = 15_000;
 
 /** Satu keikutsertaan di room: anggota, koneksi langsung, prediksi, dan simulasi kalau menjadi host. */
 export class Sesi {
@@ -89,7 +88,11 @@ export class Sesi {
 
   statusHost(kini = performance.now()): StatusHost {
     if (this.sayaHost || kini - this.potretLalu < 2_000) return 'tersambung';
-    return kini - Math.max(this.hostSejak, this.potretLalu) > BATAS_SAMBUNG_HOST ? 'gagal' : 'menyambung';
+    return kini - Math.max(this.hostSejak, this.potretLalu) > JARINGAN.batasSambungMs ? 'gagal' : 'menyambung';
+  }
+
+  statusTeman(id: number): StatusTeman {
+    return this.jala.status(id);
   }
 
   /** Keadaan dunia yang sudah dihaluskan untuk ditampilkan. */
@@ -146,13 +149,14 @@ export class Sesi {
   private mulai(sambungan: Sambungan, masuk: Extract<PesanDariServer, { j: 'masuk' }>): void {
     this.sambungan = sambungan;
     this.id = masuk.id;
-    this.jala = new Jala(masuk.id, (ke, isi) => this.sambungan.kirim({ j: 'sinyal', ke, isi }));
+    this.jala = new Jala(masuk.id, masuk.relay, (ke, isi) => this.sambungan.kirim({ j: 'sinyal', ke, isi }));
     this.jala.pasangMikrofon(this.trek);
     this.jala.onGerak = (dari, paket) => this.terimaGerak(dari, paket);
     this.jala.onPenting = (dari, pesan) => this.terimaPenting(dari, pesan as PesanPenting | null);
     this.jala.onSiap = (id) => {
       if (id === this.host) this.mintaTurun();
     };
+    this.jala.onStatus = () => this.onAnggota();
     this.jala.onAudio = (id, aliran) => this.suara.pasang(id, aliran);
     this.jala.onLepas = (id) => this.suara.lepas(id);
     sambungan.onPesan = (p) => this.terimaServer(p);

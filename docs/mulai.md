@@ -58,4 +58,20 @@ npm run bangun
 npx wrangler deploy
 ```
 
-Perintah terakhir menampilkan alamat permainan yang bisa dibagikan ke teman. Login Wrangler cukup sekali. TURN tidak perlu diaktifkan di tahap 1.
+Perintah terakhir menampilkan alamat permainan yang bisa dibagikan ke teman. Login Wrangler cukup sekali.
+
+## 6. Aktifkan relay untuk jaringan yang tidak bisa tersambung langsung
+
+Sebagian jaringan, terutama kartu internet HP, hanya bisa tersambung lewat relay TURN Cloudflare. Cukup dilakukan sekali.
+
+1. Di dashboard Cloudflare, buka **Realtime** > **TURN Server**, lalu buat TURN key. Kalau diminta kartu pembayaran, berhenti di sini dan pertimbangkan dulu, karena pemakaian di atas 1.000 GB per bulan ditagih.
+2. Simpan ID dan secret-nya sebagai rahasia Worker. Setiap perintah akan meminta nilainya. Jangan menaruh nilainya di repo atau di chat.
+
+   ```powershell
+   npx wrangler secret put TURN_KEY_ID
+   npx wrangler secret put TURN_KEY_API_TOKEN
+   ```
+
+3. Pasang ulang permainan dengan `npm run bangun` lalu `npx wrangler deploy`.
+
+Tanpa kedua rahasia itu permainan tetap jalan, tetapi hanya memakai koneksi langsung.

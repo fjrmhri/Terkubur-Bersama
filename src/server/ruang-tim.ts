@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { TOLAK, type Anggota, type PesanDariServer, type PesanKeServer } from '../bersama/pesan';
 import { bersihkanChat, bersihkanNama } from '../bersama/teks';
 import { BATAS_TEKS, JARINGAN, VERSI_PERMAINAN } from '../data/jaringan';
+import { ambilRelay, SimpananRelay } from './relay';
 
 interface Tempelan extends Anggota {
   masuk: number;
@@ -9,6 +10,8 @@ interface Tempelan extends Anggota {
 
 /** Satu objek per kode tim: daftar anggota, pertukaran sinyal WebRTC, dan chat. */
 export class RuangTim extends DurableObject<Env> {
+  private readonly relay = new SimpananRelay(() => ambilRelay(this.env));
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     // Ping dijawab tanpa membangunkan objek, supaya jatah gratis tidak terpakai.
@@ -39,6 +42,8 @@ export class RuangTim extends DurableObject<Env> {
     const nama = bersihkanNama(url.searchParams.get('nama'));
     if (url.searchParams.get('versi') !== VERSI_PERMAINAN) return tolak(TOLAK.versi);
     if (!nama) return tolak(TOLAK.nama);
+    // Diambil sebelum daftar anggota dibaca, supaya dua pemain tidak mendapat tempat yang sama.
+    const relay = await this.relay.ambil();
     this.buangBasi();
     const terpakai = new Set(this.anggota().map((a) => a.tempat));
     if (terpakai.size >= JARINGAN.maksPemain) return tolak(TOLAK.penuh);
@@ -51,7 +56,7 @@ export class RuangTim extends DurableObject<Env> {
     server.serializeAttachment({ id, nama, tempat, masuk: Date.now() } satisfies Tempelan);
 
     const anggota = this.anggota();
-    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota });
+    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota, relay });
     this.siarkan({ j: 'anggota', anggota }, server);
     return new Response(null, { status: 101, webSocket: klien });
   }

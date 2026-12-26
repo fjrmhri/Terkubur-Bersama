@@ -8,13 +8,20 @@ export interface Anggota {
 
 export type Sinyal = { sdp: { type: 'offer' | 'answer'; sdp: string } } | { ice: unknown } | { ulang: true };
 
+/** Server TURN beserta kredensialnya, dalam bentuk yang diterima RTCPeerConnection. */
+export interface ServerRelay {
+  urls: string[];
+  username: string;
+  credential: string;
+}
+
 export type PesanKeServer =
   | { j: 'sinyal'; ke: number; isi: Sinyal }
   | { j: 'chat'; teks: string }
   | { j: 'hilang'; id: number };
 
 export type PesanDariServer =
-  | { j: 'masuk'; id: number; kode: string; anggota: Anggota[] }
+  | { j: 'masuk'; id: number; kode: string; anggota: Anggota[]; relay: ServerRelay[] }
   | { j: 'anggota'; anggota: Anggota[] }
   | { j: 'sinyal'; dari: number; isi: Sinyal }
   | { j: 'chat'; dari: number; nama: string; teks: string };

@@ -3,6 +3,7 @@ import { hitungKalibrasi, jarakDariVolume, type HasilKalibrasi } from '../../ber
 import { JARINGAN } from '../../data/jaringan';
 import { KALIBRASI } from '../../data/suara';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
+import type { StatusTeman } from '../jaringan/jala';
 import type { Mikrofon, ModeBicara } from '../suara/mikrofon';
 import { Telinga } from './telinga';
 import { el } from './unsur';
@@ -65,14 +66,15 @@ export class LayarLobi {
     } else this.siapKalibrasi(terkalibrasi);
   }
 
-  perbaruiAnggota(anggota: readonly Anggota[], idSaya: number, host: number | null): void {
+  perbaruiAnggota(anggota: readonly Anggota[], idSaya: number, host: number | null, status: (id: number) => StatusTeman): void {
     const kosong = JARINGAN.maksPemain - anggota.length;
     this.daftar.replaceChildren(
       ...anggota.map((a) =>
         el('li', { style: `--warna:${WARNA_PEMAIN[a.tempat]}` },
           el('span', { class: 'api' }),
           el('span', { class: 'nama' }, a.nama),
-          el('span', { class: 'redup' }, [a.id === idSaya && 'kamu', a.id === host && 'host'].filter(Boolean).join(', ')),
+          el('span', { class: 'redup' }, [a.id === idSaya && 'kamu', a.id === host && 'host', a.id !== idSaya && status(a.id) === 'menyambung' && 'menyambung…'].filter(Boolean).join(', ')),
+          a.id !== idSaya && status(a.id) === 'gagal' && el('span', { class: 'salah' }, 'tidak tersambung'),
         ),
       ),
       ...Array.from({ length: kosong }, () => el('li', { class: 'redup' }, el('span', { class: 'api' }), 'Belum ada')),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ALAMAT, nyalakanServer, tunggu } from './alat.mjs';
 
 /** Menyambung ke room. Hasilnya pesan pertama dari server atau kode penutupan. */
-function sambung(kode, { nama = 'Uji', versi = '1' } = {}) {
+function sambung(kode, { nama = 'Uji', versi = '2' } = {}) {
   const url = new URL('/api/sambung', ALAMAT.replace('http', 'ws'));
   url.search = new URLSearchParams({ kode, nama, versi }).toString();
   return new Promise((selesai) => {
@@ -21,6 +21,7 @@ try {
   const anggota = [];
   for (let i = 0; i < 4; i++) anggota.push(await sambung(kode, { nama: `Pemain ${i + 1}` }));
   assert.deepEqual(anggota[3].pesan.anggota.map((a) => a.tempat), [0, 1, 2, 3]);
+  assert.ok(Array.isArray(anggota[0].pesan.relay));
   assert.equal((await sambung(kode)).tutup, 4409);
   console.log('LOLOS  empat anggota diterima, anggota kelima ditolak');
 

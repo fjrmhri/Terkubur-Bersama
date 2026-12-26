@@ -12,7 +12,15 @@ export const JARINGAN = {
   pingBasiMs: 6_000,
   laporHilangMs: 7_000,
   batasPutusMs: 10_000,
+  batasSambungMs: 15_000,
   jedaSambungUlangMs: 1_500,
+};
+
+/** Umur kredensial harus lebih lama dari satu sesi bermain. */
+export const RELAY = {
+  umurDetik: 43_200,
+  simpanMs: 3_600_000,
+  batasMintaMs: 3_000,
 };
 
 export const BATAS_KODE = {
@@ -28,4 +36,4 @@ export const BATAS_TEKS = {
 };
 
 /** Dinaikkan setiap kali bentuk pesan atau aturan simulasi berubah. */
-export const VERSI_PERMAINAN = '1';
+export const VERSI_PERMAINAN = '2';

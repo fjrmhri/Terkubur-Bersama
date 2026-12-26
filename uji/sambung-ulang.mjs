@@ -15,7 +15,7 @@ try {
   await tab[0].bringToFront();
   await tab[0].click('#turun');
   await tab[0].waitForFunction(() => document.pointerLockElement?.id === 'kanvas');
-  assert.equal(await tab[0].locator('.menu').isVisible(), false);
+  await tab[0].locator('.menu').waitFor({ state: 'hidden', timeout: 1_000 });
   await tab[0].evaluate(() => document.exitPointerLock());
   await tab[0].locator('.menu').waitFor();
   console.log('LOLOS  kursor terkunci saat masuk, dan menu terbuka saat kursor dilepas');

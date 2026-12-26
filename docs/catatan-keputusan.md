@@ -45,6 +45,8 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Host keluar | Anggota tertua berikutnya melanjutkan dari keadaan terakhir yang diterimanya. Salinan berkala dan undian ulang dikerjakan di tahap 6. |
 | Pemain hilang | Dilaporkan ke server setelah 7 detik tanpa data, dan dihapus paling lambat 10 detik. |
 | Server putus | Permainan mencoba menyambung lagi selama 30 detik. Pemain kembali di posisi terakhirnya sebagai anggota baru. |
+| Relay TURN | Diaktifkan karena uji dua jaringan gagal tersambung langsung. Koneksi langsung tetap dicoba lebih dulu. Kredensial hanya dikirim ke anggota room, berlaku 12 jam, dan dipakai bersama satu room selama 1 jam. |
+| Status koneksi | Teman yang belum tersambung setelah 15 detik ditandai "tidak tersambung" di lobi. |
 | Kode salah | Maksimal 10 kali per menit untuk satu alamat IP. IPv6 dihitung per blok /64. Penghitungnya satu Durable Object kecil per alamat, karena objek room tidak bisa melihat percobaan ke kode lain. |
 | Tab tersembunyi | Detak simulasi berjalan di Web Worker, supaya permainan tidak berhenti saat host berpindah tab. |
 | Setelan pemain | Nama, mode bicara, dan kalibrasi disimpan di `localStorage`. |

@@ -944,7 +944,7 @@ Permainan berjalan langsung antar browser pemain, sehingga server gratis hanya m
 - **Pemakaian voice.** Empat pemain memakai sekitar 173 MB per jam jika semua suara lewat relay pada 32 kbps, jadi jatah 1.000 GB cukup untuk lebih dari 5.700 jam. Data gerakan belum dihitung.
 - **Batas tulis.** Markas disimpan per blok dan hanya saat ada perubahan. Kalau batas tulis harian habis, room tidak bisa dibuka sampai kuota direset pukul 07.00 WIB.
 - **Host keluar.** Pemain lain menyimpan salinan keadaan terakhir, lalu salah satunya menjadi host baru (ASUMSI).
-- **Belum diketahui (UNKNOWN).** Dokumentasi harga tidak menyebutkan apakah TURN membutuhkan kartu pembayaran saat diaktifkan. Tahap 1 memakai STUN saja, jadi hal ini tidak menghalangi pengerjaan.
+- **Belum diketahui (UNKNOWN).** Dokumentasi harga tidak menyebutkan apakah TURN membutuhkan kartu pembayaran saat diaktifkan. Tanpa kunci TURN, permainan tetap jalan dengan koneksi langsung saja.
 
 ## Jaringan, room, dan penyimpanan
 
@@ -1022,6 +1022,6 @@ Semua fitur di dokumen ini masuk rencana. Urutannya mengikuti ketergantungan tek
 
 ## Keputusan yang masih terbuka
 
-- [ ] **Relay TURN.** Halaman produk Cloudflare menyebut bisa mulai tanpa kartu kredit, tetapi syarat aktivasinya belum pasti (UNKNOWN). Tahap 1 berjalan tanpa TURN. Relay baru diaktifkan kalau ada teman yang gagal tersambung.
+- [ ] **Relay TURN.** Halaman produk Cloudflare menyebut bisa mulai tanpa kartu kredit, tetapi syarat aktivasinya belum pasti (UNKNOWN). Relay sudah dipasang di kode, karena uji WiFi rumah dengan hotspot HP gagal tersambung langsung. Relay aktif setelah pemilik mengisi kunci TURN lewat `docs/mulai.md`.
 - [x] **Mikrofon dan kursor di itch.io.** Berhasil di halaman draf dengan Chrome, jadi permainan bisa dimainkan langsung di itch.io.
 - [ ] **Angka keseimbangan.** Semua angka bertanda (ASUMSI) disetel setelah uji main, terutama kartu, tanda, dan gabungan tim karena bisa saling menguatkan.

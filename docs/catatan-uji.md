@@ -22,6 +22,19 @@ Kalau mikrofon ditolak, tekan "Buka di tab baru" dan catat hasilnya juga. Tombol
 
 Asal halamannya `https://html-classic.itch.zone`, sama dengan yang diizinkan server. Firefox dan Edge belum diuji.
 
+## Dua orang, WiFi rumah dan hotspot HP, 26 Desember 2026
+
+| Hal | Hasil |
+| --- | --- |
+| Browser dan jaringan | Chrome lewat WiFi rumah, dan Chrome lewat hotspot dari kartu internet |
+| Lobi dan chat | Berhasil |
+| Satu ruangan | Gagal, siapa pun yang menjadi host. Muncul pesan "Koneksi langsung ke host gagal" |
+| Voice antar pemain | Belum bisa diuji, karena tidak tersambung |
+| Ikon telinga | Bisikan, bicara normal, dan teriakan terbaca benar |
+| FPS di laptop paling lemah | 40, di bawah target 60. Diperbaiki di tahap 9 |
+
+Penyebabnya adalah NAT simetris, yang umum di jaringan kartu internet. Dua jaringan seperti ini tidak bisa tersambung langsung hanya dengan STUN. Masalahnya terulang di simulasi NAT, dan hilang setelah relay TURN dipasang. Ulangi uji ini setelah relay diaktifkan lewat langkah 6 di `docs/mulai.md`.
+
 ## Empat orang, jaringan berbeda, 15 menit
 
 | Hal | Hasil |
@@ -33,4 +46,4 @@ Asal halamannya `https://html-classic.itch.zone`, sama dengan yang diizinkan ser
 | Bisikan, bicara normal, dan teriakan terbaca benar di ikon telinga | UNKNOWN |
 | FPS di laptop paling lemah | UNKNOWN |
 
-Tahap 1 belum memakai TURN, jadi sebagian jaringan memang bisa gagal tersambung langsung. Catat jenis internetnya kalau itu terjadi.
+Kalau ada yang tertulis "tidak tersambung" di lobi, catat jenis internetnya.

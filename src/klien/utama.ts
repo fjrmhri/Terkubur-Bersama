@@ -45,7 +45,7 @@ function tampilkan(layar: { unsur: HTMLElement; tempatObrolan?: HTMLElement }): 
 function perbaruiAnggota(): void {
   if (!sesi) return;
   const { anggota, id, host } = sesi;
-  lobi.perbaruiAnggota(anggota, id, host);
+  lobi.perbaruiAnggota(anggota, id, host, (i) => sesi!.statusTeman(i));
   main.perbaruiAnggota(anggota, id, (i) => voice.apakahBisu(i));
   adegan.aturLilin(anggota.length);
   const baru = new Map(anggota.map((a) => [a.id, a.nama]));
