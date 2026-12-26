@@ -6,7 +6,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | --- | --- | --- | --- |
 | 1 | `docs/tahap/01-fondasi.md` | `tahap-1-fondasi` | Selesai |
 | 2 | `docs/tahap/02-tempur.md` | `tahap-2-tempur` | Selesai |
-| 3 | `docs/tahap/03-dungeon.md` | `tahap-3-dungeon` | Belum |
+| 3 | `docs/tahap/03-dungeon.md` | `tahap-3-dungeon` | Selesai |
 | 4 | `docs/tahap/04-armor-tanda-anomali.md` | `tahap-4-armor` | Belum |
 | 5 | `docs/tahap/05-markas.md` | `tahap-5-markas` | Belum |
 | 6 | `docs/tahap/06-risiko.md` | `tahap-6-risiko` | Belum |

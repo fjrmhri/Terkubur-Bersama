@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ALAMAT, nyalakanServer, tunggu } from './alat.mjs';
 
 /** Menyambung ke room. Hasilnya pesan pertama dari server atau kode penutupan. */
-function sambung(kode, { nama = 'Uji', versi = '4' } = {}) {
+function sambung(kode, { nama = 'Uji', versi = '5' } = {}) {
   const url = new URL('/api/sambung', ALAMAT.replace('http', 'ws'));
   url.search = new URLSearchParams({ kode, nama, versi }).toString();
   return new Promise((selesai) => {

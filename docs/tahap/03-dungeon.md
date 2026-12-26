@@ -16,8 +16,8 @@ Baca di `docs/desain.md`: Alur permainan; Peta bercabang; Senjata (Penawaran di 
 
 ## Selesai jika
 
-- [ ] Seed yang sama menghasilkan dungeon dan peta yang sama di semua klien, dibuktikan dengan tes.
-- [ ] Tes atas 1.000 peta acak: altar selalu tersedia sesuai jaminan, dan tidak ada cabang buntu.
-- [ ] Isi dungeon selalu sesuai dengan informasi di peta.
-- [ ] Dungeon pertama selalu menyediakan minimal satu perisai, buku, atau bell tree.
-- [ ] Kartu tim yang sudah dipilih tidak muncul lagi dalam ekspedisi yang sama.
+- [x] Seed yang sama menghasilkan dungeon dan peta yang sama di semua klien, dibuktikan dengan tes.
+- [x] Tes atas 1.000 peta acak: altar selalu tersedia sesuai jaminan, dan tidak ada cabang buntu.
+- [x] Isi dungeon selalu sesuai dengan informasi di peta.
+- [x] Dungeon pertama selalu menyediakan minimal satu perisai, buku, atau bell tree.
+- [x] Kartu tim yang sudah dipilih tidak muncul lagi dalam ekspedisi yang sama.

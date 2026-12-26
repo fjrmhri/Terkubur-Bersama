@@ -12,12 +12,14 @@ import {
   Points,
   PointsMaterial,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import { tinggiMata } from '../../bersama/gerak';
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Ruangan } from '../../bersama/ruangan';
+import { sifatPemain } from '../../bersama/sifat';
 import type { Aksi } from '../../bersama/tubuh';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import type { Kejadian } from '../jaringan/kejadian';
@@ -25,12 +27,20 @@ import type { Potret } from '../jaringan/simulasi';
 import { Efek } from './efek';
 import { buatRupaMonster, type RupaMonster } from './rupa-monster';
 import { RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
+import { KumpulanLampu } from './lampu';
+import { RupaSemuaObjek } from './rupa-objek';
 import { RupaRuangan } from './rupa-ruangan';
 import { RupaTangan, type KeadaanTangan } from './rupa-tangan';
 
-const KABUT = 0x1b2218;
 const PANDANG = 74;
 const PANDANG_BIDIK = 48;
+const JARAK_LENTERA = 17;
+/** Setengah lebar daerah yang dibayangi bulan di sekitar pemain. */
+const TEPI_BAYANG = 21;
+const PETA_BAYANG = 1536;
+const ARAH_BULAN = new Vector3(9, 16, -6).normalize();
+const SAMPING_BULAN = new Vector3(0, 1, 0).cross(ARAH_BULAN).normalize();
+const ATAS_BULAN = ARAH_BULAN.clone().cross(SAMPING_BULAN).normalize();
 
 export interface PandanganSaya extends KeadaanTangan {
   x: number;
@@ -45,21 +55,25 @@ export interface PandanganSaya extends KeadaanTangan {
   jatuh: boolean;
 }
 
-/** Seluruh gambar 3D: satu ruangan yang juga menjadi latar halaman judul dan lobi. */
+/** Seluruh gambar 3D: tempat yang sedang dimasuki, atau makam sebagai latar halaman judul dan lobi. */
 export class Adegan {
   readonly kamera = new PerspectiveCamera(PANDANG, 1, 0.05, 70);
   private readonly penggambar: WebGLRenderer;
   private readonly adegan = new Scene();
-  private readonly rupaRuangan: RupaRuangan;
+  private rupaRuangan!: RupaRuangan;
+  private rupaObjek!: RupaSemuaObjek;
+  private readonly lampu = new KumpulanLampu();
+  private readonly langit = new HemisphereLight();
+  private readonly kabut = new FogExp2(0);
   private readonly monster = new Map<number, RupaMonster>();
   private readonly rebah = new Set<RupaMonster>();
   private readonly efek = new Efek();
   private readonly pemain = new Map<number, RupaPemain>();
   private readonly cahayaPemain: PointLight[] = [];
   private readonly tangan = new RupaTangan();
-  private readonly cahayaSaya = new PointLight(0xffb062, 0, 17, 1.3);
+  private readonly cahayaSaya = new PointLight(0xffb062, 0, JARAK_LENTERA, 1.3);
   private readonly debu: Points;
-  private readonly bulan = new DirectionalLight(0xa4bb93, 1.25);
+  private readonly bulan = new DirectionalLight();
   private tim: KeadaanTim | null = null;
   private waktu = 0;
   private fase = 0;
@@ -69,22 +83,18 @@ export class Adegan {
   /** Sudut pandang vertikal dari pengaturan. */
   pandang = PANDANG;
 
-  constructor(private readonly kanvas: HTMLCanvasElement, private readonly ruangan: Ruangan) {
+  constructor(private readonly kanvas: HTMLCanvasElement, private ruangan: Ruangan) {
     this.penggambar = new WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' });
     this.penggambar.toneMapping = ACESFilmicToneMapping;
     this.penggambar.toneMappingExposure = 1.15;
     this.penggambar.shadowMap.enabled = true;
-    this.adegan.background = new Color(KABUT);
-    this.adegan.fog = new FogExp2(KABUT, 0.082);
-    this.rupaRuangan = new RupaRuangan(ruangan);
+    this.adegan.fog = this.kabut;
 
-    this.bulan.position.set(9, 16, -6);
     this.bulan.castShadow = true;
-    this.bulan.shadow.mapSize.set(1536, 1536);
+    this.bulan.shadow.mapSize.set(PETA_BAYANG, PETA_BAYANG);
     this.bulan.shadow.bias = -0.0015;
     this.bulan.shadow.normalBias = 0.04;
-    const tepi = ruangan.ukuran * 0.72;
-    Object.assign(this.bulan.shadow.camera, { left: -tepi, right: tepi, top: tepi, bottom: -tepi, near: 1, far: 45 });
+    Object.assign(this.bulan.shadow.camera, { left: -TEPI_BAYANG, right: TEPI_BAYANG, top: TEPI_BAYANG, bottom: -TEPI_BAYANG, near: 1, far: 60 });
 
     // Jumlah lampu tetap sejak awal, supaya shader tidak dikompilasi ulang saat teman masuk.
     for (let i = 0; i < WARNA_PEMAIN.length; i++) {
@@ -95,9 +105,31 @@ export class Adegan {
     this.debu = this.buatDebu();
     this.kamera.add(this.tangan.grup, this.cahayaSaya);
     this.cahayaSaya.position.set(-0.3, 0.05, -0.35);
-    this.adegan.add(this.rupaRuangan.grup, this.efek.grup, this.kamera, this.debu, this.bulan, new HemisphereLight(0x74896a, 0x2a251a, 0.95));
+    this.adegan.add(this.lampu.grup, this.efek.grup, this.kamera, this.debu, this.bulan, this.bulan.target, this.langit);
+    this.pasang(ruangan);
     this.ukur();
     addEventListener('resize', () => this.ukur());
+  }
+
+  /** Mengganti seluruh isi dunia dengan tempat baru. */
+  pasang(ruangan: Ruangan): void {
+    this.rupaRuangan?.lepas();
+    this.rupaObjek?.lepas();
+    this.bersihkan();
+    this.lampu.kosongkan();
+    this.ruangan = ruangan;
+    this.rupaRuangan = new RupaRuangan(ruangan);
+    const { tema } = this.rupaRuangan;
+    this.rupaObjek = new RupaSemuaObjek(ruangan, tema);
+    this.adegan.background = new Color(tema.kabut);
+    this.kabut.color.set(tema.kabut);
+    this.kabut.density = tema.pekat;
+    this.langit.color.set(tema.langit[0]);
+    this.langit.groundColor.set(tema.langit[1]);
+    this.langit.intensity = tema.langit[2];
+    this.bulan.color.set(tema.bulan[0]);
+    this.bulan.intensity = tema.bulan[1];
+    this.adegan.add(this.rupaRuangan.grup, this.rupaObjek.grup);
   }
 
   /** Guncangan singkat saat terpukul. */
@@ -118,7 +150,11 @@ export class Adegan {
 
   aturTim(tim: KeadaanTim, idSaya: number): void {
     this.rupaRuangan.aturMeja(this.ruangan.objek.find((o) => o.jenis === 'meja'), tim.meja);
+    this.rupaObjek.atur(tim, !this.tim);
     this.tangan.aturSenjata(tim.pemain[idSaya]?.senjata?.id ?? null);
+    const { pandang } = sifatPemain(tim, idSaya);
+    this.kabut.density = this.rupaRuangan.tema.pekat / pandang;
+    this.cahayaSaya.distance = JARAK_LENTERA * pandang;
     this.tim = tim;
   }
 
@@ -144,7 +180,7 @@ export class Adegan {
     const { clientWidth: l, clientHeight: t } = this.kanvas;
     if (geser) this.kamera.setViewOffset(l, t, -geser * l, 0, l, t);
     else if (this.kamera.view) this.kamera.clearViewOffset();
-    this.gambar();
+    this.gambar(dt);
   }
 
   gambarMain(dt: number, saya: PandanganSaya, idSaya: number, dunia: Potret | null, anggota: readonly Anggota[]): void {
@@ -160,7 +196,7 @@ export class Adegan {
     this.gerakMonster(dt, dunia);
     this.efek.gerak(dt, this.waktu);
     this.gerakKamera(dt, saya);
-    this.gambar();
+    this.gambar(dt);
   }
 
   private gerakMonster(dt: number, dunia: Potret | null): void {
@@ -237,8 +273,21 @@ export class Adegan {
     return u && Math.abs(x - u.x) < u.lebar / 2 + r && Math.abs(z - u.z) < u.dalam / 2 + r ? u.tinggi : 0;
   }
 
-  private gambar(): void {
-    this.rupaRuangan.gerak(this.waktu);
+  /** Bayangan mengikuti kamera dan digeser per titik peta bayangan supaya tepinya tidak berkedip. */
+  private geserBulan(): void {
+    const p = this.kamera.position;
+    const titik = (2 * TEPI_BAYANG) / PETA_BAYANG;
+    const bulat = (v: Vector3) => Math.round(v.dot(p) / titik) * titik;
+    this.bulan.target.position.copy(SAMPING_BULAN).multiplyScalar(bulat(SAMPING_BULAN)).addScaledVector(ATAS_BULAN, bulat(ATAS_BULAN)).addScaledVector(ARAH_BULAN, bulat(ARAH_BULAN));
+    this.bulan.position.copy(this.bulan.target.position).addScaledVector(ARAH_BULAN, 30);
+  }
+
+  private gambar(dt: number): void {
+    const { x, z } = this.kamera.position;
+    this.rupaRuangan.gerak(this.waktu, x, z);
+    this.rupaObjek.gerak(dt, this.waktu, x, z);
+    this.lampu.gerak(this.waktu, dt, this.kamera.position, [...this.rupaRuangan.sumber, ...this.rupaObjek.sumber]);
+    this.geserBulan();
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
     this.penggambar.render(this.adegan, this.kamera);

@@ -55,7 +55,7 @@ export async function bukaBrowser(tambahan = []) {
   });
 }
 
-export async function bukaTab(konteks, nama) {
+export async function bukaTab(konteks, nama, mode = '') {
   const tab = await konteks.newPage();
   tab.salah = [];
   tab.on('pageerror', (e) => tab.salah.push(`${nama}: ${e.message}`));
@@ -67,7 +67,7 @@ export async function bukaTab(konteks, nama) {
     const asli = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (f) => setTimeout(() => asli(f), 160);
   });
-  await tab.goto(`${ALAMAT}/?uji`);
+  await tab.goto(`${ALAMAT}/?uji${mode && `=${mode}`}`);
   await tab.fill('#nama', nama);
   await tab.check('#usia');
   return tab;

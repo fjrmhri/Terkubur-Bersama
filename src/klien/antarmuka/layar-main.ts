@@ -1,6 +1,6 @@
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim, Senjata } from '../../bersama/perlengkapan';
-import { hitungSifat } from '../../bersama/sifat';
+import { sifatPemain } from '../../bersama/sifat';
 import { JATUH } from '../../data/karakter';
 import { KETERANGAN_TOMBOL, namaKode, type NamaTombol } from '../../data/kontrol';
 import { DATA_JENIS, dataSenjata, IRAMA, NAMA_IRAMA, RARITY } from '../../data/senjata';
@@ -10,9 +10,11 @@ import type { StatusHost } from '../jaringan/sesi';
 import type { PotretPemain } from '../jaringan/simulasi';
 import type { ModeBicara } from '../suara/mikrofon';
 import { ikonIrama, ikonTanda } from './ikon';
+import type { LayarEkspedisi } from './layar-ekspedisi';
 import { angka, kartuSenjata } from './kartu-senjata';
 import { pilihanMode } from './layar-lobi';
 import { Lilin } from './lilin';
+import type { Petunjuk } from './petunjuk';
 import { Telinga } from './telinga';
 import { el } from './unsur';
 
@@ -23,9 +25,12 @@ export interface KeadaanHud {
   saya: PotretPemain | undefined;
   /** Stamina dan jeda jurus dari prediksi sendiri, supaya langsung terasa. */
   stamina: number;
+  staminaMaks: number;
   jedaJurus: number;
   /** Senjata di meja yang sedang dilihat. */
   tawaran: Senjata | null;
+  /** Benda lain yang sedang dilihat. */
+  petunjuk: Petunjuk | null;
   roda: { terbuka: boolean; irama: number };
 }
 
@@ -57,6 +62,9 @@ export class LayarMain {
   private readonly iramaAktif = el('ul', { class: 'irama-aktif' });
   private readonly tawaran = el('div', { class: 'tawaran', role: 'status' });
   private readonly roda = el('div', { class: 'roda' }, ...IRAMA.map((i) => el('div', { class: `irama ${i}` }, ikonIrama(i), el('span', {}, NAMA_IRAMA[i]))));
+  private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
+  private readonly kabar = el('ul', { class: 'kabar', role: 'status' });
+  private petunjukLalu = '';
   private readonly gugur = el('div', { class: 'gugur', role: 'status' });
   /** Browser hanya mengunci kursor setelah pemain mengeklik, jadi yang dimulai host perlu diajak dulu. */
   private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() }, 'Permainan dimulai. Klik untuk bangun.');
@@ -70,11 +78,11 @@ export class LayarMain {
   private waktu = 0;
   private sisaGugur = 0;
 
-  constructor() {
+  constructor(private readonly ekspedisi: LayarEkspedisi) {
     this.telinga.svg.classList.add('telinga');
     this.menu = el('div', { class: 'menu', role: 'dialog', 'aria-label': 'Menu' },
       el('div', { class: 'lembar' },
-        el('h2', { class: 'penuh' }, 'Ruangan uji'),
+        el('h2', { class: 'penuh' }, 'Terkubur Bersama'),
         el('section', {}, this.tuts),
         el('section', {}, this.tempatMode, this.daftarBisu),
         el('div', { class: 'sebaris penuh' },
@@ -86,7 +94,7 @@ export class LayarMain {
     this.unsur = el('main', { class: 'layar main' },
       this.luka, this.bidik, this.teman,
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.mik, this.senjata, this.tawaran, this.roda, this.gugur, this.tempatObrolan, this.menu, this.ajakan,
+      this.mik, this.senjata, this.tawaran, this.petunjuk, this.kabar, this.roda, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -143,17 +151,16 @@ export class LayarMain {
   }
 
   aturTim(tim: KeadaanTim, idSaya: number): void {
-    const bawaan = tim.pemain[idSaya];
-    const s = bawaan?.senjata;
+    const s = tim.pemain[idSaya]?.senjata;
     for (const [id, b] of this.barisTeman) {
       const milik = tim.pemain[id]?.senjata;
       b.keterangan.replaceChildren(...(milik ? [ikonTanda(milik.tanda), DATA_JENIS[dataSenjata(milik.id).jenis].nama] : []));
     }
     this.senjata.hidden = !s;
-    if (!s || !bawaan) return;
+    if (!s) return;
     const data = dataSenjata(s.id);
     const jenis = DATA_JENIS[data.jenis];
-    this.cooldown = jenis.jurus.cooldown * hitungSifat(bawaan).cooldown;
+    this.cooldown = jenis.jurus.cooldown * sifatPemain(tim, idSaya).cooldown;
     this.jurus.replaceChildren(el('kbd', {}, namaKode(this.tombol?.jurus ?? 'KeyQ')), this.sisaJurus);
     this.senjata.replaceChildren(
       el('div', { class: 'nama-senjata' },
@@ -176,7 +183,7 @@ export class LayarMain {
     this.waktu += k.dt;
     this.telinga.atur(k.jarakSuara, k.dt);
     this.nyawa.atur(k.saya?.nyawa ?? 1, k.saya?.nyawaMaks ?? 1, k.dt, this.waktu, k.saya?.perisai ?? 0);
-    this.stamina.atur(k.stamina, 100, k.dt, this.waktu + 3);
+    this.stamina.atur(k.stamina, k.staminaMaks, k.dt, this.waktu + 3);
     const sisa = Math.max(0, k.jedaJurus);
     this.jurus.style.setProperty('--sisa', String(Math.min(1, sisa / this.cooldown)));
     this.jurus.classList.toggle('siap', sisa <= 0);
@@ -193,6 +200,7 @@ export class LayarMain {
       this.tawaran.hidden = !k.tawaran;
       if (k.tawaran) this.tawaran.replaceChildren(kartuSenjata(k.tawaran, el('p', { class: 'ajak-ambil' }, el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE')), 'Ambil')));
     }
+    this.tampilkanPetunjuk(k.petunjuk);
     this.roda.hidden = !k.roda.terbuka;
     [...this.roda.children].forEach((u, i) => u.classList.toggle('dipilih', i === k.roda.irama));
 
@@ -206,6 +214,25 @@ export class LayarMain {
       b.unsur.classList.toggle('redup', !p || p.jatuh);
       b.nyawa.style.width = `${p ? (p.nyawa / p.nyawaMaks) * 100 : 0}%`;
     }
+  }
+
+  /** Kabar singkat untuk seluruh tim, misalnya isi peti. */
+  beriKabar(teks: string): void {
+    if (!teks) return;
+    const baris = el('li', {}, teks);
+    this.kabar.append(baris);
+    while (this.kabar.childElementCount > 3) this.kabar.firstElementChild!.remove();
+    setTimeout(() => baris.remove(), 4_000);
+  }
+
+  private tampilkanPetunjuk(p: Petunjuk | null): void {
+    const kunci = p ? `${p.bisa}${p.teks}` : '';
+    if (kunci !== this.petunjukLalu) {
+      this.petunjukLalu = kunci;
+      this.petunjuk.hidden = !p;
+      if (p) this.petunjuk.replaceChildren(...(p.bisa ? [p.tahan ? 'Tahan ' : '', el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE'))] : []), el('span', {}, p.teks));
+    }
+    this.petunjuk.style.setProperty('--kerja', String(p?.kerja ?? 0));
   }
 
   terpukul(): void {

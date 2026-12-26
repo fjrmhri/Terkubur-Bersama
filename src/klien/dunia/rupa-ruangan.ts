@@ -17,7 +17,6 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
-  PointLight,
   Quaternion,
   RepeatWrapping,
   SphereGeometry,
@@ -28,17 +27,15 @@ import {
 } from 'three';
 import { buatAcak } from '../../bersama/acak';
 import type { Senjata } from '../../bersama/perlengkapan';
-import { letakMeja, type Benda, type Objek, type Ruangan } from '../../bersama/ruangan';
+import { letakMeja, type Benda, type Objek, type Ruangan, type Titik } from '../../bersama/ruangan';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { RARITY, SENJATA } from '../../data/senjata';
 import { gabung, olah, warnaiTitik } from './bentuk';
 import { buatSenjata3d } from './rupa-senjata';
+import { TEMA, type Tema } from './tema';
 
-const BATU = 0x5b5f52;
-const BATU_GELAP = 0x3f4339;
-const LUMUT = 0x47552f;
-const TANAH = 0x2f2b1f;
-const KAYU = 0x3b3127;
+/** Tema ruangan yang sedang dibangun. */
+let T: Tema = TEMA[1];
 const TULANG = 0xb8ad94;
 const LILIN = 0xd8c9a0;
 
@@ -59,7 +56,7 @@ function dinding(b: Benda, a: Acak): BufferGeometry[] {
   const memanjangX = b.lebar >= b.dalam;
   const panjang = memanjangX ? b.lebar : b.dalam;
   const tebal = memanjangX ? b.dalam : b.lebar;
-  const baris = Math.round(b.tinggi / 0.55);
+  const baris = Math.max(2, Math.round(b.tinggi / 0.55));
   const t = b.tinggi / baris;
   for (let i = 0; i < baris; i++) {
     let s = -panjang / 2 - (i % 2 ? 0.5 : 0);
@@ -67,14 +64,14 @@ function dinding(b: Benda, a: Acak): BufferGeometry[] {
       const awal = Math.max(s, -panjang / 2);
       const akhir = Math.min(s + antara(a, 0.8, 1.5), panjang / 2);
       s = akhir;
-      const runtuh = i >= baris - 2 && a() < (i === baris - 1 ? 0.55 : 0.2);
+      const runtuh = i >= baris - (b.rendah ? 1 : 2) && a() < (i === baris - 1 ? (b.rendah ? 0.3 : 0.55) : 0.2);
       if (runtuh || akhir - awal < 0.08) continue;
       const tengah = (awal + akhir) / 2;
       const p = akhir - awal - 0.03;
       const d = tebal + antara(a, -0.06, 0.06);
       const y = i * t + t / 2;
-      const warna = new Color(a() < 0.22 ? LUMUT : a() < 0.4 ? BATU_GELAP : BATU).multiplyScalar(antara(a, 0.75, 1.1));
-      if (i === 0) warna.lerp(new Color(LUMUT), 0.4);
+      const warna = new Color(a() < 0.22 ? T.tumbuh : a() < 0.4 ? T.batuGelap : T.batu).multiplyScalar(antara(a, 0.75, 1.1));
+      if (i === 0) warna.lerp(new Color(T.tumbuh), 0.4);
       hasil.push(
         olah(new BoxGeometry(memanjangX ? p : d, t - 0.03, memanjangX ? d : p), {
           warna,
@@ -87,11 +84,11 @@ function dinding(b: Benda, a: Acak): BufferGeometry[] {
   return hasil;
 }
 
-function pilar(b: Benda, a: Acak): BufferGeometry[] {
+export function pilar(b: Benda, a: Acak): BufferGeometry[] {
   const r = b.lebar / 2;
   const patah = b.tinggi < 4;
   const hasil = [
-    olah(new BoxGeometry(b.lebar + 0.25, 0.28, b.dalam + 0.25), { warna: BATU_GELAP, goyang: 0.03, posisi: [b.x, 0.14, b.z] }),
+    olah(new BoxGeometry(b.lebar + 0.25, 0.28, b.dalam + 0.25), { warna: T.batuGelap, goyang: 0.03, posisi: [b.x, 0.14, b.z] }),
   ];
   let y = 0.28;
   while (y < b.tinggi - 0.1) {
@@ -99,7 +96,7 @@ function pilar(b: Benda, a: Acak): BufferGeometry[] {
     const ujung = patah && y + t >= b.tinggi - 0.1;
     hasil.push(
       olah(new CylinderGeometry(r * 0.9, r * 0.92, t - 0.03, 8), {
-        warna: a() < 0.3 ? BATU_GELAP : BATU,
+        warna: a() < 0.3 ? T.batuGelap : T.batu,
         goyang: ujung ? 0.12 : 0.025,
         posisi: [b.x + antara(a, -0.02, 0.02), y + t / 2, b.z],
         putar: [0, a() * 3, 0],
@@ -107,7 +104,7 @@ function pilar(b: Benda, a: Acak): BufferGeometry[] {
     );
     y += t;
   }
-  if (!patah) hasil.push(olah(new BoxGeometry(b.lebar + 0.35, 0.35, b.dalam + 0.35), { warna: BATU, goyang: 0.05, posisi: [b.x, b.tinggi, b.z] }));
+  if (!patah) hasil.push(olah(new BoxGeometry(b.lebar + 0.35, 0.35, b.dalam + 0.35), { warna: T.batu, goyang: 0.05, posisi: [b.x, b.tinggi, b.z] }));
   return hasil;
 }
 
@@ -125,7 +122,7 @@ function cabang(
   g.translate(0, panjang / 2, 0);
   g.applyMatrix4(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), arah)));
   g.translate(pangkal.x, pangkal.y, pangkal.z);
-  hasil.push(olah(g, { warna: KAYU, goyang: tebal * 0.16, ragam: 0.3 }));
+  hasil.push(olah(g, { warna: T.kayu, goyang: tebal * 0.16, ragam: 0.3 }));
   if (!sisa) return;
   const anak = sisa > 2 ? 3 : 2;
   for (let i = 0; i < anak; i++) {
@@ -154,7 +151,7 @@ function akar(x: number, z: number, arah: number, panjang: number, tebal: number
     px += (Math.cos(sudut) * panjang) / 4;
     pz += (Math.sin(sudut) * panjang) / 4;
   }
-  return olah(new TubeGeometry(new CatmullRomCurve3(titik), 9, tebal, 4), { warna: KAYU, goyang: tebal * 0.25, ragam: 0.3 });
+  return olah(new TubeGeometry(new CatmullRomCurve3(titik), 9, tebal, 4), { warna: T.kayu, goyang: tebal * 0.25, ragam: 0.3 });
 }
 
 function nisan(b: Benda, a: Acak): BufferGeometry[] {
@@ -167,22 +164,23 @@ function nisan(b: Benda, a: Acak): BufferGeometry[] {
   const salib = [new BoxGeometry(0.07, 0.42, 0.04).translate(0, badan * 0.85, b.dalam / 2), new BoxGeometry(0.26, 0.07, 0.04).translate(0, badan * 0.95, b.dalam / 2)];
   const posisi: [number, number, number] = [b.x, -0.04, b.z];
   return [
-    olah(tubuh, { warna: BATU, goyang: 0.025, putar, posisi }),
-    olah(kepala, { warna: BATU, goyang: 0.02, putar, posisi }),
+    olah(tubuh, { warna: T.batu, goyang: 0.025, putar, posisi }),
+    olah(kepala, { warna: T.batu, goyang: 0.02, putar, posisi }),
     ...salib.map((g) => olah(g, { warna: 0x24261f, putar, posisi })),
-    olah(new IcosahedronGeometry(0.7, 1), { warna: TANAH, goyang: 0.08, skala: [b.lebar, 0.22, 1.3], posisi: [b.x + Math.sin(b.putar ?? 0) * 0.9, 0, b.z + Math.cos(b.putar ?? 0) * 0.9], putar: [0, b.putar ?? 0, 0] }),
+    olah(new IcosahedronGeometry(0.7, 1), { warna: T.tanah, goyang: 0.08, skala: [b.lebar, 0.22, 1.3], posisi: [b.x + Math.sin(b.putar ?? 0) * 0.9, 0, b.z + Math.cos(b.putar ?? 0) * 0.9], putar: [0, b.putar ?? 0, 0] }),
   ];
 }
 
-function sarkofagus(b: Benda): BufferGeometry[] {
+function sarkofagus(asal: Benda): BufferGeometry[] {
+  const b = { ...asal, x: 0, z: 0 };
   const d = b.dasar ?? 0;
   const atas = d + b.tinggi;
   const peti = (l: number, t: number, p: number, y: number, warna: number) =>
     olah(new BoxGeometry(l, t, p, 2, 1, 4), { warna, goyang: 0.02, posisi: [b.x, y, b.z] });
   const raja: BufferGeometry[] = [
     // Patung raja berbaring dengan kepala di -z.
-    olah(new CylinderGeometry(0.2, 0.33, 1.5, 7), { warna: BATU, goyang: 0.02, putar: [Math.PI / 2, 0, 0], skala: [1, 1, 1], posisi: [b.x, atas + 0.08, b.z + 0.25] }),
-    olah(new IcosahedronGeometry(0.19, 1), { warna: BATU, goyang: 0.015, posisi: [b.x, atas + 0.17, b.z - 0.78] }),
+    olah(new CylinderGeometry(0.2, 0.33, 1.5, 7), { warna: T.batu, goyang: 0.02, putar: [Math.PI / 2, 0, 0], skala: [1, 1, 1], posisi: [b.x, atas + 0.08, b.z + 0.25] }),
+    olah(new IcosahedronGeometry(0.19, 1), { warna: T.batu, goyang: 0.015, posisi: [b.x, atas + 0.17, b.z - 0.78] }),
     olah(new CylinderGeometry(0.24, 0.2, 0.12, 9, 1, true), { warna: 0x6b5a31, goyang: 0.01, putar: [Math.PI / 2, 0, 0], posisi: [b.x, atas + 0.17, b.z - 0.95] }),
     olah(new BoxGeometry(0.09, 0.05, 1.35), { warna: 0x6a5a4a, posisi: [b.x, atas + 0.36, b.z + 0.2] }),
     olah(new BoxGeometry(0.42, 0.06, 0.09), { warna: 0x6a5a4a, posisi: [b.x, atas + 0.36, b.z - 0.35] }),
@@ -192,11 +190,11 @@ function sarkofagus(b: Benda): BufferGeometry[] {
     raja.push(olah(new ConeGeometry(0.045, 0.16, 4), { warna: 0x7a6636, putar: [-Math.PI / 2, 0, 0], posisi: [b.x + Math.cos(s) * 0.21, atas + 0.17 + Math.sin(s) * 0.21, b.z - 1.06] }));
   }
   return [
-    peti(b.lebar, 0.18, b.dalam, d + 0.09, BATU_GELAP),
-    peti(b.lebar - 0.22, b.tinggi - 0.3, b.dalam - 0.22, d + 0.18 + (b.tinggi - 0.3) / 2, BATU),
-    peti(b.lebar, 0.14, b.dalam, atas - 0.07, BATU_GELAP),
+    peti(b.lebar, 0.18, b.dalam, d + 0.09, T.batuGelap),
+    peti(b.lebar - 0.22, b.tinggi - 0.3, b.dalam - 0.22, d + 0.18 + (b.tinggi - 0.3) / 2, T.batu),
+    peti(b.lebar, 0.14, b.dalam, atas - 0.07, T.batuGelap),
     ...raja,
-  ];
+  ].map((g) => g.rotateY(asal.putar ?? 0).translate(asal.x, 0, asal.z));
 }
 
 function undakan(b: Benda, a: Acak): BufferGeometry[] {
@@ -209,7 +207,7 @@ function undakan(b: Benda, a: Acak): BufferGeometry[] {
       const p = b.dalam / m;
       hasil.push(
         olah(new BoxGeometry(l - 0.03, b.tinggi + 0.1, p - 0.03), {
-          warna: new Color(a() < 0.25 ? LUMUT : BATU).multiplyScalar(antara(a, 0.65, 0.95)),
+          warna: new Color(a() < 0.25 ? T.tumbuh : T.batu).multiplyScalar(antara(a, 0.65, 0.95)),
           goyang: 0.012,
           posisi: [b.x - b.lebar / 2 + (i + 0.5) * l, b.tinggi / 2 - 0.05, b.z - b.dalam / 2 + (j + 0.5) * p],
         }),
@@ -221,7 +219,7 @@ function undakan(b: Benda, a: Acak): BufferGeometry[] {
 
 function batu(b: Benda): BufferGeometry[] {
   return [
-    olah(new BoxGeometry(b.lebar, b.tinggi, b.dalam, 2, 2, 2), { warna: BATU, goyang: 0.07, posisi: [b.x, b.tinggi / 2, b.z], putar: [0, b.putar ?? 0, 0] }),
+    olah(new BoxGeometry(b.lebar, b.tinggi, b.dalam, 2, 2, 2), { warna: T.batu, goyang: 0.07, posisi: [b.x, b.tinggi / 2, b.z], putar: [0, b.putar ?? 0, 0] }),
   ];
 }
 
@@ -229,7 +227,7 @@ function balok(b: Benda): BufferGeometry[] {
   const r = b.tinggi / 2;
   return [
     olah(new CylinderGeometry(r, r, b.lebar, 8, 5), {
-      warna: BATU,
+      warna: T.batu,
       goyang: 0.035,
       putar: [0, b.putar ?? 0, Math.PI / 2],
       posisi: [b.x, (b.dasar ?? 0) + r, b.z],
@@ -246,7 +244,7 @@ function meja(b: Benda, a: Acak): BufferGeometry[] {
   const papan = Math.max(3, Math.round(b.dalam / 0.24));
   for (let i = 0; i < papan; i++) {
     const p = b.dalam / papan;
-    pasang(new BoxGeometry(b.lebar + antara(a, -0.12, 0.06), 0.06, p - 0.015, 4, 1, 1), 0, b.tinggi - 0.03, -b.dalam / 2 + (i + 0.5) * p, KAYU);
+    pasang(new BoxGeometry(b.lebar + antara(a, -0.12, 0.06), 0.06, p - 0.015, 4, 1, 1), 0, b.tinggi - 0.03, -b.dalam / 2 + (i + 0.5) * p, T.kayu);
   }
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) pasang(new BoxGeometry(0.11, b.tinggi - 0.06, 0.11), x * (b.lebar / 2 - 0.18), (b.tinggi - 0.06) / 2, z * (b.dalam / 2 - 0.12), 0x2f271f);
@@ -255,34 +253,35 @@ function meja(b: Benda, a: Acak): BufferGeometry[] {
   return hasil;
 }
 
-function lantai(ukuran: number, a: Acak): Mesh {
-  const g = olah(new PlaneGeometry(ukuran + 2, ukuran + 2, 44, 44).rotateX(-Math.PI / 2), { warna: TANAH, goyang: 0.035, ragam: 0.28 });
-  const lumut = new Color(LUMUT);
-  const lumpur = new Color(0x17160f);
-  warnaiTitik(g, (p, w) => {
-    const n = Math.sin(p.x * 0.55 + 1.3) * Math.cos(p.z * 0.47) + Math.sin(p.x * 0.21 - p.z * 0.33);
-    if (n > 0.5) w.lerp(lumut, Math.min(0.55, (n - 0.5) * 0.7));
-    if (n < -0.6) w.lerp(lumpur, Math.min(0.6, (-0.6 - n) * 0.8));
+/** Lantai persegi. Bercaknya mengikuti letak di dunia, jadi menyambung antar ruangan. */
+function lantai(l: Titik & { lebar: number; dalam: number }): BufferGeometry {
+  const [n, m] = [l.lebar, l.dalam].map((p) => Math.max(1, Math.round(p / 0.8))) as [number, number];
+  const g = olah(new PlaneGeometry(l.lebar, l.dalam, n, m).rotateX(-Math.PI / 2).translate(l.x, 0, l.z), { warna: T.tanah, goyang: 0.035, ragam: 0.28 });
+  const tumbuh = new Color(T.tumbuh);
+  const becek = new Color(T.becek);
+  return warnaiTitik(g, (p, w) => {
+    const c = Math.sin(p.x * 0.55 + 1.3) * Math.cos(p.z * 0.47) + Math.sin(p.x * 0.21 - p.z * 0.33);
+    if (c > 0.5) w.lerp(tumbuh, Math.min(0.55, (c - 0.5) * 0.7));
+    if (c < -0.6) w.lerp(becek, Math.min(0.6, (-0.6 - c) * 0.8));
   });
-  const potongan = [g];
-  // Jalan batu dari tempat muncul menuju makam.
+}
+
+/** Jalan batu dari tempat muncul menuju makam di ruangan uji. */
+function jalanMakam(a: Acak): BufferGeometry[] {
+  const hasil: BufferGeometry[] = [];
   for (let z = 4.2; z < 12.5; z += 0.85) {
-    potongan.push(
+    hasil.push(
       olah(new CylinderGeometry(antara(a, 0.35, 0.5), 0.5, 0.09, 6), {
-        warna: BATU_GELAP, goyang: 0.03, posisi: [antara(a, -0.45, 0.45), 0.02, z], putar: [0, a() * 3, 0],
+        warna: T.batuGelap, goyang: 0.03, posisi: [antara(a, -0.45, 0.45), 0.02, z], putar: [0, a() * 3, 0],
       }),
     );
   }
-  const mesh = gabung(potongan);
-  mesh.castShadow = false;
-  return mesh;
+  return hasil;
 }
 
-function tulang(a: Acak): BufferGeometry[] {
+function tulang(tumpukan: readonly (readonly [number, number, number?])[], a: Acak): BufferGeometry[] {
   const hasil: BufferGeometry[] = [];
-  const tumpukan: [number, number][] = [[-2.3, 2.6], [2.2, -2.2], [-12.6, -6.4], [12.4, 5.6], [4.8, -11.6], [-4.4, 12.6]];
-  for (const [x, z] of tumpukan) {
-    const d = Math.abs(x) < 2.7 && Math.abs(z) < 3.2 ? TINGGI_UNDAKAN : 0;
+  for (const [x, z, d = 0] of tumpukan) {
     for (let i = 0; i < 5; i++) {
       hasil.push(olah(new CylinderGeometry(0.025, 0.035, antara(a, 0.25, 0.5), 5), {
         warna: TULANG, putar: [Math.PI / 2, a() * 6, antara(a, -0.2, 0.2)], posisi: [x + antara(a, -0.35, 0.35), d + 0.05, z + antara(a, -0.35, 0.35)],
@@ -298,27 +297,27 @@ function tulang(a: Acak): BufferGeometry[] {
   return hasil;
 }
 
-function rumput(ukuran: number, benda: Benda[], a: Acak): InstancedMesh {
+function rumput(l: Titik & { lebar: number; dalam: number }, benda: readonly Benda[], warna: number, a: Acak): InstancedMesh {
   const helai = [-0.35, 0, 0.4].map((m, i) =>
-    olah(new ConeGeometry(0.035, 0.42 - i * 0.07, 3).translate(0, 0.18, 0), { warna: 0x4d5a2f, putar: [m * 0.6, i * 2, m], ragam: 0.4 }),
+    olah(new ConeGeometry(0.035, 0.42 - i * 0.07, 3).translate(0, 0.18, 0), { warna, putar: [m * 0.6, i * 2, m], ragam: 0.4 }),
   );
   const satu = gabung(helai);
-  const banyak = 620;
+  const banyak = Math.round(l.lebar * l.dalam * 0.62);
   const mesh = new InstancedMesh(satu.geometry, satu.material, banyak);
   const m = new Matrix4();
   const q = new Quaternion();
   const atas = new Vector3(0, 1, 0);
-  let i = 0;
-  while (i < banyak) {
-    const x = antara(a, -ukuran / 2, ukuran / 2);
-    const z = antara(a, -ukuran / 2, ukuran / 2);
+  for (let i = 0; i < banyak; ) {
+    const x = l.x + antara(a, -l.lebar / 2, l.lebar / 2);
+    const z = l.z + antara(a, -l.dalam / 2, l.dalam / 2);
     // Rumput berkumpul di tepi dan di sekitar benda.
-    const dekat = benda.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.lebar, b.dalam) / 2 + 0.7);
-    if (Math.hypot(x, z) < 4 || (!dekat && a() < 0.65)) continue;
+    const dekat = benda.some((b) => Math.abs(b.x - x) < b.lebar / 2 + 0.7 && Math.abs(b.z - z) < b.dalam / 2 + 0.7);
+    if (!dekat && a() < 0.65) continue;
     const s = antara(a, 0.6, 1.5);
     mesh.setMatrixAt(i++, m.compose(new Vector3(x, 0, z), q.setFromAxisAngle(atas, a() * 6), new Vector3(s, s * antara(a, 0.7, 1.4), s)));
   }
   mesh.receiveShadow = true;
+  mesh.computeBoundingSphere();
   return mesh;
 }
 
@@ -375,47 +374,82 @@ function ukiran(b: Benda): Mesh {
   return mesh;
 }
 
-export class Api {
-  readonly cahaya: PointLight | null;
-  readonly nyala = new Group();
-  private readonly fase: number;
+/** Terang api yang berkedip, sekitar 0,7 sampai 1. */
+export const kedip = (waktu: number, fase: number): number => 0.86 + 0.1 * Math.sin(waktu * 9.7 + fase) + 0.07 * Math.sin(waktu * 23.1 + fase * 3);
 
-  constructor(private readonly terang: number, bercahaya: boolean, fase: number) {
-    this.fase = fase;
+export class Api {
+  readonly nyala = new Group();
+
+  constructor(private readonly fase: number) {
     const luar = new Mesh(new ConeGeometry(0.035, 0.15, 5).translate(0, 0.06, 0), new MeshBasicMaterial({ color: 0xffa53a, fog: false }));
     const dalam = new Mesh(new ConeGeometry(0.018, 0.09, 5).translate(0, 0.045, 0), new MeshBasicMaterial({ color: 0xfff0c0, fog: false }));
     dalam.renderOrder = 1;
     this.nyala.add(luar, dalam);
-    this.cahaya = bercahaya ? new PointLight(0xffa858, terang, 9, 1.7) : null;
   }
 
   gerak(waktu: number, kuat = 1): void {
-    const g = 0.86 + 0.1 * Math.sin(waktu * 9.7 + this.fase) + 0.07 * Math.sin(waktu * 23.1 + this.fase * 3);
-    this.nyala.scale.set(1, g * 1.05, 1);
+    this.nyala.scale.set(1, kedip(waktu, this.fase) * 1.05, 1);
     this.nyala.visible = kuat > 0;
-    if (this.cahaya) this.cahaya.intensity = this.terang * g * kuat;
   }
 }
 
-function batangLilin(tinggi: number, r: number): BufferGeometry {
+export function batangLilin(tinggi: number, r: number): BufferGeometry {
   return olah(new CylinderGeometry(r * 0.85, r * 1.15, tinggi, 7).translate(0, tinggi / 2, 0), { warna: LILIN, goyang: r * 0.18 });
 }
 
-/** Seluruh isi ruangan uji yang terlihat. Tabrakannya dihitung terpisah dari data yang sama. */
+/** Sumber cahaya yang dipinjami lampu dari kumpulan lampu saat pemain mendekat. */
+export interface SumberCahaya {
+  x: number;
+  y: number;
+  z: number;
+  terang: number;
+  warna: number;
+  fase: number;
+}
+
+type Persegi = Titik & { lebar: number; dalam: number };
+
+/** Satu ruangan atau lorong. Disembunyikan kalau sudah tertutup kabut. */
+interface Kelompok {
+  tempat: Persegi;
+  grup: Group;
+  potongan: BufferGeometry[];
+  api: { x: number; y: number; z: number; fase: number }[];
+  nyala: InstancedMesh | null;
+}
+
+const LIDAH_API = (() => {
+  const warna = (g: BufferGeometry, w: number) => olah(g, { warna: w, ragam: 0 });
+  const g = gabung([warna(new ConeGeometry(0.035, 0.15, 5).translate(0, 0.06, 0), 0xffa53a), warna(new ConeGeometry(0.02, 0.1, 5).translate(0, 0.045, 0.012), 0xfff0c0)]).geometry;
+  return g;
+})();
+const BAHAN_API = new MeshBasicMaterial({ vertexColors: true, fog: false });
+const JARAK_TAMPIL = 34;
+
+const jarakPersegi = (l: Persegi, x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x - l.x) - l.lebar / 2), Math.max(0, Math.abs(z - l.z) - l.dalam / 2));
+
+/** Seluruh isi tempat yang terlihat. Tabrakannya dihitung terpisah dari data yang sama. */
 export class RupaRuangan {
   readonly grup = new Group();
+  readonly tema: Tema;
+  readonly sumber: SumberCahaya[] = [];
   private readonly meja = new Group();
   /** Banyak lilin makam yang menyala, satu untuk setiap anggota. */
   lilinMakam = 0;
-  private readonly api: Api[] = [];
+  private readonly kelompok: Kelompok[] = [];
   private readonly apiMakam: Api[] = [];
-  private readonly cahayaMakam = new PointLight(0xffa858, 0, 10, 1.6);
+  private cahayaMakam: SumberCahaya | null = null;
   private readonly kabut: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
 
-  constructor(ruangan: Ruangan) {
+  constructor(private readonly ruangan: Ruangan) {
+    T = this.tema = TEMA[ruangan.wilayah];
     const a = buatAcak(ruangan.seed);
-    const potongan: BufferGeometry[] = [];
+    const { bagian, lorong, ukuran } = ruangan;
+    const tempat: Persegi[] = bagian.length ? [...bagian, ...lorong] : [{ x: 0, z: 0, lebar: ukuran + 2, dalam: ukuran + 2 }];
+    for (const t of tempat) this.kelompok.push({ tempat: t, grup: new Group(), potongan: [], api: [], nyala: null });
+
     for (const b of ruangan.benda) {
+      const { potongan } = this.kelompokDi(b);
       if (b.jenis === 'dinding') potongan.push(...dinding(b, a));
       else if (b.jenis === 'pilar') potongan.push(...pilar(b, a));
       else if (b.jenis === 'pohon') potongan.push(...pohon(b, a));
@@ -424,37 +458,140 @@ export class RupaRuangan {
       else if (b.jenis === 'balok') potongan.push(...balok(b));
       else if (b.jenis === 'undakan') potongan.push(...undakan(b, a));
       else if (b.jenis === 'meja') potongan.push(...meja(b, a));
-      else {
+      else if (b.jenis === 'sarkofagus') {
         potongan.push(...sarkofagus(b));
-        this.grup.add(ukiran(b));
-        this.pasangLilinMakam(b, potongan);
+        // Makam Raja di ruangan uji berada di atas undakan.
+        if (b.dasar) {
+          this.grup.add(ukiran(b));
+          this.pasangLilinMakam(b, potongan);
+        }
       }
     }
+    if (bagian.length) this.hiasDungeon(a);
+    else this.hiasRuanganUji(a);
+    for (const l of ruangan.lilin) this.pasangLilin(l, a);
+
+    const tekstur = teksturKabut(a);
+    this.kelompok.forEach((k, i) => {
+      const { tempat: t, grup, potongan, api } = k;
+      const l = { ...t, lebar: t.lebar + (i < bagian.length ? 1.2 : 0), dalam: t.dalam + (i < bagian.length ? 1.2 : 0) };
+      if (potongan.length) grup.add(gabung(potongan));
+      const dasar = gabung([lantai(l), ...(bagian.length ? [] : jalanMakam(a))]);
+      dasar.castShadow = false;
+      grup.add(dasar);
+      if (this.tema.rumput !== null) grup.add(rumput(t, ruangan.benda.filter((b) => jarakPersegi(t, b.x, b.z) < 1), this.tema.rumput, a));
+      if (api.length) {
+        k.nyala = new InstancedMesh(LIDAH_API, BAHAN_API, api.length);
+        k.nyala.frustumCulled = false;
+        grup.add(k.nyala);
+      }
+      this.pasangKabut(l, tekstur, grup, a);
+      this.grup.add(grup);
+    });
+    this.grup.add(this.meja);
+  }
+
+  lepas(): void {
+    this.grup.removeFromParent();
+    // Bentuk senjata dipakai bersama, jadi tidak ikut dilepas.
+    this.meja.removeFromParent();
+    this.grup.traverse((o) => {
+      if (o instanceof InstancedMesh) o.dispose();
+      if (o instanceof Mesh && o.geometry !== LIDAH_API) o.geometry.dispose();
+    });
+    for (const k of this.kabut) {
+      k.material.map!.dispose();
+      k.material.dispose();
+    }
+  }
+
+  private kelompokDi(p: Titik): Kelompok {
+    let pilih = this.kelompok[0]!;
+    let terdekat = Infinity;
+    for (const k of this.kelompok) {
+      const d = jarakPersegi(k.tempat, p.x, p.z);
+      if (d < terdekat) {
+        terdekat = d;
+        pilih = k;
+      }
+    }
+    return pilih;
+  }
+
+  private hiasRuanganUji(a: Acak): void {
+    const { potongan } = this.kelompok[0]!;
     // Akar dari dinding luar yang mulai menelan ruangan.
-    const tepi = ruangan.ukuran / 2;
+    const tepi = this.ruangan.ukuran / 2;
     for (let i = 0; i < 26; i++) {
       const s = antara(a, -tepi, tepi);
       const [x, z, arah] = ([[s, -tepi, 1.57], [s, tepi, -1.57], [-tepi, s, 0], [tepi, s, 3.14]] as const)[i % 4]!;
       potongan.push(akar(x, z, arah + antara(a, -0.5, 0.5), antara(a, 1.5, 4), antara(a, 0.07, 0.17), a));
     }
-    potongan.push(...tulang(a));
-    for (const l of ruangan.lilin) this.pasangLilin(l, a, potongan);
+    potongan.push(...tulang([[-2.3, 2.6, TINGGI_UNDAKAN], [2.2, -2.2, TINGGI_UNDAKAN], [-12.6, -6.4], [12.4, 5.6], [4.8, -11.6], [-4.4, 12.6]], a));
+  }
 
-    this.grup.add(gabung(potongan), lantai(ruangan.ukuran, a), rumput(ruangan.ukuran, ruangan.benda, a), this.cahayaMakam, this.meja);
+  private hiasDungeon(a: Acak): void {
+    const { bagian, lorong, benda } = this.ruangan;
+    bagian.forEach((b, i) => {
+      const { potongan } = this.kelompok[i]!;
+      const keliling = (jauh: number): [number, number, number] => {
+        const sisi = Math.floor(a() * 4);
+        const t = antara(a, -0.5, 0.5);
+        return ([
+          [b.x + t * b.lebar, b.z - b.dalam / 2 - jauh, 1.57], [b.x + t * b.lebar, b.z + b.dalam / 2 + jauh, -1.57],
+          [b.x - b.lebar / 2 - jauh, b.z + t * b.dalam, 0], [b.x + b.lebar / 2 + jauh, b.z + t * b.dalam, 3.14],
+        ] as [number, number, number][])[sisi]!;
+      };
+      if (this.tema.rumput !== null) {
+        for (let n = 0; n < 12; n++) {
+          const [x, z, arah] = keliling(0);
+          potongan.push(akar(x, z, arah + antara(a, -0.5, 0.5), antara(a, 1, 2.6), antara(a, 0.06, 0.14), a));
+        }
+        // Pohon mati di balik tembok, hanya terlihat puncaknya.
+        for (let n = 0; n < 7; n++) {
+          const [x, z] = keliling(antara(a, 1.6, 3));
+          if ([...bagian, ...lorong].some((l) => jarakPersegi(l, x, z) < 1.4)) continue;
+          cabang(potongan, a, new Vector3(x, 0, z), new Vector3(antara(a, -0.15, 0.15), 1, antara(a, -0.15, 0.15)).normalize(), antara(a, 4, 5.6), antara(a, 0.28, 0.45), 3);
+        }
+      }
+      const kosong = (x: number, z: number) => !benda.some((o) => Math.abs(o.x - x) < o.lebar / 2 + 0.6 && Math.abs(o.z - z) < o.dalam / 2 + 0.6);
+      const tumpukan: [number, number][] = [];
+      for (let n = 0; n < 5; n++) {
+        const x = b.x + antara(a, -0.46, 0.46) * b.lebar;
+        const z = b.z + antara(a, -0.46, 0.46) * b.dalam;
+        if (kosong(x, z)) tumpukan.push([x, z]);
+      }
+      potongan.push(...tulang(tumpukan, a));
+    });
+    // Obor di tengah lorong menandai jalan ke ruangan berikutnya.
+    for (const l of lorong) {
+      const mendatar = l.lebar > l.dalam;
+      const geser = (mendatar ? l.dalam : l.lebar) / 2 - 0.12;
+      const [x, z] = mendatar ? [l.x, l.z + geser] : [l.x + geser, l.z];
+      const k = this.kelompokDi(l);
+      k.potongan.push(
+        olah(new CylinderGeometry(0.045, 0.03, 0.6, 5), { warna: T.kayu, posisi: [x, 1.75, z] }),
+        olah(new CylinderGeometry(0.085, 0.05, 0.14, 6), { warna: 0x2c2622, posisi: [x, 2.05, z] }),
+      );
+      for (let i = 0; i < 3; i++) k.api.push({ x: x + (i - 1) * 0.035, y: 2.1 + (i % 2) * 0.05, z, fase: a() * 9 });
+      this.sumber.push({ x: mendatar ? x : x - 0.35, y: 2.25, z: mendatar ? z - 0.35 : z, terang: 6, warna: this.tema.api, fase: a() * 9 });
+    }
+  }
 
-    const tekstur = teksturKabut(a);
+  private pasangKabut(l: Persegi, tekstur: Texture, grup: Group, a: Acak): void {
     [0.22, 0.5, 0.85].forEach((y, i) => {
       const t = tekstur.clone();
-      t.repeat.set(3 - i * 0.6, 3 - i * 0.6);
-      t.offset.set(a(), a());
+      const rapat = (3 - i * 0.6) / 32;
+      t.repeat.set(l.lebar * rapat, l.dalam * rapat);
       const m = new Mesh(
-        new PlaneGeometry(ruangan.ukuran + 2, ruangan.ukuran + 2).rotateX(-Math.PI / 2),
-        new MeshBasicMaterial({ map: t, color: 0x5d6b50, transparent: true, opacity: 0.34 - i * 0.08, depthWrite: false, side: DoubleSide }),
+        new PlaneGeometry(l.lebar, l.dalam).rotateX(-Math.PI / 2),
+        new MeshBasicMaterial({ map: t, color: this.tema.lapisanKabut, transparent: true, opacity: 0.34 - i * 0.08, depthWrite: false, side: DoubleSide }),
       );
-      m.position.y = y;
+      m.position.set(l.x, y, l.z);
       m.renderOrder = 2 + i;
+      m.userData = { lapis: i, dari: [a(), a()] };
       this.kabut.push(m);
-      this.grup.add(m);
+      grup.add(m);
     });
   }
 
@@ -495,11 +632,20 @@ export class RupaRuangan {
     });
   }
 
-  gerak(waktu: number): void {
-    for (const a of this.api) a.gerak(waktu);
+  gerak(waktu: number, x: number, z: number): void {
+    const m = new Matrix4();
+    for (const k of this.kelompok) {
+      k.grup.visible = jarakPersegi(k.tempat, x, z) < JARAK_TAMPIL;
+      if (!k.nyala || !k.grup.visible) continue;
+      k.api.forEach((a, i) => k.nyala!.setMatrixAt(i, m.makeScale(1, kedip(waktu, a.fase) * 1.05, 1).setPosition(a.x, a.y, a.z)));
+      k.nyala.instanceMatrix.needsUpdate = true;
+    }
     this.apiMakam.forEach((a, i) => a.gerak(waktu, i < this.lilinMakam ? 1 : 0));
-    this.cahayaMakam.intensity = this.lilinMakam * 2.2 * (0.9 + 0.1 * Math.sin(waktu * 11));
-    this.kabut.forEach((k, i) => k.material.map!.offset.set(waktu * 0.006 * (i + 1), waktu * 0.004 * (i % 2 ? -1 : 1)));
+    if (this.cahayaMakam) this.cahayaMakam.terang = this.lilinMakam * 2.2;
+    for (const k of this.kabut) {
+      const { lapis, dari } = k.userData as { lapis: number; dari: [number, number] };
+      k.material.map!.offset.set(dari[0] + waktu * 0.006 * (lapis + 1), dari[1] + waktu * 0.004 * (lapis % 2 ? -1 : 1));
+    }
   }
 
   private pasangLilinMakam(b: Benda, potongan: BufferGeometry[]): void {
@@ -509,29 +655,25 @@ export class RupaRuangan {
       const x = b.x + sx * (b.lebar / 2 - 0.16);
       const z = b.z + sz * (b.dalam / 2 - 0.18);
       potongan.push(batangLilin(tinggi[i]!, 0.055).translate(x, atas, z));
-      const api = new Api(0, false, i * 1.7);
+      const api = new Api(i * 1.7);
       api.nyala.position.set(x, atas + tinggi[i]! + 0.02, z);
       this.apiMakam.push(api);
       this.grup.add(api.nyala);
     });
-    this.cahayaMakam.position.set(b.x, atas + 0.75, b.z);
+    this.cahayaMakam = { x: b.x, y: atas + 0.75, z: b.z, terang: 0, warna: this.tema.api, fase: 0 };
+    this.sumber.push(this.cahayaMakam);
   }
 
-  private pasangLilin(l: { x: number; y: number; z: number }, a: Acak, potongan: BufferGeometry[]): void {
+  private pasangLilin(l: { x: number; y: number; z: number }, a: Acak): void {
+    const k = this.kelompokDi(l);
     for (let i = 0; i < 4; i++) {
       const x = l.x + antara(a, -0.28, 0.28);
       const z = l.z + antara(a, -0.18, 0.18);
       const t = antara(a, 0.12, 0.42);
-      potongan.push(batangLilin(t, antara(a, 0.04, 0.065)).translate(x, l.y, z));
-      const api = new Api(5, i === 0, a() * 9);
-      api.nyala.position.set(x, l.y + t + 0.02, z);
-      this.api.push(api);
-      this.grup.add(api.nyala);
-      if (api.cahaya) {
-        api.cahaya.position.set(l.x, l.y + 0.7, l.z);
-        this.grup.add(api.cahaya);
-      }
+      k.potongan.push(batangLilin(t, antara(a, 0.04, 0.065)).translate(x, l.y, z));
+      k.api.push({ x, y: l.y + t + 0.02, z, fase: a() * 9 });
     }
+    this.sumber.push({ x: l.x, y: l.y + 0.7, z: l.z, terang: 5, warna: this.tema.api, fase: a() * 9 });
   }
 }
 
@@ -551,7 +693,7 @@ export function lentera(): { grup: Group; api: Api } {
   }
   const mesh = gabung(rangka);
   mesh.castShadow = false;
-  const api = new Api(0, false, 0.6);
+  const api = new Api(0.6);
   api.nyala.scale.setScalar(0.8);
   api.nyala.position.y = 0.085;
   grup.add(mesh, api.nyala);

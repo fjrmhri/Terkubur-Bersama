@@ -208,3 +208,70 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .buka { animation: buka 0.28s ease-out; transform-origin: left center; }
 @keyframes buka { from { opacity: 0; transform: perspective(1200px) rotateY(-24deg); } }
 @media (prefers-reduced-motion: reduce) { .buka { animation: none; } }
+
+/* Petunjuk benda dan kabar tim */
+.petunjuk { --kerja: 0; position: absolute; left: 50%; top: calc(50% + 3.2rem); transform: translateX(-50%); display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.9rem; font-weight: 700; white-space: nowrap; background: linear-gradient(90deg, rgb(217 164 65 / 0.45) calc(var(--kerja) * 100%), rgb(20 17 15 / 0.85) 0); }
+.kabar { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; justify-items: center; font: 400 1.5rem/1.2 var(--judul); color: var(--emas); text-shadow: 0 1px 4px #000, 0 0 14px #000; text-align: center; }
+.kabar li { animation: kabar 4s both; }
+@keyframes kabar { 0% { opacity: 0; } 6%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.tirai { position: absolute; inset: 0; display: grid; place-items: center; background: #0a0807; font: 400 2.6rem var(--judul); color: var(--tulang); transition: opacity 0.8s; }
+.tirai.terbuka { opacity: 0; }
+
+/* Pilihan kartu, cabang, dan hasil */
+.pilihan-tim { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.2rem; overflow: auto; background: rgb(10 8 7 / 0.86); pointer-events: auto; }
+.main:has(.pilihan-tim:not([hidden])) :is(.bidik, .teman, .tengah-bawah, .mik, .senjata, .tawaran, .petunjuk) { visibility: hidden; }
+.babak { display: grid; gap: 1rem; width: min(74rem, 100%); }
+.babak header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1.5rem; }
+.babak h2 { font-size: 2.1rem; }
+.sisa-waktu { color: var(--emas); font-variant-numeric: tabular-nums; }
+.tunggu { min-height: 1.45em; text-align: center; }
+.jejer-kartu { display: grid; grid-template-columns: repeat(3, minmax(0, 17rem)); justify-content: center; gap: 1.6rem; }
+.kartu { --urut: 0; position: relative; display: grid; grid-template-rows: auto auto auto 1fr auto; justify-items: center; gap: 0.55rem; min-height: 23rem; padding: 1.5rem 1.25rem 1.1rem; text-align: center; border: 1px solid var(--besi); background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--tanda) 16%, transparent), transparent 62%), linear-gradient(#251d17, #17120f); animation: buka 0.28s calc(var(--urut) * 0.12s) ease-out both; }
+.kartu:not(:disabled):hover, .kartu.dipilih { border-color: var(--emas); }
+.kartu:disabled { cursor: default; }
+.kartu:disabled:not(.dipilih) { opacity: 0.45; }
+.kartu > kbd { position: absolute; left: 0.7rem; top: 0.7rem; }
+.kartu strong { font: 400 1.7rem/1.1 var(--judul); }
+.cap-tanda .ikon { width: 4.2rem; height: 4.2rem; }
+.kartu .efek { align-self: center; font-size: 1.15rem; }
+.kartu .kaki { display: flex; justify-content: space-between; width: 100%; color: var(--tulang-redup); }
+.kartu .kaki b { color: var(--tulang); }
+.kartu.jenis-kutukan .efek { color: #f0a08c; }
+/* Bingkai rantai menandai kartu yang berlaku untuk seluruh tim. */
+.kartu.rantai { outline: 5px dotted var(--besi); outline-offset: 3px; }
+.kartu .sudah { position: absolute; inset: auto 0 38%; padding: 0.3rem; background: #0a0807; color: var(--emas); font-weight: 700; }
+.gambar-peta { position: relative; height: clamp(9rem, 25vh, 13rem); }
+.gambar-peta > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gambar-peta line { stroke: var(--besi); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 3 5; }
+.gambar-peta line.lewat { stroke: var(--karat); stroke-width: 3; stroke-dasharray: none; }
+.gambar-peta line.buka { stroke: var(--emas); stroke-width: 2.5; }
+.cap { position: absolute; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin: -1.25rem; border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; background: #3a2b22; color: var(--tulang-redup); box-shadow: 0 2px 5px #000; }
+.cap .ikon { width: 1.4rem; height: 1.4rem; }
+.cap small { position: absolute; top: 100%; font-size: 0.85rem; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+.cap.lewat { background: var(--karat); color: var(--tulang); }
+.cap.kini { outline: 2px solid var(--tulang); outline-offset: 3px; }
+.cap.boleh { background: var(--emas); color: var(--arang); }
+.cap.boleh small { color: var(--emas); }
+.cap.terlewat { opacity: 0.35; }
+.jejer-cabang { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.9rem; }
+.cabang { position: relative; display: grid; align-content: start; gap: 0.6rem; padding: 0.95rem 1.05rem; text-align: left; border: 1px solid var(--besi); background: rgb(27 22 18 / 0.96); }
+button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
+.cabang.dipilih { box-shadow: 0 0 20px rgb(217 164 65 / 0.22); }
+.cabang > kbd { position: absolute; right: 0.8rem; top: 0.8rem; }
+.isi-cabang { display: grid; gap: 0.35rem; }
+.isi-cabang h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding-right: 2.2rem; font: 400 1.35rem/1.15 var(--judul); }
+.isi-cabang .ikon { color: var(--emas); }
+.kecil { font-size: 0.98rem; }
+.rincian { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0.2rem 0 0; font-size: 0.98rem; }
+.rincian dt { color: var(--tulang-redup); }
+.rincian dd { margin: 0; }
+.para-suara { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; min-height: 1.45em; }
+.suara { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
+.babak.hasil { width: min(27rem, 100%); }
+.panel-tim, .peta-kini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(44rem, 92vw); max-height: 88vh; overflow: auto; }
+.peta-kini { width: min(66rem, 94vw); }
+.panel-tim section { display: grid; gap: 0.35rem; }
+.panel-tim h3 { margin: 0; font: 400 1.3rem var(--judul); }
+.daftar-kartu { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.daftar-kartu li { display: flex; align-items: center; gap: 0.5rem; }
+@media (prefers-reduced-motion: reduce) { .kartu, .kabar li { animation: none; } }

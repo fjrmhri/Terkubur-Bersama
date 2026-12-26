@@ -12,7 +12,7 @@
     "uji": "vitest run",
     "bangun": "vite build",
     "zip-itch": "vite build --mode itch && node uji/itch/buat-zip.mjs",
-    "uji:browser": "node uji/kode-tim.mjs && node uji/tempur.mjs && node uji/empat-tab.mjs && node uji/sambung-ulang.mjs"
+    "uji:browser": "node uji/kode-tim.mjs && node uji/tempur.mjs && node uji/ekspedisi.mjs && node uji/empat-tab.mjs && node uji/sambung-ulang.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

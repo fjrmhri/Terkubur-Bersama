@@ -20,6 +20,8 @@ export class Kendali {
   onBicara: (ditahan: boolean) => void = () => {};
   onChat: () => void = () => {};
   onInteraksi: () => void = () => {};
+  onTim: (ditahan: boolean) => void = () => {};
+  onPeta: () => void = () => {};
   onKunci: (terkunci: boolean) => void = () => {};
   /** Dipakai uji browser, karena kursor tidak selalu bisa dikunci di sana. */
   paksaAktif = false;
@@ -81,7 +83,9 @@ export class Kendali {
     this.ditahan.clear();
     this.mauHindar = false;
     this.jurusSejak = 0;
+    this.jongkok = false;
     this.onBicara(false);
+    this.onTim(false);
   }
 
   ambil(): Omit<Masukan, 'nomor' | 'volume'> {
@@ -137,6 +141,8 @@ export class Kendali {
     else if (kode === t.hindar) this.mauHindar = true;
     else if (kode === t.interaksi) this.onInteraksi();
     else if (kode === t.bicara) this.onBicara(true);
+    else if (kode === t.tim) this.onTim(true);
+    else if (kode === t.peta) this.onPeta();
     else if (kode === t.jurus && this.pakaiIrama) {
       this.jurusSejak = performance.now();
       this.geser = { x: 0, y: 0 };
@@ -149,6 +155,7 @@ export class Kendali {
   private lepas(kode: string): void {
     this.ditahan.delete(kode);
     if (kode === this.tombol.bicara) this.onBicara(false);
+    if (kode === this.tombol.tim) this.onTim(false);
     if (kode === this.tombol.jurus && this.jurusSejak) {
       this.jurusSejak = 0;
       this.denyutJurus = 2;

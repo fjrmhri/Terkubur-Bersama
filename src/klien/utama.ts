@@ -1,15 +1,19 @@
 import './antarmuka/gaya.css';
 import { Fisika, tinggiMata } from '../bersama/gerak';
 import type { Senjata } from '../bersama/perlengkapan';
-import { letakMeja } from '../bersama/ruangan';
+import { letakMeja, type Objek, type Ruangan } from '../bersama/ruangan';
 import { jarakDariVolume } from '../bersama/suara';
+import { petaTim, simpulKini } from '../bersama/tempat';
+import { LOKASI } from '../data/lokasi';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
 import { LayarJudul } from './antarmuka/layar-judul';
 import { LayarLobi } from './antarmuka/layar-lobi';
+import { LayarEkspedisi } from './antarmuka/layar-ekspedisi';
 import { LayarMain, teksStatus } from './antarmuka/layar-main';
 import { Obrolan } from './antarmuka/obrolan';
+import { buatPetunjuk } from './antarmuka/petunjuk';
 import { el } from './antarmuka/unsur';
 import { Adegan } from './dunia/adegan';
 import { WARNA_PEMAIN } from './dunia/rupa-pemain';
@@ -28,10 +32,13 @@ const kendali = new Kendali(kanvas);
 const voice = new Voice();
 const judul = new LayarJudul(setelan.nama);
 const lobi = new LayarLobi();
-const main = new LayarMain();
+const ekspedisi = new LayarEkspedisi();
+const main = new LayarMain(ekspedisi);
+const tirai = el('div', { class: 'tirai', hidden: true }, el('p', {}));
+const uji = new URLSearchParams(location.search).get('uji');
 const obrolan = new Obrolan();
 const pemberitahuan = el('p', { class: 'pemberitahuan', role: 'status' });
-const fisikaSiap = Fisika.siapkan().then(() => new Fisika(RUANGAN_UJI));
+const fisikaSiap = Fisika.siapkan();
 
 let sesi: Sesi | null = null;
 let mik: Mikrofon | null = null;
@@ -40,13 +47,17 @@ let anggotaLama = new Map<number, string>();
 let posisiLama = { x: 0, z: 0 };
 let laju = 0;
 let tawaran: Senjata | null = null;
+let dilihat: Objek | null = null;
+/** Tempat yang sudah digambar. */
+let tempatKini: Ruangan = RUANGAN_UJI;
 
 const JARAK_LIHAT = 3;
 const SUDUT_LIHAT = 0.32;
+const SUDUT_BENDA = 0.75;
 
 function tampilkan(layar: { unsur: HTMLElement; tempatObrolan?: HTMLElement }): void {
   layar.tempatObrolan?.append(obrolan.unsur);
-  lapis.replaceChildren(layar.unsur, pemberitahuan);
+  lapis.replaceChildren(layar.unsur, tirai, pemberitahuan);
 }
 
 function perbaruiAnggota(): void {
@@ -65,9 +76,10 @@ function perbaruiAnggota(): void {
 
 async function masuk(nama: string, kode: string | null): Promise<void> {
   konteksAudio();
-  const fisika = await fisikaSiap;
-  const s = await Sesi.masuk(kode ?? (await buatTim()), nama, RUANGAN_UJI, fisika, voice);
+  await fisikaSiap;
+  const s = await Sesi.masuk(kode ?? (await buatTim()), nama, RUANGAN_UJI, voice);
   sesi = s;
+  s.ruanganUji = uji === '' || uji === 'ruangan';
   terputus = false;
   anggotaLama = new Map();
   setelan.nama = nama;
@@ -79,6 +91,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     obrolan.tambah(pengirim, teks, tempat === undefined ? '' : WARNA_PEMAIN[tempat]);
   };
   s.onKejadian = (k) => {
+    if (k.j === 'kabar') return main.beriKabar(k.teks);
     adegan.terima(k, s.id);
     if (k.j === 'luka' && k.id === s.id && k.hasil === 'kena') {
       adegan.terpukul();
@@ -86,10 +99,14 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     } else if (k.j === 'kena' && k.oleh === s.id) main.mengenai(k.keras);
   };
   s.onAksi = (a) => adegan.aksi(a);
+  s.onTempat = () => pindahTempat();
   s.onTim = () => {
     if (!s.tim || !s.prediksi) return;
-    adegan.aturTim(s.tim, s.id);
+    if (tempatKini === s.ruangan) adegan.aturTim(s.tim, s.id);
     main.aturTim(s.tim, s.id);
+    const memilih = ekspedisi.terbuka;
+    ekspedisi.atur(s.tim, s.id, s.anggota, s.sayaHost);
+    if (memilih !== ekspedisi.terbuka) void aturKursor();
     const milik = s.tim.pemain[s.id]?.senjata;
     kendali.pakaiIrama = !!milik && dataSenjata(milik.id).jenis === 'lonceng';
   };
@@ -113,18 +130,51 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
 /** Memasuki dunia. Tanpa klik yang baru, kursor tidak bisa dikunci, jadi pemain diajak mengeklik dulu. */
 async function turun(): Promise<void> {
   sesi?.turun();
+  tampilkan(main);
+  pindahTempat();
   sesi?.onTim();
   main.aturTombol(kendali.tombol);
   main.aturMode(setelan.mode);
   main.aturMenu(false);
-  tampilkan(main);
-  if (!(await kendali.kunci()) && !kendali.aktif) main.ajak();
+  await aturKursor();
+}
+
+/** Kursor bebas saat memilih kartu atau cabang, dan terkunci selama bergerak. */
+async function aturKursor(): Promise<void> {
+  if (ekspedisi.terbuka) document.exitPointerLock();
+  else if (!kendali.aktif && !(await kendali.kunci()) && !kendali.aktif) main.ajak();
+}
+
+/** Membangun tempat baru di balik layar gelap, lalu membukanya. */
+function pindahTempat(): void {
+  const s = sesi;
+  if (!s?.prediksi) return;
+  const menunggu = s.tim?.tempat.jenis !== 'dungeon' && !s.ruanganUji;
+  if (!menunggu && tempatKini === s.ruangan) return;
+  const simpul = s.tim && simpulKini(s.tim);
+  tirai.firstElementChild!.textContent = simpul ? LOKASI[simpul.jenis].nama : '';
+  tirai.hidden = false;
+  tirai.classList.remove('terbuka');
+  if (menunggu) return;
+  // Satu bingkai dulu supaya layar gelapnya sempat tampil sebelum bangunan dihitung.
+  requestAnimationFrame(() => setTimeout(() => {
+    if (sesi !== s || tempatKini === s.ruangan) return;
+    tempatKini = s.ruangan;
+    adegan.pasang(s.ruangan);
+    kendali.putar = s.ruangan.arahMuncul;
+    kendali.angguk = 0;
+    s.onTim();
+    setTimeout(() => tirai.classList.add('terbuka'), 700);
+    setTimeout(() => (tirai.hidden = tirai.classList.contains('terbuka')), 1_600);
+  }, 30));
 }
 
 function keluar(): void {
   sesi?.keluar();
   sesi = null;
   terputus = false;
+  tirai.hidden = true;
+  if (tempatKini !== RUANGAN_UJI) adegan.pasang((tempatKini = RUANGAN_UJI));
   adegan.aturLilin(1);
   document.exitPointerLock();
   tampilkan(judul);
@@ -168,13 +218,20 @@ obrolan.onSelesai = () => kanvas.focus();
 kendali.onChat = () => obrolan.buka();
 kendali.onInteraksi = () => {
   if (tawaran) sesi?.lakukan({ a: 'ambil', n: tawaran.n });
+  else if (dilihat) sesi?.lakukan({ a: 'pakai', id: dilihat.id });
 };
+kendali.onTim = (ditahan) => ekspedisi.tampilkanPanel(ditahan);
+kendali.onPeta = () => ekspedisi.tukarPeta();
+ekspedisi.onAksi = (a) => sesi?.lakukan(a);
+ekspedisi.onUlang = () => sesi?.ulangi();
+ekspedisi.onKeluar = keluar;
+ekspedisi.onChat = () => obrolan.buka();
 kendali.onBicara = (ditahan) => {
   if (mik) mik.ditekan = ditahan;
 };
 kendali.onKunci = (terkunci) => {
   if (!terkunci) obrolan.tutup();
-  if (sesi?.prediksi) main.aturMenu(!terkunci);
+  if (sesi?.prediksi) main.aturMenu(!terkunci && !ekspedisi.terbuka);
 };
 addEventListener('pagehide', () => sesi?.keluar());
 
@@ -182,9 +239,9 @@ mulaiDetak((kini) => sesi?.detak(kini));
 
 /** Senjata di meja yang paling dekat dengan titik bidik. */
 function cariTawaran(p: { x: number; y: number; z: number }): Senjata | null {
-  const o = RUANGAN_UJI.objek.find((b) => b.jenis === 'meja');
+  const o = tempatKini.objek.find((b) => b.jenis === 'meja');
   const isi = sesi?.tim?.meja ?? [];
-  if (!o) return null;
+  if (!o || Math.hypot(o.x - p.x, o.z - p.z) > 8) return null;
   let pilih: Senjata | null = null;
   let terkecil = SUDUT_LIHAT;
   const mata = p.y + tinggiMata(sesi!.prediksi!.kini.jongkok);
@@ -200,6 +257,22 @@ function cariTawaran(p: { x: number; y: number; z: number }): Senjata | null {
       pilih = s;
     }
   });
+  return pilih;
+}
+
+/** Benda terdekat yang berada di depan pemain. */
+function cariBenda(p: { x: number; z: number }): Objek | null {
+  let pilih: Objek | null = null;
+  let terdekat = JARAK_LIHAT;
+  for (const o of tempatKini.objek) {
+    const [dx, dz] = [o.x - p.x, o.z - p.z];
+    const d = Math.hypot(dx, dz);
+    if (o.jenis === 'meja' || d >= terdekat) continue;
+    const sudut = Math.acos(Math.min(1, (dx * -Math.sin(kendali.putar) + dz * -Math.cos(kendali.putar)) / Math.max(0.01, d)));
+    if (sudut > SUDUT_BENDA && d > 0.8) continue;
+    terdekat = d;
+    pilih = o;
+  }
   return pilih;
 }
 
@@ -242,8 +315,11 @@ function gambar(kini: number): void {
   const saya = dunia?.pemain.find((t) => t.id === id);
   const jarakVoice = mik?.terbuka ? jarakDariVolume(mik.volumeMentah()) : 0;
   tawaran = saya?.jatuh ? null : cariTawaran(p);
+  dilihat = saya?.jatuh || tawaran || !sesi.tim?.ekspedisi ? null : cariBenda(p);
+  const petunjuk = dilihat && buatPetunjuk(dilihat, sesi.tim!, tempatKini, dunia, id, (i) => sesi!.anggota.find((a) => a.id === i)?.nama ?? '');
+  ekspedisi.gerak(dunia?.waktu ?? 0);
   main.gerak({
-    dt, jarakSuara: Math.max(jarakVoice, saya?.jarakSuara ?? 0), pemain: dunia?.pemain ?? [], saya, stamina, jedaJurus, tawaran,
+    dt, jarakSuara: Math.max(jarakVoice, saya?.jarakSuara ?? 0), pemain: dunia?.pemain ?? [], saya, stamina, staminaMaks: prediksi.sifat.staminaMaks, jedaJurus, tawaran, petunjuk,
     roda: { terbuka: kendali.memilih, irama: kendali.irama },
   });
   main.aturMikrofon({ ada: !!mik, terbuka: mik?.terbuka ?? false, mode: setelan.mode });
@@ -253,8 +329,8 @@ adegan.aturLilin(1);
 tampilkan(judul);
 requestAnimationFrame(gambar);
 
-if (new URLSearchParams(location.search).has('uji')) {
-  // Pintu untuk uji browser di folder uji/. Hanya terbuka lewat alamat ?uji.
+if (uji !== null) {
+  // Pintu untuk uji browser di folder uji/. `?uji` tetap di ruangan uji, `?uji=ekspedisi` bermain seperti biasa.
   Object.assign(window, {
     uji: {
       get sesi() {
@@ -263,6 +339,7 @@ if (new URLSearchParams(location.search).has('uji')) {
       kendali,
       adegan,
       voice,
+      peta: () => sesi?.tim && petaTim(sesi.tim),
       keadaan: () => ({
         id: sesi?.id,
         host: sesi?.host,

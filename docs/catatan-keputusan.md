@@ -95,8 +95,39 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Hal | Diganti di |
 | --- | --- |
 | Pemain gugur bangkit di tempat muncul setelah 5 detik | Tahap 6 |
-| Meja ruangan uji berisi satu senjata Biasa level 1 untuk setiap jenis | Tahap 3 |
 
 ### Uji senjata sendirian
 
 `src/klien/jaringan/bot.ts` memainkan setiap senjata melawan lima monster di ruangan uji, tiga kali dengan acak berbeda. Semua senjata menyelesaikannya dalam 26 sampai 64 detik. Bot bukan pengganti uji main; angkanya hanya menunjukkan bahwa tidak ada senjata yang buntu.
+
+## Tahap 3: dungeon
+
+### Peta dan lokasi
+
+| Hal | ASUMSI |
+| --- | --- |
+| Lebar peta | Lapis pertama satu dungeon tempur, lapis 2 sampai 5 berisi tiga cabang. Dari satu tempat, tim bisa ke cabang yang bersebelahan. |
+| Jaminan altar | Altar muncul di dua lapis yang berjarak paling jauh dua, dan selalu bisa dicapai dari cabang mana pun di lapis sebelumnya. |
+| Jumlah bahan | Dibagi rata ke peti atau titik panen. Jumlah di peta sama persis dengan yang ada di dungeon. |
+| Peti | Terkunci selama penjaga ruangannya masih hidup. |
+| Area panen | Menahan E selama 2 detik per titik. Gelombang monster datang tiap menit dan makin besar. |
+| Dungeon elite | Pintu ruangan elite menutup setelah semua pemain masuk, lalu terbuka saat penjaganya kalah. |
+| Altar | Memulihkan nyawa seluruh tim satu kali. Membangkitkan hantu ditambah di tahap 6. |
+| Keluar dungeon | Semua pemain harus berada dalam 8 meter dari gerbang. |
+
+### Kartu dan suara
+
+| Hal | ASUMSI |
+| --- | --- |
+| Batas waktu memilih | 60 detik. Setelah itu host mengambil kartu pertama yang tersedia, dan pemain tanpa suara tidak dihitung. |
+| Kartu tim yang sama | Pemain kedua tidak bisa mengambilnya. Kartunya diberi tulisan "Sudah dipilih temanmu". |
+| Tidak ada suara sama sekali | Cabang dipilih acak, bukan pulang. |
+
+### Sementara
+
+| Hal | Diganti di |
+| --- | --- |
+| Ekspedisi selesai setelah dungeon kelima, tanpa bos | Tahap 7 |
+| Host memulai ekspedisi baru langsung dari layar hasil | Tahap 5 |
+| Armor dan anomali di peta selalu tertulis tidak ada | Tahap 4 |
+| Pedagang hanya menyediakan meja senjata | Tahap 5 |
