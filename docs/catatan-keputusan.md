@@ -121,7 +121,7 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | --- | --- |
 | Batas waktu memilih | 60 detik. Setelah itu host mengambil kartu pertama yang tersedia, dan pemain tanpa suara tidak dihitung. |
 | Kartu tim yang sama | Pemain kedua tidak bisa mengambilnya. Kartunya diberi tulisan "Sudah dipilih temanmu". |
-| Tidak ada suara sama sekali | Cabang dipilih acak, bukan pulang. |
+| Tidak ada suara sama sekali | Tim masuk ke cabang pertama, bukan pulang. |
 
 ### Sementara
 
