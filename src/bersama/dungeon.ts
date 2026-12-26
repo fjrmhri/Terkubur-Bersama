@@ -186,6 +186,15 @@ function isiRuang(r: Terpasang, acak: Acak): IsiRuang {
   return { ...hasil, altar: rata('A'), pedagang: rata('D'), bos: rata('B'), meja: rata('M') };
 }
 
+/** Tempat berdiri di depan peti tidak boleh tertutup dinding atau perabot. */
+function depanBebas(t: Titik, putar: number, benda: readonly Benda[], r: Pick<Bagian, 'x' | 'z' | 'lebar' | 'dalam'>): boolean {
+  return [1, 1.5, 2].every((j) => {
+    const [x, z] = [t.x + Math.sin(putar) * j, t.z + Math.cos(putar) * j];
+    const dalam = Math.abs(x - r.x) < r.lebar / 2 - 0.5 && Math.abs(z - r.z) < r.dalam / 2 - 0.5;
+    return dalam && !benda.some((b) => Math.abs(x - b.x) < b.lebar / 2 + 0.4 && Math.abs(z - b.z) < b.dalam / 2 + 0.4);
+  });
+}
+
 /** Membagi hasil lokasi ke beberapa peti tanpa ada yang hilang. */
 export function bagiHasil(hasil: Hasil, banyak: number): Hasil[] {
   const bagi: Hasil[] = Array.from({ length: banyak }, () => ({}));
@@ -297,7 +306,8 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
     }
     if (berpeti.includes(i)) {
       const t = k.peti[0] ?? { x: r.x, z: r.z };
-      const putar = ambilAcak(acak, [0, 1, 2, 3]) * (Math.PI / 2);
+      const arah = kocok(acak, [0, 1, 2, 3]).map((n) => n * (Math.PI / 2));
+      const putar = arah.find((a) => depanBebas(t, a, k.benda, r)) ?? arah[0]!;
       benda.push({ jenis: 'peti', ...t, lebar: 1.1, dalam: 0.7, tinggi: 0.7, putar });
       pasang({ jenis: 'peti', ...t, ...dasar, y: 0.5, putar, isi: isiPeti[berpeti.indexOf(i)]! });
     }

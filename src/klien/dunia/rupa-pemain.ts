@@ -1,7 +1,9 @@
 import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type Mesh, type Vector3 } from 'three';
 import { BADAN } from '../../data/gerak';
+import type { IdArmor } from '../../data/armor';
 import { DATA_JENIS, SENJATA, type IdSenjata } from '../../data/senjata';
 import { gabung, olah } from './bentuk';
+import { buatArmor3d } from './rupa-armor';
 import { lentera, type Api } from './rupa-ruangan';
 import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
 
@@ -13,7 +15,8 @@ const KAIN_GELAP = 0x191613;
 const KULIT = 0x8f8069;
 
 const TINGGI_NAMA = 0.17;
-const JARAK_NAMA = { penuh: 9, hilang: 18 };
+const JARAK_NAMA = { hilang: 18 };
+export const JANGKAU_LENTERA = 11;
 
 /** Nama melayang di atas kepala. Tertutup dinding, supaya tidak membocorkan posisi teman. */
 function papanNama(nama: string, warna: string): Sprite {
@@ -50,6 +53,8 @@ export interface SikapPemain {
   sisaAncang?: number;
   sisaTangkis?: number;
   jatuh?: boolean;
+  /** Radius cahaya tambahan, dalam meter. */
+  terang?: number;
 }
 
 /** Orang terkutuk berjubah dengan lentera di tangan kiri dan senjata di tangan kanan. Menghadap ke -z. */
@@ -63,6 +68,8 @@ export class RupaPemain {
   private readonly lampu: Group;
   private senjata: Senjata3d | null = null;
   private idSenjata: IdSenjata | null = null;
+  private armor: Mesh | null = null;
+  private idArmor: IdArmor | null = null;
   private ayunan = 1;
   private arahAyun = 1;
   private rebah = 0;
@@ -142,14 +149,23 @@ export class RupaPemain {
     this.lampu.position.set(this.senjata?.kiri ? -0.12 : 0, this.senjata?.kiri ? -0.5 : -0.42, this.senjata?.kiri ? 0.05 : -0.5);
   }
 
+  /** Armor yang hancur tidak terpasang lagi. */
+  aturArmor(id: IdArmor | null): void {
+    if (id === this.idArmor) return;
+    this.idArmor = id;
+    this.armor?.removeFromParent();
+    this.armor = id ? buatArmor3d(id) : null;
+    if (this.armor) this.badan.add(this.armor);
+  }
+
   /** Memulai ayunan serangan. */
   serang(kombo: number): void {
     this.ayunan = 0;
     this.arahAyun = kombo === 2 ? -1 : 1;
   }
 
-  /** `kuat` adalah terang lentera, 0 sampai 1. */
-  gerak(p: SikapPemain, waktu: number, dt: number, mata: Vector3, kuat = 1): void {
+  /** `kuat` adalah terang lentera, 0 sampai 1, dan `pandang` batas jarak pandang dalam meter. */
+  gerak(p: SikapPemain, waktu: number, dt: number, mata: Vector3, kuat = 1, pandang = Infinity): void {
     if (this.lalu && dt > 0) {
       const v = Math.hypot(p.x - this.lalu.x, p.z - this.lalu.z) / dt;
       this.laju += (Math.min(v, 8) - this.laju) * Math.min(1, dt * 10);
@@ -177,11 +193,14 @@ export class RupaPemain {
     });
     this.papan.position.y = 1.86 * tinggi + 0.2;
     const jarak = mata.distanceTo(this.grup.position);
-    this.papan.material.opacity = Math.min(1, Math.max(0, (JARAK_NAMA.hilang - jarak) / (JARAK_NAMA.hilang - JARAK_NAMA.penuh)));
+    const hilang = Math.min(JARAK_NAMA.hilang, pandang * 1.2);
+    this.papan.material.opacity = Math.min(1, Math.max(0, (hilang - jarak) / (hilang * 0.5)));
     this.api.gerak(waktu, kuat);
     if (this.cahaya) {
       this.cahaya.position.y = 1.05 * tinggi;
-      this.cahaya.intensity = 7 * kuat * (0.9 + 0.1 * Math.sin(waktu * 8.3));
+      const terang = p.terang ?? 0;
+      this.cahaya.distance = Math.max(JANGKAU_LENTERA, terang * 1.8);
+      this.cahaya.intensity = (terang ? 14 : 7) * kuat * (0.9 + 0.1 * Math.sin(waktu * 8.3));
     }
   }
 
@@ -225,6 +244,7 @@ export class RupaPemain {
   lepas(): void {
     this.senjata?.utama.removeFromParent();
     this.senjata?.kiri?.removeFromParent();
+    this.armor?.removeFromParent();
     if (this.cahaya) {
       this.cahaya.intensity = 0;
       this.cahaya.removeFromParent();

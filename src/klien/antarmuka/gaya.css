@@ -141,6 +141,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .kartu-senjata h3 { margin: 0; font: 400 1.65rem/1.1 var(--judul); }
 .kartu-senjata .rarity { color: var(--rarity); font-weight: 700; }
 .kartu-senjata .kecil { font-size: 0.98rem; }
+.kartu-senjata .khas.mati { opacity: 0.55; }
 .kartu-senjata .khas { border-left: 3px solid var(--rarity); padding-left: 0.7rem; }
 .angka { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; margin: 0.2rem 0 0; }
 .angka dt { color: var(--tulang-redup); }
@@ -172,6 +173,30 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .jurus:not(.siap) kbd { display: none; }
 .jurus .sisa { font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .jurus.siap .sisa { display: none; }
+.para-jurus { display: flex; align-items: center; gap: 0.5rem; }
+.jurus.kecil { width: 2.7rem; height: 2.7rem; }
+.jurus.kecil kbd { font-size: 1.05rem; }
+.jurus.kecil .sisa { font-size: 1rem; }
+.tanda-saya { margin-top: 0.2rem; font-weight: 700; }
+.tanda-saya .ikon { width: 1.35em; height: 1.35em; }
+.tanda-saya.besar .ikon { filter: drop-shadow(0 0 5px currentColor); }
+.armor-saya { grid-column: 1 / -1; display: flex; justify-content: end; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.armor-saya .ikon { width: 1.9rem; height: 1.9rem; }
+.armor-saya.hancur { opacity: 0.65; }
+.bekal { position: absolute; left: calc(50% + 8.6rem); bottom: 1.1rem; list-style: none; margin: 0; padding: 0; display: flex; gap: 0.35rem; text-shadow: 0 1px 3px #000; }
+.bekal li { display: grid; justify-items: center; gap: 0.15rem; }
+.bekal .ikon { width: 1.75rem; height: 1.75rem; }
+.bekal kbd { order: 1; padding: 0 0.35rem; font-size: 0.85rem; line-height: 1.35; }
+.anomali { position: absolute; right: 1.5rem; top: 1.25rem; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; justify-items: end; text-shadow: 0 1px 3px #000; }
+.anomali li { display: flex; align-items: center; gap: 0.7rem; text-align: right; line-height: 1.2; }
+.anomali li > span { display: grid; gap: 0.15rem; }
+.anomali small { font-size: 0.95rem; color: var(--tulang-redup); }
+.anomali .ikon { width: 2.1rem; height: 2.1rem; color: #f0a08c; }
+.anomali .ditangkal { opacity: 0.65; }
+.anomali .ditangkal .ikon { color: var(--tulang); }
+.pengaruh { position: absolute; left: 50%; bottom: 10.4rem; transform: translateX(-50%); list-style: none; margin: 0; padding: 0; display: flex; gap: 1.1rem; font-weight: 700; color: #f0a08c; text-shadow: 0 1px 3px #000; }
+.pengaruh li { display: flex; align-items: center; gap: 0.35rem; }
+.pengaruh .baik { color: var(--tulang); }
 .irama-aktif { grid-column: 1 / -1; order: -1; list-style: none; margin: 0; padding: 0; display: flex; justify-content: end; gap: 0.8rem; color: var(--emas); }
 .irama-aktif li { display: flex; align-items: center; gap: 0.3rem; }
 .tawaran { position: absolute; left: calc(50% + 7rem); top: 50%; transform: translateY(-50%); width: 19rem; padding: 1.1rem 1.25rem; background: rgb(20 17 15 / 0.93); border: 1px solid var(--besi); }
@@ -184,7 +209,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .irama.lari { left: 9rem; }
 .irama.dipilih { border-color: var(--emas); color: var(--emas); }
 .gugur { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(30 6 3 / 0.55); font: 400 2rem var(--judul); }
-.main .mik { position: absolute; left: calc(50% + 8.6rem); bottom: 1.1rem; color: var(--tulang-redup); text-shadow: 0 1px 3px #000; }
+.main .mik { position: absolute; right: calc(50% + 8.6rem); bottom: 1.1rem; color: var(--tulang-redup); text-shadow: 0 1px 3px #000; }
 .main .mik.nyala { color: var(--emas); }
 .main .obrolan { position: absolute; left: 1.5rem; bottom: 1.25rem; width: min(25rem, 34vw); }
 .main .obrolan ul { max-height: 11rem; overflow: hidden; justify-content: flex-end; text-shadow: 0 1px 3px #000; }
@@ -219,7 +244,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 
 /* Pilihan kartu, cabang, dan hasil */
 .pilihan-tim { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.2rem; overflow: auto; background: rgb(10 8 7 / 0.86); pointer-events: auto; }
-.main:has(.pilihan-tim:not([hidden])) :is(.bidik, .teman, .tengah-bawah, .mik, .senjata, .tawaran, .petunjuk) { visibility: hidden; }
+.main:has(.pilihan-tim:not([hidden])) :is(.bidik, .teman, .tengah-bawah, .mik, .senjata, .tawaran, .petunjuk, .bekal, .anomali, .pengaruh) { visibility: hidden; }
 .babak { display: grid; gap: 1rem; width: min(74rem, 100%); }
 .babak header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1.5rem; }
 .babak h2 { font-size: 2.1rem; }
@@ -248,6 +273,8 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .cap { position: absolute; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin: -1.25rem; border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; background: #3a2b22; color: var(--tulang-redup); box-shadow: 0 2px 5px #000; }
 .cap .ikon { width: 1.4rem; height: 1.4rem; }
 .cap small { position: absolute; top: 100%; font-size: 0.85rem; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+.cap .cap-anomali { position: absolute; right: -0.65rem; top: -0.6rem; display: flex; gap: 0.1rem; padding: 0.12rem; border-radius: 0.7rem; background: var(--arang); color: #f0a08c; }
+.cap .cap-anomali .ikon { width: 1.05rem; height: 1.05rem; }
 .cap.lewat { background: var(--karat); color: var(--tulang); }
 .cap.kini { outline: 2px solid var(--tulang); outline-offset: 3px; }
 .cap.boleh { background: var(--emas); color: var(--arang); }
@@ -265,13 +292,29 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .rincian { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0.2rem 0 0; font-size: 0.98rem; }
 .rincian dt { color: var(--tulang-redup); }
 .rincian dd { margin: 0; }
+.anomali-cabang { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+.isi-cabang .anomali-cabang .ikon { color: #f0a08c; margin-top: 0.15rem; }
 .para-suara { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; min-height: 1.45em; }
 .suara { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
 .babak.hasil { width: min(27rem, 100%); }
-.panel-tim, .peta-kini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(44rem, 92vw); max-height: 88vh; overflow: auto; }
+.panel-tim, .peta-kini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(56rem, 94vw); max-height: 88vh; overflow: auto; }
 .peta-kini { width: min(66rem, 94vw); }
 .panel-tim section { display: grid; gap: 0.35rem; }
-.panel-tim h3 { margin: 0; font: 400 1.3rem var(--judul); }
+.panel-tim h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font: 400 1.3rem var(--judul); }
+.panel-tim .api { background: var(--warna); }
+.para-pemain { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.1rem 2rem; }
+.para-pemain section { align-content: start; }
+.hitungan-tanda { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.9rem; }
+.hitungan-tanda li { display: flex; align-items: center; gap: 0.3rem; font-weight: 700; opacity: 0.6; }
+.hitungan-tanda li.aktif { opacity: 1; }
+.hitungan-tanda .ikon { width: 1.5rem; height: 1.5rem; }
+.pilih-angka { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
+.pilih-angka span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pilih-angka .dipilih { color: var(--emas); font-weight: 700; }
+.daftar-gabungan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.daftar-gabungan li { display: flex; align-items: center; gap: 0.6rem; }
+.daftar-gabungan b { white-space: nowrap; }
+.daftar-gabungan .aktif b { color: var(--emas); }
 .daftar-kartu { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
 .daftar-kartu li { display: flex; align-items: center; gap: 0.5rem; }
 @media (prefers-reduced-motion: reduce) { .kartu, .kabar li { animation: none; } }

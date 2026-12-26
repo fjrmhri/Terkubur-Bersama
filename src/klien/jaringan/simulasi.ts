@@ -3,7 +3,7 @@ import { caraGerak, Fisika, keadaanAwal, langkahGerak, MASUKAN_DIAM, tinggiMata,
 import { Monster, type KeadaanMonster, type LingkunganMonster } from '../../bersama/monster';
 import { Kisi } from '../../bersama/navigasi';
 import { tolakBekal } from '../../bersama/bekal';
-import { adalahArmor, bawaanKosong, timKosong, type Barang, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
+import { adalahArmor, bawaanAwal, bawaanKosong, timKosong, type Barang, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { diDalam, type Ruangan, type Titik } from '../../bersama/ruangan';
 import { gabunganTersedia, maksGabungan, tandaTerbanyak, hitungTanda, kartuTimAktif } from '../../bersama/tanda';
 import { sifatPemain, SIFAT_BAWAAN, type Sifat } from '../../bersama/sifat';
@@ -267,7 +267,7 @@ export class Simulasi {
       posisi.y < batas;
     const p = titik[this.pemain.size % titik.length]!;
     this.pasang(id, wajar ? keadaanAwal(posisi.x, posisi.y, posisi.z) : keadaanAwal(p.x, 0, p.z), MASUKAN_DIAM);
-    this.tim.pemain[id] ??= bawaanKosong();
+    this.tim.pemain[id] ??= this.tim.ekspedisi ? bawaanAwal() : bawaanKosong();
     this.hitungSemua();
     this.sesuaikanNyawaMonster();
     this.tim.versi++;

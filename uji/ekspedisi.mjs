@@ -12,7 +12,7 @@ const kedepan = async (host, tab, jenis, geser = 0) => {
   const id = await tab.evaluate(() => window.uji.sesi.id);
   const arah = await host.evaluate(([id, jenis, geser]) => {
     const s = window.uji.sesi;
-    const o = s.ruangan.objek.filter((b) => b.jenis === jenis && (jenis !== 'peti' || !s.tim.objek[b.id]))[0];
+    const o = s.ruangan.objek.filter((b) => b.jenis === jenis && (jenis !== 'peti' || (!s.tim.objek[b.id] && s.ruangan.penghuni.some((p) => p.bagian === b.bagian))))[0];
     const [a, b] = [Math.sin(o.putar) * 1.9, Math.cos(o.putar) * 1.9];
     Object.assign(s.simulasi.pemain.get(id).gerak, { x: o.x + a + b * geser, y: 0, z: o.z + b - a * geser });
     return Math.atan2(a + b * geser, b - a * geser);
@@ -36,14 +36,16 @@ try {
   await sampai('keduanya di dungeon', async () => (await tim(raka))?.tempat.jenis === 'dungeon' && (await tim(sinta))?.tempat.jenis === 'dungeon');
   await sampai('dungeon sama', async () => (await tempat(raka)) === (await tempat(sinta)));
   const awal = await tim(raka);
-  assert.equal(awal.meja.length, 4);
+  const senjata = awal.meja.filter((b) => 'stat' in b);
+  assert.equal(senjata.length, 4);
+  assert.equal(awal.meja.length, 6);
   lolos('host memulai ekspedisi, dan kedua tab membangun dungeon serta peta yang sama dari seed');
 
   // Tanpa senjata, pintu tidak bisa dibuka.
   await kedepan(raka, raka, 'pintu', -0.3);
   await sampai('petunjuk pintu', async () => (await raka.textContent('.petunjuk'))?.includes('Pilih senjata'));
   for (const tab of [raka, sinta]) await kedepan(raka, tab, 'meja');
-  for (const [tab, i] of [[raka, 0], [sinta, 1]]) await tab.evaluate((n) => window.uji.sesi.lakukan({ a: 'ambil', n }), awal.meja[i].n);
+  for (const [tab, i] of [[raka, 0], [sinta, 1]]) await tab.evaluate((n) => window.uji.sesi.lakukan({ a: 'ambil', n }), senjata[i].n);
   await sampai('dua senjata terpilih', async () => Object.values((await tim(raka)).pemain).filter((p) => p.senjata).length === 2);
   await kedepan(raka, raka, 'pintu', -0.3);
   await tekanE(raka, 'Siap membuka pintu');
@@ -58,8 +60,12 @@ try {
   lolos('pintu Ruang Persenjataan terbuka setelah semua memegang senjata dan siap');
 
   // Peti terkunci selama penjaganya masih hidup.
-  await kedepan(raka, raka, 'peti');
-  await sampai('peti terkunci', async () => (await raka.textContent('.petunjuk'))?.includes('Penjaga tersisa'));
+  await sampai('peti terkunci', async () => {
+    // Penjaga bisa mendorong pemain menjauh, jadi letaknya diulang.
+    await kedepan(raka, raka, 'peti');
+    await tunggu(400);
+    return (await raka.textContent('.petunjuk'))?.includes('Penjaga tersisa');
+  });
   await raka.evaluate(() => window.uji.sesi.simulasi.monster.clear());
   await tekanE(raka, 'Buka peti');
   await sampai('isi peti tercatat di kedua tab', async () => Object.keys((await tim(sinta)).ekspedisi.hasil).length > 0);

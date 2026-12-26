@@ -1,7 +1,7 @@
 import { damageSenjata } from '../../bersama/damage';
 import type { Senjata } from '../../bersama/perlengkapan';
 import { DATA_JENIS, DATA_STAT, dataSenjata, RARITY, type JenisStat } from '../../data/senjata';
-import { NAMA_TANDA } from '../../data/tanda';
+import { NAMA_TANDA, PENGARUH_TANDA } from '../../data/tanda';
 import { ikonTanda } from './ikon';
 import { el } from './unsur';
 
@@ -29,6 +29,7 @@ export function kartuSenjata(s: Senjata, kaki: Node | null = null): HTMLElement 
     el('p', { class: 'khas' }, data.efek),
     el('ul', { class: 'stat' }, ...s.stat.map((b) => el('li', {}, teksStat(b.jenis, b.nilai)))),
     el('p', { class: 'baris-tanda' }, ikonTanda(s.tanda), `Tanda ${NAMA_TANDA[s.tanda]}`),
+    el('p', { class: 'redup kecil' }, PENGARUH_TANDA[data.jenis][s.tanda]?.efek ?? ''),
     kaki,
   );
 }

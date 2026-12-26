@@ -1,3 +1,6 @@
+import { dataAnomali, type IdAnomali } from '../../data/anomali';
+import { dataBekal, type IdBekal } from '../../data/bekal';
+import { DATA_DEBUFF, type Debuff } from '../../data/debuff';
 import type { Irama } from '../../data/senjata';
 import { NAMA_TANDA, WARNA_TANDA, type Tanda } from '../../data/tanda';
 
@@ -38,3 +41,52 @@ const JALUR_IRAMA: Record<Irama, string> = {
   lari: 'M13.5 2l-2 7.5h7L8.5 22l2.5-8.5H5z',
 };
 export const ikonIrama = (i: Irama) => svg(JALUR_IRAMA[i]);
+
+const TELINGA = 'M12 2c4.5 0 7 3 7 7 0 3-1.5 4.5-3 6s-1.5 3-2 4.5S12 22 10 22c-2.5 0-4-2-4-4h2.5c0 1 .6 1.7 1.5 1.7 1.2 0 1.6-1 2-2.4.5-1.6 1.2-2.6 2.4-3.8 1.2-1.2 2.1-2.5 2.1-4.5 0-2.7-1.6-4.6-4.5-4.6S7.5 6.3 7.5 9H5c0-4 2.5-7 7-7z';
+const SALJU = 'M11 2h2v20h-2zM2.8 7.9l1-1.7 17.4 10-1 1.7zM20.2 6.2l1 1.7-17.4 10-1-1.7z';
+const PERISAI_RETAK = 'M12 1.8l8 3v6.7c0 5-3.3 8.7-8 10.7-4.7-2-8-5.7-8-10.7V4.8zM12.5 5l-2.3 5 3 1.5-2.7 6.5 5.3-7.6-3.1-1.5z';
+const GELOMBANG = 'M3 15c3-3 6 2 9 0s6-2 9 0v2.5c-3-2-6 2-9 0s-6-2-9 0zM3 19.5c3-3 6 2 9 0s6-2 9 0V22c-3-2-6 2-9 0s-6-2-9 0z';
+
+const JALUR_ANOMALI: Record<IdAnomali, string> = {
+  gelapTotal: 'M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7S5 17 2 12zm10-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3.5 2.5l18 18-1.3 1.3-18-18z',
+  kabutRacun: 'M3 5c3-3 6 2 9 0s6-2 9 0v2.5c-3-2-6 2-9 0s-6-2-9 0zM3 11c3-3 6 2 9 0s6-2 9 0v2.5c-3-2-6 2-9 0s-6-2-9 0zM3 17c3-3 6 2 9 0s6-2 9 0v2.5c-3-2-6 2-9 0s-6-2-9 0z',
+  rawaDarah: `M12 1.5c2 2.9 3.8 5 3.8 7.6a3.8 3.8 0 0 1-7.6 0c0-2.6 1.8-4.7 3.8-7.6z${GELOMBANG}`,
+  dindingBertelinga: TELINGA,
+  karat: PERISAI_RETAK,
+  beku: SALJU,
+  cerminTerkutuk: 'M12 2c4 0 6.5 3.4 6.5 8S16 18 12 18s-6.5-3.4-6.5-8S8 2 12 2zm0 2.3c-2.6 0-4.2 2.4-4.2 5.7s1.6 5.7 4.2 5.7 4.2-2.4 4.2-5.7-1.6-5.7-4.2-5.7zM11 18h2v2.5h3V22H8v-1.5h3z',
+  bulanDarah: 'M12 1.5a7.5 7.5 0 0 1 4 13.8v3.2a1.2 1.2 0 0 1-2.4 0v-2.2l-1.1.2v5a1.2 1.2 0 0 1-2.4 0v-5.3A7.5 7.5 0 0 1 12 1.5zM9.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4.5 3.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+};
+export const ikonAnomali = (a: IdAnomali) => svg(JALUR_ANOMALI[a], 'currentColor', dataAnomali(a).nama);
+
+const JALUR_BEKAL: Record<IdBekal, string> = {
+  obor: 'M12 1c2.5 3 4 4.7 4 7.2a4 4 0 0 1-8 0C8 5.7 9.5 4 12 1zM8.5 13h7l-1.2 3h-4.6zM10.5 17h3l-.6 6h-1.8z',
+  masker: 'M4 7c4-2.5 12-2.5 16 0v5.5c0 4.5-4 7.5-8 7.5s-8-3-8-7.5zM7.5 11v1.5h9V11zm0 3.5V16h9v-1.5zM1.5 7.5L4 8v4L2.2 11zm21 0L20 8v4l1.8-1z',
+  sepatuBot: 'M7 2h7.5v10.5l5.5 3c1 .6 1.5 1.5 1.5 3V20H7zM7 21h14.5v1.5H7z',
+  loncengPengalih: JALUR_TANDA.gema,
+  minyakPelapis: 'M10 1.5h4V6l3 4v11.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l3-4zM9 13v5.5h6V13z',
+  jubahBulu: 'M12 2c2 0 3.5 1 4 3l4 16c-2.5 1-5 1.5-8 1.5S6.5 22 4 21L8 5c.5-2 2-3 4-3zm0 3.5a1.8 1.8 0 0 0-1.8 2L12 20l1.8-12.5a1.8 1.8 0 0 0-1.8-2z',
+  jimat: 'M11 1h2v5.1a8 8 0 1 1-2 0zM12 8.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z',
+};
+export const ikonBekal = (b: IdBekal) => svg(JALUR_BEKAL[b], 'currentColor', dataBekal(b).nama);
+
+const JALUR_DEBUFF: Record<Debuff, string> = {
+  berdarah: JALUR_TANDA.darah,
+  racun: 'M10 1.5h4V7l5.5 11c.9 2-.4 4.5-2.7 4.5H7.2c-2.3 0-3.6-2.5-2.7-4.5L10 7zM8.5 15a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5.5 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  membeku: SALJU,
+  terkutuk: 'M12 2l10.5 19h-21zm0 7.5c-2.3 0-4.2 2.3-5 4.5.8 2.2 2.7 4 5 4s4.2-1.8 5-4c-.8-2.2-2.7-4.5-5-4.5zm0 2.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  tuli: `${TELINGA}M3.2 1.8l19 19-1.4 1.4-19-19z`,
+};
+export const ikonDebuff = (d: Debuff) => svg(JALUR_DEBUFF[d], 'currentColor', DATA_DEBUFF[d].nama);
+
+const RETAKAN = ['M13 2.5l-2.5 5 3 2.5-1.5 3', 'M19 7l-4.5 3.5 1 3.5-3.5 3', 'M4.5 12l4 1 1 3.5 2 1.5'];
+/** Perisai yang makin retak saat durability armor berkurang. `sisa` 0 sampai 1. */
+export function ikonArmor(sisa: number, warna: string): SVGSVGElement {
+  const s = svg('M12 1.8l8 3v6.7c0 5-3.3 8.7-8 10.7-4.7-2-8-5.7-8-10.7V4.8z', warna, `Durability ${Math.round(sisa * 100)}%`);
+  RETAKAN.slice(0, Math.ceil((1 - sisa) * 4 - 0.2)).forEach((d) => {
+    const p = document.createElementNS(NS, 'path');
+    for (const [k, v] of Object.entries({ d, fill: 'none', stroke: '#14110f', 'stroke-width': '1.6' })) p.setAttribute(k, v);
+    s.append(p);
+  });
+  return s;
+}

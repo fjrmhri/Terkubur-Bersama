@@ -1,6 +1,6 @@
 import { kocok } from '../../bersama/acak';
 import { Monster } from '../../bersama/monster';
-import { bawaanKosong, PULANG, type AkhirEkspedisi, type KeadaanEkspedisi } from '../../bersama/perlengkapan';
+import { bawaanAwal, PULANG, type AkhirEkspedisi, type KeadaanEkspedisi } from '../../bersama/perlengkapan';
 import { imbalanLokasi } from '../../bersama/peta';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
@@ -9,7 +9,6 @@ import { kartuTersedia, tawarkanKartu } from '../../bersama/tawaran-kartu';
 import { isiMonster } from '../../bersama/dungeon';
 import { ANGKA_ANOMALI } from '../../data/anomali';
 import { BAHAN, NAMA_BAHAN, type Hasil } from '../../data/bahan';
-import { BEKAL_AWAL } from '../../data/bekal';
 import { dataKartu, type IdKartu } from '../../data/kartu';
 import { GELOMBANG, JATAH_MONSTER, LAMA_PANEN, PETA } from '../../data/lokasi';
 import { dataSenjata } from '../../data/senjata';
@@ -60,10 +59,7 @@ export class PengaturEkspedisi {
 
   mulai(wilayah: NomorWilayah, seed: number, banyakPemain: number): void {
     this.banyakPemain = banyakPemain;
-    for (const b of Object.values(this.tim.pemain)) {
-      Object.assign(b, bawaanKosong());
-      BEKAL_AWAL.forEach((id, i) => (b.bekal[i] = id));
-    }
+    for (const b of Object.values(this.tim.pemain)) Object.assign(b, bawaanAwal());
     this.tim.ekspedisi = {
       wilayah, seed, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {}, batas: 0, akhir: null,
     };

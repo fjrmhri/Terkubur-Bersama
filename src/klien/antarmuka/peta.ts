@@ -1,10 +1,12 @@
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Simpul } from '../../bersama/peta';
 import { cabangBerikut, petaTim, simpulKini } from '../../bersama/tempat';
+import { dataAnomali } from '../../data/anomali';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
+import { dataBekal } from '../../data/bekal';
 import { LOKASI, type JenisLokasi } from '../../data/lokasi';
 import { DATA_JENIS } from '../../data/senjata';
-import { svg } from './ikon';
+import { ikonAnomali, svg } from './ikon';
 import { el } from './unsur';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -47,7 +49,8 @@ export function gambarPeta(tim: KeadaanTim): HTMLElement {
       garis.append(g);
     }
     const kelas = ['cap', dilewati(s) && 'lewat', s === kini && 'kini', boleh.has(s) && 'boleh', s.lapis <= e.lapis && !dilewati(s) && 'terlewat'].filter(Boolean).join(' ');
-    titik.push(el('span', { class: kelas, style: `left:${a.x}%;top:${a.y}%`, title: LOKASI[s.jenis].nama }, ikonLokasi(s.jenis), el('small', {}, LOKASI[s.jenis].nama)));
+    titik.push(el('span', { class: kelas, style: `left:${a.x}%;top:${a.y}%`, title: LOKASI[s.jenis].nama },
+      ikonLokasi(s.jenis), el('small', {}, LOKASI[s.jenis].nama), s.anomali.length > 0 && el('span', { class: 'cap-anomali' }, ...s.anomali.map(ikonAnomali))));
   }
   return el('div', { class: 'gambar-peta' }, garis as unknown as Node, ...titik);
 }
@@ -63,9 +66,13 @@ export function isiCabang(s: Simpul): HTMLElement {
     el('dl', { class: 'rincian' },
       el('dt', {}, 'Hasil'), el('dd', {}, bahan.length ? bahan.map((b) => `${s.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') : 'Tidak ada bahan'),
       el('dt', {}, 'Senjata'), el('dd', {}, s.senjata.length === Object.keys(DATA_JENIS).length ? 'Semua jenis' : s.senjata.map((j) => DATA_JENIS[j].nama).join(', ')),
-      el('dt', {}, 'Armor'), el('dd', {}, 'Tidak ada'),
-      el('dt', {}, 'Anomali'), el('dd', {}, 'Tidak ada'),
+      el('dt', {}, 'Armor'), el('dd', {}, s.armor ? 'Ada' : 'Tidak ada'),
+      el('dt', {}, 'Anomali'), el('dd', {}, s.anomali.length ? s.anomali.map((a) => dataAnomali(a).nama).join(', ') : 'Tidak ada'),
       el('dt', {}, 'Altar'), el('dd', {}, s.jenis === 'altar' ? 'Ada' : 'Tidak ada'),
     ),
+    ...s.anomali.map((a) => {
+      const { efek, penangkal } = dataAnomali(a);
+      return el('p', { class: 'anomali-cabang kecil' }, ikonAnomali(a), el('span', {}, `${efek}. ${penangkal ? `Penangkal: ${dataBekal(penangkal).nama}.` : 'Tidak ada penangkalnya.'}`));
+    }),
   );
 }

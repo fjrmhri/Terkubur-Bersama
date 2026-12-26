@@ -19,22 +19,29 @@ import { tinggiMata } from '../../bersama/gerak';
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Ruangan } from '../../bersama/ruangan';
-import { sifatPemain } from '../../bersama/sifat';
+import { anomaliTerasa, batasPandang, sifatPemain } from '../../bersama/sifat';
+import { gabunganAktif } from '../../bersama/tanda';
 import type { Aksi } from '../../bersama/tubuh';
+import type { IdGabungan } from '../../data/gabungan';
+import { dataMonster } from '../../data/monster';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import type { Kejadian } from '../jaringan/kejadian';
-import type { Potret } from '../jaringan/simulasi';
+import { EFEK as EFEK_MONSTER, type Potret } from '../jaringan/simulasi';
 import { Efek } from './efek';
 import { buatRupaMonster, type RupaMonster } from './rupa-monster';
-import { RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
+import { RupaCermin } from './rupa-cermin';
+import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { KumpulanLampu } from './lampu';
 import { RupaSemuaObjek } from './rupa-objek';
-import { RupaRuangan } from './rupa-ruangan';
+import { RupaRuangan, type SumberCahaya } from './rupa-ruangan';
 import { RupaTangan, type KeadaanTangan } from './rupa-tangan';
+import { SUASANA } from './tema';
 
 const PANDANG = 74;
 const PANDANG_BIDIK = 48;
 const JARAK_LENTERA = 17;
+/** Kepekatan kabut dikali jarak saat benda sudah tidak terlihat. */
+const PEKAT_HABIS = 1.8;
 /** Setengah lebar daerah yang dibayangi bulan di sekitar pemain. */
 const TEPI_BAYANG = 21;
 const PETA_BAYANG = 1536;
@@ -75,6 +82,13 @@ export class Adegan {
   private readonly debu: Points;
   private readonly bulan = new DirectionalLight();
   private tim: KeadaanTim | null = null;
+  private cermin: RupaCermin | null = null;
+  private jenisCermin = '';
+  private gabungan: ReadonlySet<IdGabungan> = new Set();
+  /** Musuh terbakar yang menerangi ruangan dengan gabungan Obor. */
+  private readonly obor = new Map<number, SumberCahaya>();
+  private pekat = 0;
+  private batas: number | null = null;
   private waktu = 0;
   private fase = 0;
   private mata = tinggiMata(false);
@@ -98,7 +112,7 @@ export class Adegan {
 
     // Jumlah lampu tetap sejak awal, supaya shader tidak dikompilasi ulang saat teman masuk.
     for (let i = 0; i < WARNA_PEMAIN.length; i++) {
-      const c = new PointLight(0xffab5c, 0, 11, 1.7);
+      const c = new PointLight(0xffab5c, 0, JANGKAU_LENTERA, 1.7);
       this.cahayaPemain.push(c);
       this.adegan.add(c);
     }
@@ -123,7 +137,8 @@ export class Adegan {
     this.rupaObjek = new RupaSemuaObjek(ruangan, tema);
     this.adegan.background = new Color(tema.kabut);
     this.kabut.color.set(tema.kabut);
-    this.kabut.density = tema.pekat;
+    this.kabut.density = this.pekat = tema.pekat;
+    this.batas = null;
     this.langit.color.set(tema.langit[0]);
     this.langit.groundColor.set(tema.langit[1]);
     this.langit.intensity = tema.langit[2];
@@ -152,10 +167,62 @@ export class Adegan {
     this.rupaRuangan.aturMeja(this.ruangan.objek.find((o) => o.jenis === 'meja'), tim.meja);
     this.rupaObjek.atur(tim, !this.tim);
     this.tangan.aturSenjata(tim.pemain[idSaya]?.senjata?.id ?? null);
+    this.gabungan = new Set(gabunganAktif(tim));
     const { pandang } = sifatPemain(tim, idSaya);
-    this.kabut.density = this.rupaRuangan.tema.pekat / pandang;
+    this.batas = batasPandang(tim, idSaya);
     this.cahayaSaya.distance = JARAK_LENTERA * pandang;
+    this.aturSuasana(tim, pandang);
     this.tim = tim;
+  }
+
+  /** Kabut, langit, dan bulan berubah mengikuti anomali di tempat ini. */
+  private aturSuasana(tim: KeadaanTim, pandang: number): void {
+    const { tema } = this.rupaRuangan;
+    const kabut = new Color(tema.kabut);
+    const lapisan = new Color(tema.lapisanKabut);
+    this.pekat = tema.pekat / pandang;
+    this.langit.intensity = tema.langit[2];
+    this.bulan.intensity = tema.bulan[1];
+    this.bulan.color.set(tema.bulan[0]);
+    for (const a of tim.ekspedisi?.anomali ?? []) {
+      const s = SUASANA[a];
+      if (!s) continue;
+      const warna = new Color(s.warna);
+      kabut.lerp(warna, s.campur);
+      lapisan.lerp(warna.multiplyScalar(s.campur === 1 ? 1 : 2.6), s.campur);
+      this.pekat *= s.pekat ?? 1;
+      this.langit.intensity *= s.cahaya ?? 1;
+      this.bulan.intensity *= s.cahaya ?? 1;
+      if (s.bulan) this.bulan.color.set(s.bulan);
+    }
+    this.kabut.color.copy(kabut);
+    (this.adegan.background as Color).copy(kabut);
+    this.rupaRuangan.warnaiKabut(lapisan);
+  }
+
+  /** Siluet hanya dibangun ulang kalau anggota atau penangkalnya berubah. */
+  private aturCermin(idSaya: number, anggota: readonly Anggota[]): void {
+    const ada = this.tim?.ekspedisi?.anomali.includes('cerminTerkutuk');
+    const tembus = !!ada && !anomaliTerasa(this.tim!, idSaya).includes('cerminTerkutuk');
+    const lain = anggota.filter((a) => a.id !== idSaya);
+    const jenis = ada ? `${this.tim!.tempat.ke}:${tembus}:${lain.map((a) => a.id).join()}` : '';
+    if (jenis === this.jenisCermin) return;
+    this.jenisCermin = jenis;
+    this.cermin?.lepas();
+    this.cermin = null;
+    if (!ada) return;
+    const wajah = (lain.length ? lain : anggota).map((a) => ({ warna: WARNA_PEMAIN[a.tempat % WARNA_PEMAIN.length]!, nama: lain.length ? a.nama : '' }));
+    this.cermin = new RupaCermin(this.ruangan, wajah, tembus);
+    this.adegan.add(this.cermin.grup);
+  }
+
+  /** Mengembalikan jarak pandang saat ini. Cahaya di sekitar pemain membuka Gelap Total. */
+  private aturPandang(dt: number, saya: PandanganSaya, dunia: Potret | null): number {
+    const terang = Math.max(0, ...(dunia?.pemain ?? []).filter((p) => p.terang > 0 && Math.hypot(p.x - saya.x, p.z - saya.z) <= p.terang).map((p) => p.terang));
+    const batas = this.batas === null ? Infinity : Math.max(this.batas, terang);
+    const pekat = batas < Infinity ? Math.max(this.pekat, PEKAT_HABIS / batas) : this.pekat * (terang ? 0.8 : 1);
+    this.kabut.density += (pekat - this.kabut.density) * Math.min(1, dt * 3);
+    return batas;
   }
 
   aturLilin(jumlah: number): void {
@@ -187,15 +254,20 @@ export class Adegan {
     this.waktu += dt;
     if (this.kamera.view) this.kamera.clearViewOffset();
     const teman = dunia?.pemain.filter((p) => p.id !== idSaya) ?? [];
+    const milik = dunia?.pemain.find((p) => p.id === idSaya);
+    const batas = this.aturPandang(dt, saya, dunia);
     this.selaraskan(teman.map((p) => p.id), anggota);
+    this.aturCermin(idSaya, anggota);
+    this.cermin?.gerak(dunia?.waktu ?? 0, this.waktu, dt, this.kamera.position, batas);
     for (const p of teman) {
       const rupa = this.pemain.get(p.id);
       rupa?.aturSenjata(this.tim?.pemain[p.id]?.senjata?.id ?? null);
-      rupa?.gerak(p, this.waktu, dt, this.kamera.position);
+      rupa?.aturArmor(p.armor > 0 ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
+      rupa?.gerak(p, this.waktu, dt, this.kamera.position, 1, batas);
     }
     this.gerakMonster(dt, dunia);
     this.efek.gerak(dt, this.waktu);
-    this.gerakKamera(dt, saya);
+    this.gerakKamera(dt, saya, milik?.terang ?? 0);
     this.gambar(dt);
   }
 
@@ -208,7 +280,10 @@ export class Adegan {
         this.adegan.add(r.grup);
       }
       r.gerak(m, this.lantai(m.x, m.z), this.waktu, dt);
+      r.aturNadi(this.gabungan.has('denyutNadi') && !!(m.efek & EFEK_MONSTER.darah), dataMonster(m.jenis).tinggi, this.waktu);
+      this.terangi(m);
     }
+    for (const id of this.obor.keys()) if (!dunia.monster.some((m) => m.id === id)) this.obor.delete(id);
     for (const [id, r] of this.monster) {
       if (dunia.monster.some((m) => m.id === id)) continue;
       this.monster.delete(id);
@@ -221,15 +296,30 @@ export class Adegan {
     }
   }
 
+  /** Gabungan Obor: musuh yang terbakar menerangi ruangan. */
+  private terangi(m: Potret['monster'][number]): void {
+    if (!this.gabungan.has('obor') || !(m.efek & EFEK_MONSTER.bakar)) {
+      this.obor.delete(m.id);
+      return;
+    }
+    let s = this.obor.get(m.id);
+    if (!s) this.obor.set(m.id, (s = { x: 0, y: 0, z: 0, terang: 13, warna: 0xff9a4a, fase: m.id }));
+    Object.assign(s, { x: m.x, y: dataMonster(m.jenis).tinggi + 0.4, z: m.z });
+  }
+
   private bersihkan(): void {
     for (const r of [...this.monster.values(), ...this.rebah]) r.lepas();
     this.monster.clear();
     this.rebah.clear();
     this.efek.kosongkan();
+    this.obor.clear();
+    this.cermin?.lepas();
+    this.cermin = null;
+    this.jenisCermin = '';
     this.tim = null;
   }
 
-  private gerakKamera(dt: number, p: PandanganSaya): void {
+  private gerakKamera(dt: number, p: PandanganSaya, terang: number): void {
     this.mata += (tinggiMata(p.jongkok) - this.mata) * Math.min(1, dt * 12);
     this.fase += dt * p.laju * 1.9;
     const ayun = p.menapak ? Math.min(1, p.laju / 5) : 0;
@@ -247,7 +337,7 @@ export class Adegan {
 
     this.tangan.grup.visible = !p.jatuh;
     this.tangan.gerak(dt, this.waktu, this.fase, ayun, p.angguk, p);
-    this.cahayaSaya.intensity = 10 * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
+    this.cahayaSaya.intensity = (terang ? 22 : 10) * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
   }
 
   private selaraskan(id: number[], anggota: readonly Anggota[]): void {
@@ -286,7 +376,7 @@ export class Adegan {
     const { x, z } = this.kamera.position;
     this.rupaRuangan.gerak(this.waktu, x, z);
     this.rupaObjek.gerak(dt, this.waktu, x, z);
-    this.lampu.gerak(this.waktu, dt, this.kamera.position, [...this.rupaRuangan.sumber, ...this.rupaObjek.sumber]);
+    this.lampu.gerak(this.waktu, dt, this.kamera.position, [...this.rupaRuangan.sumber, ...this.rupaObjek.sumber, ...this.efek.sumber, ...this.obor.values()]);
     this.geserBulan();
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;

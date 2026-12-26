@@ -129,5 +129,48 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | --- | --- |
 | Ekspedisi selesai setelah dungeon kelima, tanpa bos | Tahap 7 |
 | Host memulai ekspedisi baru langsung dari layar hasil | Tahap 5 |
-| Armor dan anomali di peta selalu tertulis tidak ada | Tahap 4 |
 | Pedagang hanya menyediakan meja senjata | Tahap 5 |
+
+## Tahap 4: armor, tanda, dan anomali
+
+### Tanda dan gabungan
+
+| Hal | ASUMSI |
+| --- | --- |
+| Hitungan tanda | Senjata, armor yang belum hancur, kartu pribadi, dan kartu tim yang dipilih pemain itu sendiri. |
+| Tanda seri | Pemain memilih dengan angka selama Tab ditahan. Sebelum dipilih, yang aktif adalah tanda di senjata. |
+| Efek besar | Mencakup efek kecilnya. |
+| Tanda menurut peran | Mengikuti tanda di senjata itu sendiri dan langsung berlaku, tanpa perlu dua barang bertanda sama. |
+| Critical pasti dari tanda Bayangan | Tidak dihitung ke batas critical 50%, karena hanya berlaku untuk satu serangan setelah bersembunyi. |
+| Ledakan dari tanda Api | Radius 3,5 m. |
+| Doa dari buku | Terdengar 8 m. Tanda Gema membuatnya 15 m. |
+| Memilih gabungan tim | Dipilih di Ruang Persenjataan dengan angka selama Tab ditahan. Kalau belum dipilih, yang aktif adalah gabungan pertama di daftar. |
+
+Angka gabungan yang tidak ada di desain ada di `src/data/gabungan.ts`.
+
+### Armor
+
+| Hal | ASUMSI |
+| --- | --- |
+| Armor di meja | Muncul bersama senjata di dungeon pertama, gudang zirah, dan dungeon elite, sebanyak pemain. |
+| Durability | Berkurang setiap serangan yang mengenai badan. Serangan yang ditahan tidak menguranginya. |
+| Armor hancur | Hilang dari badan dan tidak kembali ke meja. |
+| Selendang Lonceng | Berlaku untuk semua irama. |
+
+### Debuff, anomali, dan bekal
+
+| Hal | ASUMSI |
+| --- | --- |
+| Sumber debuff | Sebagian serangan monster membawa satu debuff, misalnya seruduk rusa membuat Berdarah dan pukulan Si Telinga membuat Tuli. |
+| Tuli | Voice teman turun menjadi 20%. |
+| Peluang anomali | 45% untuk satu anomali dan 35% untuk yang kedua di wilayah yang mengizinkan dua. Tidak ada di dungeon pertama, altar, pedagang, dan bos. |
+| Gelap Total | Obor dan cahaya besar membuka pandangan sejauh radiusnya, tetapi hanya untuk pemain yang berada di dalamnya. |
+| Cermin Terkutuk | Dua siluet yang sama untuk semua pemain, dihitung dari seed dan waktu. Pemakai jimat melihatnya tembus pandang dan tanpa nama. |
+| Api menjalar di wilayah 1 | Jarak 1,4 m, 2 damage tiap detik. |
+| Suara palsu | Tombol X, karena desain tidak menyebut tombolnya. |
+
+### Sementara
+
+| Hal | Diganti di |
+| --- | --- |
+| Setiap pemain mulai dengan satu Obor dan satu Masker herbal | Tahap 6 |

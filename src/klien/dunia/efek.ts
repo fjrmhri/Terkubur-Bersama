@@ -15,20 +15,30 @@ import {
   PointLight,
   Quaternion,
   RingGeometry,
+  Sprite,
+  SpriteMaterial,
   TetrahedronGeometry,
   Vector3,
 } from 'three';
 import type { JenisArea, JenisPeluru, Kejadian } from '../jaringan/kejadian';
-import { BAHAN_DASAR, gabungBersama } from './bentuk';
+import { BAHAN_DASAR, gabungBersama, teksturPendar } from './bentuk';
+import type { SumberCahaya } from './rupa-ruangan';
 import { anakPanah } from './rupa-senjata';
 
 const MAKS_PERCIKAN = 260;
 const WARNA_PELURU: Record<Exclude<JenisPeluru, 'panah'>, number> = { bola: 0xff9a4a, tanda: 0xb8e0a8, cahaya: 0xffe6a0 };
 const WARNA_AREA: Record<JenisArea, number> = {
   api: 0xff7a2a, panah: 0xcbb98c, cahaya: 0xffdc8a, ledakan: 0xffa050, doa: 0xf0ce6a, irama: 0xc79a4a, pancingan: 0xd2473a, perisai: 0x9fd0b0,
+  uap: 0xbccace, jeritan: 0x8fd0f0, umpan: 0xb08ae0,
 };
+const WARNA_BOLA = 0xff5a48;
+const GUMPALAN_UAP = 12;
 /** Area yang menyala di lantai selama umurnya, bukan gelombang sekali lewat. */
-const MENETAP: ReadonlySet<JenisArea> = new Set(['api', 'cahaya', 'panah']);
+const MENETAP: ReadonlySet<JenisArea> = new Set(['api', 'cahaya', 'panah', 'uap', 'umpan']);
+/** Area yang ikut menerangi sekitarnya. */
+const TERANG_AREA: Partial<Record<JenisArea, number>> = { api: 8, cahaya: 14, umpan: 3 };
+
+const BAHAN_PENDAR_BOLA = new SpriteMaterial({ color: WARNA_BOLA, transparent: true, blending: AdditiveBlending, depthWrite: false });
 
 interface Percik {
   x: number;
@@ -57,6 +67,14 @@ interface Area {
   r: number;
   umur: number;
   lama: number;
+  cahaya: SumberCahaya | null;
+  uap: Sprite[];
+}
+
+interface Bola {
+  rupa: Mesh<BufferGeometry, MeshBasicMaterial>;
+  cahaya: SumberCahaya;
+  sisa: number;
 }
 
 /** Peluru, percikan, area sihir, dan kilat. Hanya tampilan; hasilnya dihitung host. */
@@ -66,6 +84,7 @@ export class Efek {
   private readonly butir = new InstancedMesh(new TetrahedronGeometry(1, 0), new MeshBasicMaterial({ fog: true }), MAKS_PERCIKAN);
   private readonly peluru = new Map<number, Peluru>();
   private area: Area[] = [];
+  private readonly bola = new Map<number, Bola>();
   private petir: { garis: LineSegments; sisa: number }[] = [];
   private readonly kilat = new PointLight(0xffb070, 0, 14, 1.6);
   private kuatKilat = 0;
@@ -95,6 +114,8 @@ export class Efek {
       if (p.jenis === 'bola') this.nyalakan(k.x, k.y, k.z, 9, WARNA_PELURU.bola);
       this.buang(k.n);
     } else if (k.j === 'area') this.bentangkan(k);
+    else if (k.j === 'bola') this.jatuhkanBola(k);
+    else if (k.j === 'bolaHabis') this.buangBola(k.n);
     else if (k.j === 'petir') this.sambar(k.dari, k.ke);
   }
 
@@ -110,6 +131,13 @@ export class Efek {
       if (p.umur > 3) this.buang(n);
     }
     this.area = this.area.filter((a) => this.gerakArea(a, dt, waktu));
+    for (const [n, b] of this.bola) {
+      b.sisa -= dt;
+      b.rupa.position.y = 0.55 + Math.sin(waktu * 2.6 + n) * 0.09;
+      b.rupa.rotation.y = waktu * 1.6;
+      b.rupa.scale.setScalar((1 + 0.08 * Math.sin(waktu * 6)) * Math.min(1, b.sisa));
+      if (b.sisa <= 0) this.buangBola(n);
+    }
     this.petir = this.petir.filter((p) => {
       p.sisa -= dt;
       if (p.sisa > 0) return true;
@@ -143,6 +171,12 @@ export class Efek {
     for (const n of [...this.peluru.keys()]) this.buang(n);
     for (const a of this.area) this.buangArea(a);
     this.area = [];
+    for (const n of [...this.bola.keys()]) this.buangBola(n);
+  }
+
+  /** Cahaya dari area dan bola nyawa, untuk dipinjami lampu. */
+  get sumber(): SumberCahaya[] {
+    return [...this.area.flatMap((a) => a.cahaya ?? []), ...[...this.bola.values()].map((b) => b.cahaya)];
   }
 
   private nyalakan(x: number, y: number, z: number, kuat: number, warna: number): void {
@@ -202,13 +236,15 @@ export class Efek {
     const bahan = new MeshBasicMaterial({ color: warna, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
     const bentuk =
       k.jenis === 'perisai' ? new IcosahedronGeometry(1.05, 1).scale(0.75, 1, 0.75).translate(0, 0.95, 0)
-      : MENETAP.has(k.jenis) ? new RingGeometry(k.jenis === 'cahaya' ? 0.05 : k.r * 0.93, k.r, 40).rotateX(-Math.PI / 2)
+      : MENETAP.has(k.jenis) ? new RingGeometry(k.jenis === 'cahaya' || k.jenis === 'uap' ? 0.05 : k.r * 0.93, k.r, 40).rotateX(-Math.PI / 2)
       : new CylinderGeometry(1, 1, 0.35, 40, 1, true).translate(0, 0.18, 0);
     const rupa = new Mesh<BufferGeometry, MeshBasicMaterial>(bentuk, bahan);
     rupa.position.set(k.x, k.jenis === 'ledakan' ? 0.05 : k.y + 0.06, k.z);
     rupa.renderOrder = 6;
     this.grup.add(rupa);
-    this.area.push({ jenis: k.jenis, rupa, r: k.r, umur: 0, lama: k.lama });
+    const terang = TERANG_AREA[k.jenis];
+    const cahaya = terang ? { x: k.x, y: k.y + 1.7, z: k.z, terang, warna, fase: k.x } : null;
+    this.area.push({ jenis: k.jenis, rupa, r: k.r, umur: 0, lama: k.lama, cahaya, uap: k.jenis === 'uap' ? this.kepulkan(rupa, k.r) : [] });
     if (k.jenis === 'ledakan') {
       this.nyalakan(k.x, k.y + 0.5, k.z, 26, warna);
       this.semburkan(k.x, k.y + 0.2, k.z, 40, 0xff8a3a, 6, 0.05);
@@ -226,10 +262,16 @@ export class Efek {
     const { x, z } = a.rupa.position;
     if (a.jenis === 'perisai') bahan.opacity = 0.1 * Math.min(1, sisa) * (1 + 0.3 * Math.sin(waktu * 5));
     else if (MENETAP.has(a.jenis)) {
-      bahan.opacity = (a.jenis === 'cahaya' ? 0.09 : 0.35) * Math.min(1, sisa * 2) * (0.85 + 0.15 * Math.sin(waktu * 9));
+      bahan.opacity = (a.jenis === 'cahaya' || a.jenis === 'uap' ? 0.09 : 0.35) * Math.min(1, sisa * 2) * (0.85 + 0.15 * Math.sin(waktu * 9));
       const s = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * a.r;
       if (a.jenis === 'api' && Math.random() < dt * 60) this.semburkan(x + Math.cos(s) * r, 0.05, z + Math.sin(s) * r, 1, 0xff7a2a, 0.3, 0.05, 1.4);
+      a.uap.forEach((u, i) => {
+        u.position.y += dt * 0.22;
+        u.material.rotation += dt * (i % 2 ? 0.2 : -0.15);
+        u.material.opacity = 0.34 * Math.min(1, a.umur * 2.5, sisa);
+      });
+      if (a.jenis === 'umpan' && Math.random() < dt * 14) this.semburkan(x, 0.4 + Math.random() * 1.2, z, 1, WARNA_AREA.umpan, 1.4, 0.03, 0.3);
       if (a.jenis === 'panah' && Math.random() < dt * 45) this.jatuhkanPanah(x + Math.cos(s) * r, z + Math.sin(s) * r);
     } else {
       const t = a.umur / a.lama;
@@ -248,7 +290,40 @@ export class Efek {
     p.umur = 3 - 5 / 26;
   }
 
+  private jatuhkanBola(k: Extract<Kejadian, { j: 'bola' }>): void {
+    const rupa = new Mesh<BufferGeometry, MeshBasicMaterial>(new IcosahedronGeometry(0.085, 1), new MeshBasicMaterial({ color: 0xffc4b0 }));
+    const pendar = new Sprite(BAHAN_PENDAR_BOLA);
+    BAHAN_PENDAR_BOLA.map ??= teksturPendar();
+    pendar.scale.setScalar(0.75);
+    rupa.add(pendar);
+    rupa.position.set(k.x, 0.55, k.z);
+    this.grup.add(rupa);
+    this.bola.set(k.n, { rupa, sisa: k.lama, cahaya: { x: k.x, y: 0.9, z: k.z, terang: 3.5, warna: WARNA_BOLA, fase: k.n } });
+  }
+
+  private buangBola(n: number): void {
+    const b = this.bola.get(n);
+    if (!b) return;
+    this.bola.delete(n);
+    b.rupa.removeFromParent();
+    b.rupa.geometry.dispose();
+    b.rupa.material.dispose();
+  }
+
+  private kepulkan(rupa: Mesh, r: number): Sprite[] {
+    return Array.from({ length: GUMPALAN_UAP }, (_, i) => {
+      const u = new Sprite(new SpriteMaterial({ map: teksturPendar(), color: WARNA_AREA.uap, transparent: true, opacity: 0, depthWrite: false }));
+      const s = (i / GUMPALAN_UAP) * Math.PI * 2 + Math.random();
+      const j = r * 0.75 * Math.sqrt(Math.random());
+      u.position.set(Math.cos(s) * j, 0.5 + Math.random() * 1.1, Math.sin(s) * j);
+      u.scale.setScalar(r * (0.55 + Math.random() * 0.4));
+      rupa.add(u);
+      return u;
+    });
+  }
+
   private buangArea(a: Area): void {
+    for (const u of a.uap) u.material.dispose();
     a.rupa.removeFromParent();
     a.rupa.geometry.dispose();
     a.rupa.material.dispose();

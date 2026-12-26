@@ -26,11 +26,9 @@ export class KumpulanLampu {
       if (!tetap && l.kuat < 0.04) {
         l.kuat = 0;
         l.milik = sisa.shift() ?? null;
-        if (l.milik) {
-          l.cahaya.position.set(l.milik.x, l.milik.y, l.milik.z);
-          l.cahaya.color.set(l.milik.warna);
-        }
+        if (l.milik) l.cahaya.color.set(l.milik.warna);
       }
+      if (l.milik) l.cahaya.position.set(l.milik.x, l.milik.y, l.milik.z);
       l.cahaya.intensity = l.milik ? l.milik.terang * l.kuat * kedip(waktu, l.milik.fase) : 0;
     }
   }

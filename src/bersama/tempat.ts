@@ -29,3 +29,8 @@ export function bangunTempat(tim: KeadaanTim): Ruangan {
   const simpul = simpulKini(tim);
   return tim.tempat.jenis === 'dungeon' && simpul ? susunDungeon(simpul, tim.ekspedisi!.wilayah) : RUANGAN_UJI;
 }
+
+/** Pintu Ruang Persenjataan masih tertutup, jadi tim masih memilih perlengkapan. */
+export function masihBersiap(tim: KeadaanTim, ruangan: Ruangan): boolean {
+  return ruangan.objek.some((o) => o.jenis === 'pintu' && o.bagian === 0 && !!tim.objek[o.id]);
+}

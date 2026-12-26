@@ -15,7 +15,7 @@ Baca di `docs/desain.md`: Armor; Kartu dan tanda (Enam tanda, Tanda menurut pera
 
 ## Selesai jika
 
-- [ ] Efek armor mati dan hidup dengan benar saat ganti senjata atau armor hancur.
-- [ ] Kombinasi terkuat tidak melewati ketiga batas buff, dibuktikan dengan tes yang mencoba semua kombinasi.
-- [ ] Buku, bell tree, dan perisai tidak pernah mendapat tanda di luar daftarnya.
-- [ ] Setiap anomali terasa tanpa penangkal dan berkurang dengan penangkal.
+- [x] Efek armor mati dan hidup dengan benar saat ganti senjata atau armor hancur.
+- [x] Kombinasi terkuat tidak melewati ketiga batas buff, dibuktikan dengan tes yang mencoba semua kombinasi.
+- [x] Buku, bell tree, dan perisai tidak pernah mendapat tanda di luar daftarnya.
+- [x] Setiap anomali terasa tanpa penangkal dan berkurang dengan penangkal.

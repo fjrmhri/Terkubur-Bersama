@@ -1,9 +1,10 @@
 import './antarmuka/gaya.css';
 import { Fisika, tinggiMata } from '../bersama/gerak';
-import type { Senjata } from '../bersama/perlengkapan';
+import { tolakBekal } from '../bersama/bekal';
+import type { Barang } from '../bersama/perlengkapan';
 import { letakMeja, type Objek, type Ruangan } from '../bersama/ruangan';
 import { jarakDariVolume } from '../bersama/suara';
-import { petaTim, simpulKini } from '../bersama/tempat';
+import { masihBersiap, petaTim, simpulKini } from '../bersama/tempat';
 import { LOKASI } from '../data/lokasi';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { dataSenjata } from '../data/senjata';
@@ -46,7 +47,7 @@ let terputus = false;
 let anggotaLama = new Map<number, string>();
 let posisiLama = { x: 0, z: 0 };
 let laju = 0;
-let tawaran: Senjata | null = null;
+let tawaran: Barang | null = null;
 let dilihat: Objek | null = null;
 /** Tempat yang sudah digambar. */
 let tempatKini: Ruangan = RUANGAN_UJI;
@@ -97,6 +98,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
       adegan.terpukul();
       main.terpukul();
     } else if (k.j === 'kena' && k.oleh === s.id) main.mengenai(k.keras);
+    else if (k.j === 'armorHancur') main.beriKabar(k.id === s.id ? 'Armormu hancur.' : `Armor ${s.anggota.find((a) => a.id === k.id)?.nama ?? 'temanmu'} hancur.`);
   };
   s.onAksi = (a) => adegan.aksi(a);
   s.onTempat = () => pindahTempat();
@@ -105,7 +107,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (tempatKini === s.ruangan) adegan.aturTim(s.tim, s.id);
     main.aturTim(s.tim, s.id);
     const memilih = ekspedisi.terbuka;
-    ekspedisi.atur(s.tim, s.id, s.anggota, s.sayaHost);
+    ekspedisi.atur(s.tim, s.id, s.anggota, s.sayaHost, masihBersiap(s.tim, s.ruangan));
     if (memilih !== ekspedisi.terbuka) void aturKursor();
     const milik = s.tim.pemain[s.id]?.senjata;
     kendali.pakaiIrama = !!milik && dataSenjata(milik.id).jenis === 'lonceng';
@@ -222,6 +224,15 @@ kendali.onInteraksi = () => {
 };
 kendali.onTim = (ditahan) => ekspedisi.tampilkanPanel(ditahan);
 kendali.onPeta = () => ekspedisi.tukarPeta();
+kendali.onPalsu = () => sesi?.lakukan({ a: 'palsu' });
+kendali.onAngka = (n) => {
+  if (ekspedisi.pilihDiPanel(n)) return;
+  const bekal = sesi?.tim?.pemain[sesi.id]?.bekal[n];
+  if (!bekal) return;
+  const alasan = tolakBekal(sesi!.tim!, sesi!.id, bekal);
+  if (alasan) main.beriKabar(alasan);
+  else sesi!.lakukan({ a: 'bekal', slot: n });
+};
 ekspedisi.onAksi = (a) => sesi?.lakukan(a);
 ekspedisi.onUlang = () => sesi?.ulangi();
 ekspedisi.onKeluar = keluar;
@@ -237,12 +248,12 @@ addEventListener('pagehide', () => sesi?.keluar());
 
 mulaiDetak((kini) => sesi?.detak(kini));
 
-/** Senjata di meja yang paling dekat dengan titik bidik. */
-function cariTawaran(p: { x: number; y: number; z: number }): Senjata | null {
+/** Barang di meja yang paling dekat dengan titik bidik. */
+function cariTawaran(p: { x: number; y: number; z: number }): Barang | null {
   const o = tempatKini.objek.find((b) => b.jenis === 'meja');
   const isi = sesi?.tim?.meja ?? [];
   if (!o || Math.hypot(o.x - p.x, o.z - p.z) > 8) return null;
-  let pilih: Senjata | null = null;
+  let pilih: Barang | null = null;
   let terkecil = SUDUT_LIHAT;
   const mata = p.y + tinggiMata(sesi!.prediksi!.kini.jongkok);
   const c = Math.cos(kendali.angguk);

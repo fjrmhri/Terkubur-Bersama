@@ -5,6 +5,7 @@ import { bangunTempat } from '../../bersama/tempat';
 import type { Aksi } from '../../bersama/tubuh';
 import { bolehMulai, pilihHost, type Anggota, type PesanDariServer } from '../../bersama/pesan';
 import { peredamJarak, type Titik3 } from '../../bersama/suara';
+import { DEBUFF, VOICE_TULI } from '../../data/debuff';
 import { JARINGAN } from '../../data/jaringan';
 import type { Ruangan } from '../../bersama/ruangan';
 import type { Kejadian } from './kejadian';
@@ -408,11 +409,12 @@ export class Sesi {
   private aturVoice(kini: number): void {
     const dunia = this.dunia(kini);
     const saya = this.prediksi?.kini;
+    const tuli = (dunia?.pemain.find((p) => p.id === this.id)?.debuff ?? 0) & (1 << DEBUFF.indexOf('tuli'));
     for (const a of this.anggota) {
       if (a.id === this.id) continue;
       const dia = dunia?.pemain.find((p) => p.id === a.id);
       let penguat = saya || dia ? 0 : 1;
-      if (saya && dia) penguat = peredamJarak(Math.hypot(saya.x - dia.x, saya.y - dia.y, saya.z - dia.z));
+      if (saya && dia) penguat = peredamJarak(Math.hypot(saya.x - dia.x, saya.y - dia.y, saya.z - dia.z)) * (tuli ? VOICE_TULI : 1);
       this.suara.aturVolume(a.id, penguat);
     }
   }

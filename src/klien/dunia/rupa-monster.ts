@@ -11,13 +11,15 @@ import {
   IcosahedronGeometry,
   LatheGeometry,
   MeshLambertMaterial,
+  Sprite,
+  SpriteMaterial,
   TubeGeometry,
   Vector2,
   Vector3,
 } from 'three';
 import type { IdMonster } from '../../data/monster';
 import { EFEK, type PotretMonster } from '../jaringan/simulasi';
-import { BAHAN_DASAR, gabungBersama, olah, warnaiTitik } from './bentuk';
+import { BAHAN_DASAR, gabungBersama, olah, teksturPendar, warnaiTitik } from './bentuk';
 
 const KULIT = 0x777a70;
 const KULIT_GELAP = 0x454039;
@@ -27,6 +29,15 @@ const TULANG = 0xa8a390;
 const LAMA_KILAT = 0.16;
 const LAMA_MATI = 1.6;
 
+let bahanNadi: SpriteMaterial | null = null;
+/** Denyut merah yang tetap terlihat di balik dinding. */
+function nadi(): Sprite {
+  bahanNadi ??= new SpriteMaterial({ map: teksturPendar(), color: 0xe04836, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+  const s = new Sprite(bahanNadi);
+  s.renderOrder = 8;
+  return s;
+}
+
 /** Yang sama di semua monster: letak, kilat saat terkena, warna efek, dan rebah saat mati. */
 export abstract class RupaMonster {
   readonly grup = new Group();
@@ -35,6 +46,7 @@ export abstract class RupaMonster {
   protected fase = Math.random() * 6;
   private kilat = 0;
   private mati = 0;
+  private nadi: Sprite | null = null;
 
   /** Menggerakkan bagian tubuh. `pukul` 0 sampai 1 selama ancang-ancang serangan. */
   protected abstract animasi(m: PotretMonster, waktu: number, dt: number): void;
@@ -56,6 +68,15 @@ export abstract class RupaMonster {
     else e.setHex(0);
   }
 
+  /** Denyut Nadi: menandai musuh yang berdarah, juga di balik dinding. */
+  aturNadi(tampil: boolean, tinggi: number, waktu: number): void {
+    if (tampil && !this.nadi) this.grup.add((this.nadi = nadi()));
+    if (!this.nadi) return;
+    this.nadi.visible = tampil;
+    this.nadi.position.y = tinggi * 0.6;
+    this.nadi.scale.setScalar(0.9 + 0.35 * Math.max(0, Math.sin(waktu * 6.5)) ** 3);
+  }
+
   kena(): void {
     this.kilat = LAMA_KILAT;
   }
@@ -65,6 +86,7 @@ export abstract class RupaMonster {
     this.mati += dt;
     const t = Math.min(1, this.mati / 0.45);
     this.bahan.emissive.setHex(0);
+    if (this.nadi) this.nadi.visible = false;
     this.grup.rotation.z = t * t * 1.45;
     this.grup.position.y -= this.mati > 0.7 ? dt * 0.9 : 0;
     return this.mati < LAMA_MATI;

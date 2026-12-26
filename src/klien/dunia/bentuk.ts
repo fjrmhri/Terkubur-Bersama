@@ -6,6 +6,7 @@ import {
   MeshLambertMaterial,
   Vector3,
   type BufferGeometry,
+  CanvasTexture,
   type ColorRepresentation,
   type Material,
 } from 'three';
@@ -100,6 +101,22 @@ export function gabung(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+let pendarBersama: CanvasTexture | null = null;
+/** Bulatan putih bertepi lembut, untuk uap, pendar, dan denyut. */
+export function teksturPendar(): CanvasTexture {
+  if (pendarBersama) return pendarBersama;
+  const kanvas = document.createElement('canvas');
+  kanvas.width = kanvas.height = 64;
+  const c = kanvas.getContext('2d')!;
+  const g = c.createRadialGradient(32, 32, 1, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  return (pendarBersama = new CanvasTexture(kanvas));
 }
 
 const geometriBersama = new Map<string, BufferGeometry>();

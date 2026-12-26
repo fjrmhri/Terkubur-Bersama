@@ -2,16 +2,16 @@ import type { Anggota } from '../../bersama/pesan';
 import { PULANG, type KeadaanTim } from '../../bersama/perlengkapan';
 import { cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
-import { kartuTimAktif } from '../../bersama/tanda';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
 import { dataKartu, NAMA_JENIS_KARTU, type IdKartu } from '../../data/kartu';
 import { LOKASI } from '../../data/lokasi';
-import { DATA_JENIS, dataSenjata, RARITY } from '../../data/senjata';
+import { DATA_JENIS } from '../../data/senjata';
 import { NAMA_TANDA, WARNA_TANDA } from '../../data/tanda';
 import { WILAYAH } from '../../data/wilayah';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import type { AksiTim } from '../jaringan/simulasi';
 import { ikonTanda } from './ikon';
+import { PanelTim } from './panel-tim';
 import { gambarPeta, isiCabang } from './peta';
 import { el } from './unsur';
 
@@ -26,7 +26,8 @@ function teksKartu(id: IdKartu): string {
 /** Pilihan di antara dungeon: kartu, cabang peta, dan hasil. Juga panel tim dan peta yang bisa dibuka kapan saja. */
 export class LayarEkspedisi {
   readonly unsur = el('div', { class: 'pilihan-tim', hidden: true });
-  readonly panel = el('aside', { class: 'panel-tim lembar', hidden: true, 'aria-label': 'Tim, tanda, dan kartu' });
+  private readonly panelTim = new PanelTim();
+  readonly panel = this.panelTim.unsur;
   readonly petaKini = el('aside', { class: 'peta-kini lembar', hidden: true, 'aria-label': 'Peta cabang' });
   onAksi: (a: AksiTim) => void = () => {};
   onUlang: () => void = () => {};
@@ -38,8 +39,10 @@ export class LayarEkspedisi {
   private id = 0;
   private pilihan: (() => void)[] = [];
   private babak = '';
+  private bersiap = false;
 
   constructor() {
+    this.panelTim.onAksi = (a) => this.onAksi(a);
     addEventListener('keydown', (e) => {
       if (this.unsur.hidden || e.repeat || e.target instanceof HTMLInputElement) return;
       const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
@@ -55,14 +58,16 @@ export class LayarEkspedisi {
     return !this.unsur.hidden;
   }
 
-  atur(tim: KeadaanTim, id: number, anggota: readonly Anggota[], host: boolean): void {
+  /** `bersiap` berarti pintu Ruang Persenjataan masih tertutup. */
+  atur(tim: KeadaanTim, id: number, anggota: readonly Anggota[], host: boolean, bersiap: boolean): void {
     this.tim = tim;
+    this.bersiap = bersiap;
     this.id = id;
     this.anggota = anggota;
     this.pilihan = [];
     const buka = tim.babak !== 'dungeon' && !!tim.ekspedisi;
     this.unsur.hidden = !buka;
-    if (!this.panel.hidden) this.isiPanel();
+    if (!this.panel.hidden) this.panelTim.isi(tim, id, anggota, bersiap);
     if (!this.petaKini.hidden) this.isiPeta();
     if (buka) {
       const isi = tim.babak === 'kartu' ? this.kartu() : tim.babak === 'peta' ? this.peta() : this.hasil(host);
@@ -84,7 +89,12 @@ export class LayarEkspedisi {
   tampilkanPanel(buka: boolean): void {
     if (this.panel.hidden === !buka) return;
     this.panel.hidden = !buka || !this.tim;
-    if (!this.panel.hidden) this.isiPanel();
+    if (!this.panel.hidden) this.panelTim.isi(this.tim!, this.id, this.anggota, this.bersiap);
+  }
+
+  /** Mengembalikan false kalau panel tim sedang tertutup. */
+  pilihDiPanel(n: number): boolean {
+    return this.panelTim.pilih(n);
   }
 
   tukarPeta(): void {
@@ -183,26 +193,6 @@ export class LayarEkspedisi {
       gambarPeta(tim),
       el('p', {}, `Sekarang di ${LOKASI[kini.jenis].nama}. Setelah ini:`),
       el('div', { class: 'jejer-cabang' }, ...cabangBerikut(tim).map((s) => el('div', { class: 'cabang' }, isiCabang(s)))),
-    );
-  }
-
-  private isiPanel(): void {
-    const tim = this.tim!;
-    const e = tim.ekspedisi;
-    const daftarKartu = (id: readonly IdKartu[]) => el('ul', { class: 'daftar-kartu' }, ...id.map((k) => el('li', {}, ikonTanda(dataKartu(k).tanda), el('b', {}, dataKartu(k).nama), el('span', { class: 'redup' }, dataKartu(k).efek))));
-    this.panel.replaceChildren(
-      ...Object.entries(tim.pemain).map(([i, b]) => {
-        const s = b.senjata;
-        return el('section', {},
-          this.tanda(Number(i)),
-          s ? el('p', { class: 'baris-tanda' }, ikonTanda(s.tanda), el('span', { style: `color:${RARITY[s.rarity].warna}` }, dataSenjata(s.id).nama), el('span', { class: 'redup' }, `level ${s.level}`)) : el('p', { class: 'redup' }, 'Belum memilih senjata'),
-          b.kartu.length ? daftarKartu(b.kartu) : null,
-        );
-      }),
-      ...(e ? [
-        kartuTimAktif(tim).length ? el('section', {}, el('h3', {}, 'Kartu tim'), daftarKartu(kartuTimAktif(tim))) : null,
-        el('section', {}, el('h3', {}, 'Terkumpul'), el('p', {}, BAHAN.filter((b) => e.hasil[b]).map((b) => `${e.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') || 'Belum ada'), el('p', { class: 'redup' }, `${e.xp} XP, ${e.jiwa} Jiwa`)),
-      ].filter((n) => n !== null) : []),
     );
   }
 }

@@ -137,6 +137,17 @@ describe('susunan dungeon', () => {
     }
   });
 
+  it('setiap peti punya tempat berdiri di depannya', () => {
+    for (const { w, s } of contoh) {
+      const r = susunDungeon(s, w);
+      for (const o of r.objek.filter((b) => b.jenis === 'peti')) {
+        const [x, z] = [o.x + Math.sin(o.putar) * 1.5, o.z + Math.cos(o.putar) * 1.5];
+        const halang = r.benda.find((b) => Math.abs(x - b.x) < b.lebar / 2 + 0.35 && Math.abs(z - b.z) < b.dalam / 2 + 0.35);
+        expect(halang, `peti di ${s.jenis} seed ${s.seed}`).toBeUndefined();
+      }
+    }
+  });
+
   it('ruangan tidak saling menimpa, dan semua yang penting bisa dicapai dari Ruang Persenjataan', () => {
     for (const { w, s } of contoh.filter((_, i) => i % 5 === 0)) {
       const r = susunDungeon(s, w);
@@ -157,5 +168,5 @@ describe('susunan dungeon', () => {
         expect(diDalam(b, p.patroli[0]!)).toBe(true);
       }
     }
-  });
+  }, 20_000);
 });

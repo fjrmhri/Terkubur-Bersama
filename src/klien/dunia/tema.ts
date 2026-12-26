@@ -1,3 +1,4 @@
+import type { IdAnomali } from '../../data/anomali';
 import type { NomorWilayah } from '../../data/wilayah';
 
 /** Warna dan suasana satu wilayah. */
@@ -28,3 +29,24 @@ const HUTAN: Tema = {
 };
 
 export const TEMA: Record<NomorWilayah, Tema> = { 1: HUTAN, 2: HUTAN, 3: HUTAN, 4: HUTAN, 5: HUTAN };
+
+/** Perubahan suasana selama satu anomali. */
+export interface Suasana {
+  warna: number;
+  /** Seberapa jauh kabut berubah ke warna itu, 0 sampai 1. */
+  campur: number;
+  pekat?: number;
+  /** Pengali cahaya langit dan bulan. */
+  cahaya?: number;
+  bulan?: number;
+}
+
+export const SUASANA: Partial<Record<IdAnomali, Suasana>> = {
+  gelapTotal: { warna: 0x020202, campur: 1, cahaya: 0.04 },
+  kabutRacun: { warna: 0x2f3b14, campur: 0.8, pekat: 1.2, cahaya: 0.85 },
+  rawaDarah: { warna: 0x35110d, campur: 0.65 },
+  karat: { warna: 0x3a2412, campur: 0.55 },
+  beku: { warna: 0x26384a, campur: 0.7, pekat: 1.1 },
+  cerminTerkutuk: { warna: 0x2b2745, campur: 0.55 },
+  bulanDarah: { warna: 0x42100c, campur: 0.6, bulan: 0xd8402c },
+};

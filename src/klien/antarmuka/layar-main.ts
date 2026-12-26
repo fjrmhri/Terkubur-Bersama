@@ -1,17 +1,25 @@
 import type { Anggota } from '../../bersama/pesan';
-import type { KeadaanTim, Senjata } from '../../bersama/perlengkapan';
-import { sifatPemain } from '../../bersama/sifat';
+import { durabilityMaks } from '../../bersama/armor';
+import type { Armor, Barang, KeadaanTim } from '../../bersama/perlengkapan';
+import { anomaliTerasa, sifatPemain } from '../../bersama/sifat';
+import type { TandaAktif } from '../../bersama/tanda';
+import { dataAnomali } from '../../data/anomali';
+import { dataArmor } from '../../data/armor';
+import { dataBekal } from '../../data/bekal';
+import { DATA_DEBUFF, DEBUFF } from '../../data/debuff';
 import { JATUH } from '../../data/karakter';
 import { KETERANGAN_TOMBOL, namaKode, type NamaTombol } from '../../data/kontrol';
-import { DATA_JENIS, dataSenjata, IRAMA, NAMA_IRAMA, RARITY } from '../../data/senjata';
+import { DATA_JENIS, dataSenjata, IRAMA, NAMA_IRAMA, RARITY, type JenisSenjata } from '../../data/senjata';
 import { VOLUME } from '../../data/suara';
+import { NAMA_TANDA } from '../../data/tanda';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import type { StatusHost } from '../jaringan/sesi';
 import type { PotretPemain } from '../jaringan/simulasi';
 import type { ModeBicara } from '../suara/mikrofon';
-import { ikonIrama, ikonTanda } from './ikon';
+import { ikonAnomali, ikonArmor, ikonBekal, ikonDebuff, ikonIrama, ikonTanda } from './ikon';
+import { kartuBarang } from './kartu-armor';
 import type { LayarEkspedisi } from './layar-ekspedisi';
-import { angka, kartuSenjata } from './kartu-senjata';
+import { angka } from './kartu-senjata';
 import { pilihanMode } from './layar-lobi';
 import { Lilin } from './lilin';
 import type { Petunjuk } from './petunjuk';
@@ -27,8 +35,8 @@ export interface KeadaanHud {
   stamina: number;
   staminaMaks: number;
   jedaJurus: number;
-  /** Senjata di meja yang sedang dilihat. */
-  tawaran: Senjata | null;
+  /** Senjata atau armor di meja yang sedang dilihat. */
+  tawaran: Barang | null;
   /** Benda lain yang sedang dilihat. */
   petunjuk: Petunjuk | null;
   roda: { terbuka: boolean; irama: number };
@@ -39,6 +47,8 @@ interface BarisTeman {
   nyawa: HTMLElement;
   keterangan: HTMLElement;
 }
+
+const teksTanda = (t: TandaAktif) => `${NAMA_TANDA[t.tanda]} ${t.besar ? 'besar' : 'kecil'}`;
 
 /** HUD dan menu selama berada di ruangan. */
 export class LayarMain {
@@ -59,7 +69,13 @@ export class LayarMain {
   private readonly senjata = el('section', { class: 'senjata', 'aria-label': 'Senjata' });
   private readonly jurus = el('div', { class: 'jurus' });
   private readonly sisaJurus = el('span', { class: 'sisa' });
+  private readonly palsu = el('div', { class: 'jurus kecil', hidden: true });
+  private readonly sisaPalsu = el('span', { class: 'sisa' });
   private readonly iramaAktif = el('ul', { class: 'irama-aktif' });
+  private readonly armor = el('p', { class: 'armor-saya', hidden: true });
+  private readonly anomali = el('ul', { class: 'anomali', 'aria-label': 'Anomali' });
+  private readonly bekal = el('ul', { class: 'bekal', 'aria-label': 'Bekal' });
+  private readonly pengaruh = el('ul', { class: 'pengaruh', role: 'status' });
   private readonly tawaran = el('div', { class: 'tawaran', role: 'status' });
   private readonly roda = el('div', { class: 'roda' }, ...IRAMA.map((i) => el('div', { class: `irama ${i}` }, ikonIrama(i), el('span', {}, NAMA_IRAMA[i]))));
   private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
@@ -72,7 +88,11 @@ export class LayarMain {
   private readonly tuts = el('dl', { class: 'tuts' });
   private readonly tempatMode = el('div');
   private readonly daftarBisu = el('ul', { class: 'anggota' });
-  private tawaranKini: Senjata | null = null;
+  private tawaranKini: Barang | null = null;
+  private jenisSaya: JenisSenjata | null = null;
+  private armorSaya: Armor | null = null;
+  private armorTampil = '';
+  private jedaPalsu = 1;
   private tombol: Record<NamaTombol, string> | null = null;
   private cooldown = 1;
   private waktu = 0;
@@ -94,7 +114,7 @@ export class LayarMain {
     this.unsur = el('main', { class: 'layar main' },
       this.luka, this.bidik, this.teman,
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.mik, this.senjata, this.tawaran, this.petunjuk, this.kabar, this.roda, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.tempatObrolan, this.menu, this.ajakan,
+      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.kabar, this.roda, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -151,26 +171,51 @@ export class LayarMain {
   }
 
   aturTim(tim: KeadaanTim, idSaya: number): void {
-    const s = tim.pemain[idSaya]?.senjata;
+    const saya = tim.pemain[idSaya];
+    const s = saya?.senjata;
+    const sifat = sifatPemain(tim, idSaya);
     for (const [id, b] of this.barisTeman) {
       const milik = tim.pemain[id]?.senjata;
-      b.keterangan.replaceChildren(...(milik ? [ikonTanda(milik.tanda), DATA_JENIS[dataSenjata(milik.id).jenis].nama] : []));
+      const { tanda } = sifatPemain(tim, id);
+      b.keterangan.replaceChildren(...(milik ? [DATA_JENIS[dataSenjata(milik.id).jenis].nama] : []), ...(tanda ? [ikonTanda(tanda.tanda), teksTanda(tanda)] : []));
     }
+    this.aturAnomali(tim, idSaya);
+    this.bekal.replaceChildren(...(saya?.bekal ?? []).flatMap((b, i) => (b ? [el('li', { title: dataBekal(b).nama }, el('kbd', {}, String((i + 1) % 10)), ikonBekal(b))] : [])));
+    this.jenisSaya = sifat.jenis;
+    this.armorSaya = saya?.armor ?? null;
+    this.armorTampil = '';
+    this.palsu.hidden = !sifat.daya.suaraPalsu;
+    this.jedaPalsu = sifat.daya.suaraPalsu?.jeda ?? 1;
     this.senjata.hidden = !s;
     if (!s) return;
     const data = dataSenjata(s.id);
     const jenis = DATA_JENIS[data.jenis];
-    this.cooldown = jenis.jurus.cooldown * sifatPemain(tim, idSaya).cooldown;
+    this.cooldown = jenis.jurus.cooldown * sifat.cooldown;
+    this.palsu.replaceChildren(el('kbd', {}, namaKode(this.tombol?.palsu ?? 'KeyX')), this.sisaPalsu);
     this.jurus.replaceChildren(el('kbd', {}, namaKode(this.tombol?.jurus ?? 'KeyQ')), this.sisaJurus);
     this.senjata.replaceChildren(
       el('div', { class: 'nama-senjata' },
         el('strong', { style: `color:${RARITY[s.rarity].warna}` }, data.nama),
         el('span', { class: 'baris-tanda' }, ikonTanda(s.tanda), `Level ${s.level}`),
         el('span', { class: 'redup' }, jenis.jurus.nama),
+        sifat.tanda && el('span', { class: `baris-tanda tanda-saya ${sifat.tanda.besar ? 'besar' : ''}` }, ikonTanda(sifat.tanda.tanda), teksTanda(sifat.tanda)),
       ),
-      this.jurus,
+      el('div', { class: 'para-jurus' }, this.jurus, this.palsu),
+      this.armor,
       this.iramaAktif,
     );
+  }
+
+  private aturAnomali(tim: KeadaanTim, idSaya: number): void {
+    const terasa = anomaliTerasa(tim, idSaya);
+    const bekal = tim.pemain[idSaya]?.bekal ?? [];
+    this.anomali.replaceChildren(...(tim.babak === 'dungeon' ? (tim.ekspedisi?.anomali ?? []) : []).map((a) => {
+      const { nama, efek, penangkal } = dataAnomali(a);
+      const kena = terasa.includes(a);
+      const slot = penangkal ? bekal.indexOf(penangkal) : -1;
+      const cara = !penangkal ? ['Tanpa penangkal'] : !kena ? [`Ditangkal ${dataBekal(penangkal).nama}`] : slot < 0 ? [`Penangkal: ${dataBekal(penangkal).nama}`] : [el('kbd', {}, String((slot + 1) % 10)), ` ${dataBekal(penangkal).nama}`];
+      return el('li', { class: kena ? 'kena' : 'ditangkal', title: efek }, el('span', {}, el('b', {}, nama), el('small', {}, ...cara)), ikonAnomali(a));
+    }));
   }
 
   aturMikrofon(keadaan: { ada: boolean; terbuka: boolean; mode: ModeBicara }): void {
@@ -190,6 +235,21 @@ export class LayarMain {
     const teks = sisa > 0 ? angka(Math.ceil(sisa), 0) : '';
     if (this.sisaJurus.textContent !== teks) this.sisaJurus.textContent = teks;
 
+    const sisaPalsu = k.saya?.jedaPalsu ?? 0;
+    this.palsu.style.setProperty('--sisa', String(Math.min(1, sisaPalsu / this.jedaPalsu)));
+    this.palsu.classList.toggle('siap', sisaPalsu <= 0);
+    const teksPalsu = sisaPalsu > 0 ? angka(Math.ceil(sisaPalsu), 0) : '';
+    if (this.sisaPalsu.textContent !== teksPalsu) this.sisaPalsu.textContent = teksPalsu;
+    this.tampilkanArmor(k.saya?.armor ?? 0);
+    const isi = `${k.saya?.debuff ?? 0}${k.saya?.sembunyi}`;
+    if (this.pengaruh.dataset.isi !== isi) {
+      this.pengaruh.dataset.isi = isi;
+      this.pengaruh.replaceChildren(
+        ...DEBUFF.filter((_, i) => (k.saya?.debuff ?? 0) & (1 << i)).map((d) => el('li', { title: DATA_DEBUFF[d].efek }, ikonDebuff(d), DATA_DEBUFF[d].nama)),
+        ...(k.saya?.sembunyi ? [el('li', { class: 'baik' }, ikonTanda('bayangan'), 'Tidak terlihat')] : []),
+      );
+    }
+
     const irama = IRAMA.filter((_, i) => (k.saya?.irama ?? 0) & (1 << i));
     if (this.iramaAktif.childElementCount !== irama.length || this.iramaAktif.dataset.isi !== irama.join()) {
       this.iramaAktif.dataset.isi = irama.join();
@@ -198,7 +258,7 @@ export class LayarMain {
     if (k.tawaran !== this.tawaranKini) {
       this.tawaranKini = k.tawaran;
       this.tawaran.hidden = !k.tawaran;
-      if (k.tawaran) this.tawaran.replaceChildren(kartuSenjata(k.tawaran, el('p', { class: 'ajak-ambil' }, el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE')), 'Ambil')));
+      if (k.tawaran) this.tawaran.replaceChildren(kartuBarang(k.tawaran, this.jenisSaya, el('p', { class: 'ajak-ambil' }, el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE')), 'Ambil')));
     }
     this.tampilkanPetunjuk(k.petunjuk);
     this.roda.hidden = !k.roda.terbuka;
@@ -214,6 +274,18 @@ export class LayarMain {
       b.unsur.classList.toggle('redup', !p || p.jatuh);
       b.nyawa.style.width = `${p ? (p.nyawa / p.nyawaMaks) * 100 : 0}%`;
     }
+  }
+
+  private tampilkanArmor(sisa: number): void {
+    const a = this.armorSaya;
+    const kunci = a ? `${a.n}:${sisa}` : 'kosong';
+    if (kunci === this.armorTampil) return;
+    this.armorTampil = kunci;
+    this.armor.hidden = !a;
+    if (!a) return;
+    const maks = durabilityMaks(a);
+    this.armor.classList.toggle('hancur', sisa <= 0);
+    this.armor.replaceChildren(el('span', { style: `color:${RARITY[a.rarity].warna}` }, dataArmor(a.id).nama), el('b', {}, sisa > 0 ? `${sisa}/${maks}` : 'Hancur'), ikonArmor(sisa / maks, sisa > 0 ? RARITY[a.rarity].warna : '#6b6259'));
   }
 
   /** Kabar singkat untuk seluruh tim, misalnya isi peti. */

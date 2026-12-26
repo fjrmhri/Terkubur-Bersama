@@ -55,15 +55,21 @@ try {
   await tunggu(400);
   // Dibekukan supaya kedua klien dibandingkan pada keadaan akhir yang sama.
   await raka.evaluate(() => (window.uji.sesi.simulasi.monster.get(1).langkah = () => []));
-  await tunggu(500);
-  const [a, b, asli] = [await keadaan(raka), await keadaan(sinta), await raka.evaluate(() => Math.ceil(window.uji.sesi.simulasi.monster.get(1).nyawa))];
-  assert.equal(a.dunia.monster[0].nyawa, asli);
-  assert.equal(b.dunia.monster[0].nyawa, asli);
+  const nyawaAsli = () => raka.evaluate(() => Math.ceil(window.uji.sesi.simulasi.monster.get(1).nyawa));
+  // Api yang tersisa masih mengurangi nyawanya sebentar, jadi ditunggu sampai semuanya sama.
+  await sampai('nyawa Si Telinga sama', async () => {
+    const asli = await nyawaAsli();
+    return [await keadaan(raka), await keadaan(sinta)].every((k) => k.dunia.monster[0].nyawa === asli);
+  });
+  const [a, b, asli] = [await keadaan(raka), await keadaan(sinta), await nyawaAsli()];
   assert.deepEqual(a.dunia.pemain.map((p) => p.nyawa).sort(), b.dunia.pemain.map((p) => p.nyawa).sort());
   lolos(`setelah pertarungan, kedua klien melihat nyawa Si Telinga ${asli} dari ${awal}`);
 
+  await sampai('lilin nyawa sesuai', async () => {
+    const lilin = await sinta.locator('.lilin').first().getAttribute('aria-valuenow');
+    return Number(lilin) === (await keadaan(sinta)).dunia.pemain.find((p) => p.id === idSinta).nyawa;
+  });
   const lilin = await sinta.locator('.lilin').first().getAttribute('aria-valuenow');
-  assert.equal(Number(lilin), b.dunia.pemain.find((p) => p.id === idSinta).nyawa);
   assert.ok(Number(lilin) < 100);
   assert.equal(await raka.evaluate((id) => window.uji.keadaan().dunia.pemain.find((p) => p.id !== id).nyawa, idSinta), 100);
   lolos(`HUD nyawa Sinta menunjukkan ${lilin}, dan tebasannya tidak melukai Raka`);

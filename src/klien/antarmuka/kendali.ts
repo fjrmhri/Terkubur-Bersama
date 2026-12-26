@@ -22,6 +22,9 @@ export class Kendali {
   onInteraksi: () => void = () => {};
   onTim: (ditahan: boolean) => void = () => {};
   onPeta: () => void = () => {};
+  /** Tombol 1 sampai 0, dihitung dari nol. */
+  onAngka: (n: number) => void = () => {};
+  onPalsu: () => void = () => {};
   onKunci: (terkunci: boolean) => void = () => {};
   /** Dipakai uji browser, karena kursor tidak selalu bisa dikunci di sana. */
   paksaAktif = false;
@@ -137,7 +140,10 @@ export class Kendali {
   private tekan(kode: string): void {
     this.ditahan.add(kode);
     const t = this.tombol;
-    if (kode === t.jongkok) this.jongkok = !this.jongkok;
+    const angka = /^Digit(\d)$/.exec(kode);
+    if (angka) this.onAngka((Number(angka[1]) + 9) % 10);
+    else if (kode === t.palsu) this.onPalsu();
+    else if (kode === t.jongkok) this.jongkok = !this.jongkok;
     else if (kode === t.hindar) this.mauHindar = true;
     else if (kode === t.interaksi) this.onInteraksi();
     else if (kode === t.bicara) this.onBicara(true);

@@ -1,7 +1,7 @@
 import type { IdAnomali } from '../data/anomali';
 import type { IdArmor } from '../data/armor';
 import type { Hasil } from '../data/bahan';
-import { SLOT_BEKAL, type IdBekal } from '../data/bekal';
+import { BEKAL_AWAL, SLOT_BEKAL, type IdBekal } from '../data/bekal';
 import type { IdGabungan } from '../data/gabungan';
 import type { IdKartu } from '../data/kartu';
 import type { IdSenjata, JenisStat, Rarity } from '../data/senjata';
@@ -46,6 +46,13 @@ export interface Bawaan {
 export const bawaanKosong = (): Bawaan => ({
   senjata: null, armor: null, kartu: [], pilihTanda: null, bekal: Array.from({ length: SLOT_BEKAL.awal }, () => null), penangkal: [],
 });
+
+/** Bawaan setiap pemain di awal ekspedisi, juga untuk yang baru bergabung di tengahnya. */
+export function bawaanAwal(): Bawaan {
+  const b = bawaanKosong();
+  BEKAL_AWAL.forEach((id, i) => (b.bekal[i] = id));
+  return b;
+}
 
 /** Tempat yang sedang ditempati tim. Setiap klien membangunnya sendiri dari data ini. */
 export interface Tempat {
