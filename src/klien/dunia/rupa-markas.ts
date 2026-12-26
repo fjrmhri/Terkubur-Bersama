@@ -438,9 +438,13 @@ export class RupaMarkas {
     this.gerakPelampung(waktu, pemain);
   }
 
+  get letakApi(): { x: number; z: number } | null {
+    return this.cari('apiUnggun') ?? null;
+  }
+
   /** Pemain yang jongkok di dekat api unggun terlihat duduk. */
   dekatApi(p: Pick<Titik3, 'x' | 'z'>): boolean {
-    const api = this.cari('apiUnggun');
+    const api = this.letakApi;
     return !!api && Math.hypot(api.x - p.x, api.z - p.z) < JARAK_DUDUK;
   }
 

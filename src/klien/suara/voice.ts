@@ -1,4 +1,5 @@
 import type { Titik3 } from '../../bersama/suara';
+import { VOICE_HANTU, type RuangSuara } from '../../data/ruang-suara';
 import type { PenerimaSuara } from '../jaringan/sesi';
 import { konteksAudio } from './mikrofon';
 
@@ -6,6 +7,10 @@ interface Teman {
   elemen: HTMLAudioElement;
   sumber: MediaStreamAudioSourceNode;
   penguat: GainNode;
+  /** Teredam di hutan, dan tipis seperti bisikan untuk hantu. */
+  warna: BiquadFilterNode;
+  gema: GainNode;
+  hantu: boolean;
   arah: PannerNode;
   bisu: boolean;
   sasaran: number;
@@ -16,6 +21,8 @@ export class Voice implements PenerimaSuara {
   private readonly teman = new Map<number, Teman>();
   private readonly dibisukan = new Set<number>();
   private bungkamSampai = 0;
+  private ruang: Pick<RuangSuara, 'basahVoice' | 'redamVoice'> = { basahVoice: 0, redamVoice: 14_000 };
+  private masukGema: AudioNode | null = null;
   /** Pengali volume dari pengaturan. */
   kuat = 1;
 
@@ -32,8 +39,38 @@ export class Voice implements PenerimaSuara {
     penguat.gain.value = 0;
     // Peredaman jarak dihitung sendiri, jadi PannerNode hanya memberi arah.
     const arah = new PannerNode(k, { panningModel: 'HRTF', rolloffFactor: 0 });
-    sumber.connect(penguat).connect(arah).connect(k.destination);
-    this.teman.set(id, { elemen, sumber, penguat, arah, bisu: this.dibisukan.has(id), sasaran: -1 });
+    const warna = k.createBiquadFilter();
+    const gema = k.createGain();
+    sumber.connect(penguat).connect(warna).connect(arah).connect(k.destination);
+    warna.connect(gema);
+    if (this.masukGema) gema.connect(this.masukGema);
+    const t: Teman = { elemen, sumber, penguat, warna, gema, hantu: false, arah, bisu: this.dibisukan.has(id), sasaran: -1 };
+    this.warnai(t);
+    this.teman.set(id, t);
+  }
+
+  /** Gema ruangan dipakai bersama efek suara. */
+  sambungGema(masuk: AudioNode): void {
+    this.masukGema = masuk;
+    for (const t of this.teman.values()) t.gema.connect(masuk);
+  }
+
+  aturRuang(ruang: Pick<RuangSuara, 'basahVoice' | 'redamVoice'>): void {
+    this.ruang = ruang;
+    for (const t of this.teman.values()) this.warnai(t);
+  }
+
+  aturHantu(id: number, hantu: boolean): void {
+    const t = this.teman.get(id);
+    if (!t || t.hantu === hantu) return;
+    t.hantu = hantu;
+    this.warnai(t);
+  }
+
+  private warnai(t: Teman): void {
+    t.warna.type = t.hantu ? 'highpass' : 'lowpass';
+    t.warna.frequency.value = t.hantu ? VOICE_HANTU.batasBawah : this.ruang.redamVoice;
+    t.gema.gain.value = t.hantu ? VOICE_HANTU.basah : this.ruang.basahVoice;
   }
 
   lepas(id: number): void {
@@ -41,6 +78,8 @@ export class Voice implements PenerimaSuara {
     if (!t) return;
     t.sumber.disconnect();
     t.penguat.disconnect();
+    t.warna.disconnect();
+    t.gema.disconnect();
     t.arah.disconnect();
     t.elemen.srcObject = null;
     this.teman.delete(id);

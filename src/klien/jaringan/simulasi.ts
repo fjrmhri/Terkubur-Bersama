@@ -12,6 +12,7 @@ import { sifatPemain, SIFAT_BAWAAN, type Sifat } from '../../bersama/sifat';
 import { levelAnggota, slotBekal } from '../../bersama/simpanan';
 import { jarakDariVolume, jarakLangkah, type SumberSuara } from '../../bersama/suara';
 import { buatSenjata, senjataBerjenis } from '../../bersama/tawaran';
+import { tambahTingkah, type HitunganTingkah } from '../../bersama/tingkah';
 import type { Aksi } from '../../bersama/tubuh';
 import { ANGKA_ANOMALI } from '../../data/anomali';
 import { adalahBos, KALI_DAMAGE_BOS, KALI_NYAWA_BOS } from '../../data/bos';
@@ -25,7 +26,9 @@ import { HANTU, JATUH, KARAKTER } from '../../data/karakter';
 import { PENGALI_NYAWA_PEMAIN, type IdMonster } from '../../data/monster';
 import { ID_KARTU, type IdKartu } from '../../data/kartu';
 import { IRAMA, JENIS_SENJATA, type Irama } from '../../data/senjata';
+import { JARAK_SUARA } from '../../data/suara';
 import { TANDA, type Tanda } from '../../data/tanda';
+import type { Tingkah } from '../../data/tingkah';
 import { WILAYAH, type NomorWilayah } from '../../data/wilayah';
 import { PengaturAdegan } from './adegan';
 import { PengaturBos } from './bos';
@@ -169,6 +172,7 @@ export class Simulasi {
   namaPemain: (id: number) => string = () => '';
   private monsterKe = 0;
   private kejadian: Kejadian[] = [];
+  private tingkah: Record<string, HitunganTingkah> = {};
   private readonly kisi = new Map<string, Kisi>();
   private readonly lingkungan: LingkunganMonster;
 
@@ -303,6 +307,24 @@ export class Simulasi {
 
   catat(k: Kejadian): void {
     this.kejadian.push(k);
+    if (k.j === 'luka' && k.hasil !== 'tangkis') this.hitung(k.id, 'luka', k.jumlah);
+    else if (k.j === 'kena') this.hitung(k.oleh, 'tebas', k.jumlah);
+    else if (k.j === 'jatuh') this.hitung(k.id, 'gugur', 1);
+    else if (k.j === 'sembuh') this.hitung(k.id, 'sembuh', k.jumlah);
+    else if (k.j === 'isyarat') this.hitung(k.id, 'isyarat', 1);
+  }
+
+  /** Dihitung di sini dulu, lalu dipindah ke keadaan tim saat berganti tempat. */
+  private hitung(id: number, jenis: Tingkah, jumlah: number): void {
+    const nama = this.tim.pemain[id]?.nama;
+    if (nama && this.tim.tempat.jenis === 'dungeon') tambahTingkah(this.tingkah, nama, jenis, jumlah);
+  }
+
+  /** Mengambil hitungan sejak pengambilan terakhir. */
+  ambilTingkah(): Record<string, HitunganTingkah> {
+    const t = this.tingkah;
+    this.tingkah = {};
+    return t;
   }
 
   ambilKejadian(): Kejadian[] {
@@ -583,8 +605,11 @@ export class Simulasi {
       }
       const aksi: Aksi[] = [];
       p.gerak = langkahGerak(this.fisika, p.gerak, m, DT_MASUKAN, sifat, aksi);
+      const terdengar = jarakDariVolume(m.volume);
+      if (terdengar) this.hitung(p.id, 'bising', (terdengar / JARAK_SUARA.bicaraNormal) * DT_MASUKAN);
+      if (p.gerak.jongkok) this.hitung(p.id, 'jongkok', DT_MASUKAN);
       for (const a of aksi) this.tempur.laksanakan(p, a);
-      suara = Math.max(suara, jarakLangkah(caraGerak(m, p.gerak)) * langkah * p.sifat.suara, jarakDariVolume(m.volume) * p.sifat.voice * p.sifat.suara);
+      suara = Math.max(suara, jarakLangkah(caraGerak(m, p.gerak)) * langkah * p.sifat.suara, terdengar * p.sifat.voice * p.sifat.suara);
     }
     p.sisaSuaraTempur = Math.max(0, p.sisaSuaraTempur - this.dt);
     if (dihitung) p.jarakSuara = suara;

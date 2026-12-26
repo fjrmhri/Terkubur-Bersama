@@ -1,0 +1,11 @@
+import type { NomorWilayah } from '../wilayah';
+import type { Lagu } from './bentuk';
+
+export type IdLagu = 'judul' | 'markas' | `wilayah${NomorWilayah}`;
+
+/** Setiap lagu menjadi berkas tersendiri, dan baru diunduh saat dibutuhkan. */
+export const MUAT_LAGU: Partial<Record<IdLagu, () => Promise<{ default: Lagu }>>> = {
+  judul: () => import('./judul'),
+  markas: () => import('./markas'),
+  wilayah1: () => import('./hutan'),
+};

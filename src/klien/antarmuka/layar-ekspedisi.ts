@@ -1,6 +1,7 @@
 import type { Anggota } from '../../bersama/pesan';
 import { PULANG, type AkhirEkspedisi, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { cabangBerikut, simpulKini } from '../../bersama/tempat';
+import { catatanLucu } from '../../bersama/tingkah';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
 import { dataArmor } from '../../data/armor';
@@ -172,13 +173,13 @@ export class LayarEkspedisi {
       return el('button', { type: 'button', class: `cabang ${kelas} ${milik === ke ? 'dipilih' : ''}`, 'data-cabang': String(ke), 'aria-pressed': String(milik === ke), click: pilih },
         el('kbd', {}, String(nomor)), ...isi, el('span', { class: 'para-suara' }, ...suara(ke)));
     };
-    const bahan = BAHAN.filter((b) => e.hasil[b]).map((b) => `${e.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') || 'belum ada bahan';
+    const bahan = BAHAN.filter((b) => e.hasil[b]).map((b) => `${e.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ');
     return el('section', { class: 'babak' },
       el('header', {}, el('h2', {}, WILAYAH[e.wilayah].nama), el('p', { class: 'redup' }, 'Suara terbanyak menang. ', this.sisa)),
       gambarPeta(tim),
       el('div', { class: 'jejer-cabang' },
         ...cabangBerikut(tim).map((s) => tombol(s.nomor, s.jenis, isiCabang(s))),
-        tombol(PULANG, 'pulang', el('div', { class: 'isi-cabang' }, el('h3', {}, 'Pulang'), el('p', { class: 'kecil' }, `Akhiri ekspedisi dan bawa pulang ${bahan}.`))),
+        tombol(PULANG, 'pulang', el('div', { class: 'isi-cabang' }, el('h3', {}, 'Pulang'), el('p', { class: 'kecil' }, bahan ? `Akhiri ekspedisi dan bawa pulang ${bahan}.` : 'Akhiri ekspedisi. Belum ada bahan yang terkumpul.'))),
       ),
     );
   }
@@ -187,6 +188,7 @@ export class LayarEkspedisi {
     const e = this.tim!.ekspedisi!;
     const bahan = BAHAN.filter((b) => e.hasil[b]);
     const akhir = e.akhir ?? 'pulang';
+    const catatan = catatanLucu(e.tingkah);
     const selesai = akhir === 'pulang' || akhir === 'tamat' ? e.lapis : e.lapis - 1;
     return el('section', { class: `babak hasil lembar ${akhir === 'gugur' ? 'kalah' : ''}` },
       el('h2', {}, JUDUL_AKHIR[akhir]),
@@ -198,6 +200,7 @@ export class LayarEkspedisi {
         el('dt', {}, 'XP'), el('dd', {}, String(e.xp)),
         ...(akhir === 'gugur' ? [] : [el('dt', {}, 'Jiwa'), el('dd', {}, String(e.jiwa))]),
       ),
+      catatan.length > 0 && el('ul', { class: 'catatan-lucu' }, ...catatan.map((c) => el('li', {}, c))),
       BAHAN.some((b) => e.panen[b]) && el('p', {}, `Kebun dan kandang menghasilkan ${teksBahan(e.panen)}.`),
       host
         ? el('button', { type: 'button', class: 'tombol utama', id: 'ulang', click: () => this.onUlang() }, 'Kembali ke markas')

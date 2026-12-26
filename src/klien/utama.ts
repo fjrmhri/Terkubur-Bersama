@@ -23,6 +23,7 @@ import { LayarMarkas } from './antarmuka/layar-markas';
 import { LayarPengaturan } from './antarmuka/layar-pengaturan';
 import { Obrolan } from './antarmuka/obrolan';
 import { buatPetunjuk } from './antarmuka/petunjuk';
+import { PetunjukBaru } from './antarmuka/petunjuk-baru';
 import { teksPermainan } from './antarmuka/petunjuk-markas';
 import { el } from './antarmuka/unsur';
 import { Adegan } from './dunia/adegan';
@@ -34,6 +35,7 @@ import { EFEK, type Potret } from './jaringan/simulasi';
 import { KendaliMarkas } from './kendali-markas';
 import { bacaSetelan, simpanSetelan } from './simpanan';
 import { konteksAudio, Mikrofon, type ModeBicara } from './suara/mikrofon';
+import { TataSuara, type Pendengar } from './suara/tata-suara';
 import { Voice } from './suara/voice';
 
 const kanvas = document.querySelector<HTMLCanvasElement>('#kanvas')!;
@@ -42,12 +44,14 @@ const setelan = bacaSetelan();
 const adegan = new Adegan(kanvas, RUANGAN_UJI);
 const kendali = new Kendali(kanvas);
 const voice = new Voice();
+const tataSuara = new TataSuara(voice);
 const judul = new LayarJudul(setelan.nama, setelan.kode);
 const lobi = new LayarLobi();
 const ekspedisi = new LayarEkspedisi();
 const layarMarkas = new LayarMarkas();
 const markas = new KendaliMarkas(kendali, layarMarkas);
-const main = new LayarMain(ekspedisi, layarMarkas.unsur, markas.bangun.unsur);
+const petunjukBaru = new PetunjukBaru(setelan.petunjuk);
+const main = new LayarMain(ekspedisi, layarMarkas.unsur, markas.bangun.unsur, petunjukBaru.unsur);
 const layarAdegan = new LayarAdegan();
 const pengaturan = new LayarPengaturan(setelan.pengaturan);
 const tirai = el('div', { class: 'tirai', hidden: true }, el('p', {}));
@@ -117,6 +121,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     obrolan.tambah(pengirim, teks, tempat === undefined ? '' : WARNA_PEMAIN[tempat]);
   };
   s.onKejadian = (k) => {
+    tataSuara.terima(k);
     if (k.j === 'kabar') return main.beriKabar(k.teks);
     if (k.j === 'bungkam') return voice.bungkam(k.lama);
     adegan.terima(k, s.id);
@@ -137,6 +142,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (!s.tim || !s.prediksi) return;
     if (tempatKini === s.ruangan) adegan.aturTim(s.tim, s.id);
     layarAdegan.atur(s.tim, s.id, s.anggota);
+    tataSuara.aturTim(s.tim, s.id, s.ruangan);
     main.aturTim(s.tim, s.id, s.tim.ekspedisi && masihBersiap(s.tim, s.ruangan) ? s.tim.ekspedisi.lempar : 0);
     const sifat = sifatPemain(s.tim, s.id);
     faktorVoice = sifat.voice * sifat.suara;
@@ -220,6 +226,7 @@ function keluar(): void {
   layarAdegan.atur(null, 0, []);
   layarMarkas.tutup(false);
   tirai.hidden = true;
+  main.bunyi.kosongkan();
   if (tempatKini !== RUANGAN_UJI) adegan.pasang((tempatKini = RUANGAN_UJI));
   adegan.aturLilin(1);
   document.exitPointerLock();
@@ -239,10 +246,15 @@ function terapkanPengaturan(): void {
   adegan.aturan = p;
   kendali.tombol = p.tombol;
   voice.kuat = p.voice;
+  tataSuara.aturan = p;
   main.aturTombol(p.tombol);
 }
 pengaturan.onUbah = () => {
   terapkanPengaturan();
+  simpanSetelan(setelan);
+};
+petunjukBaru.onSelesai = (id) => {
+  setelan.petunjuk.push(id);
   simpanSetelan(setelan);
 };
 judul.onPengaturan = main.onPengaturan = () => pengaturan.buka();
@@ -322,7 +334,10 @@ kendali.onAngka = (n) => {
   const alasan = tolakBekal(sesi!.tim!, sesi!.id, bekal, {
     ...saya, stamina: sesi!.prediksi!.kini.stamina, staminaMaks: sesi!.prediksi!.sifat.staminaMaks, debuff: DEBUFF.filter((_, i) => saya.debuff & (1 << i)),
   });
-  if (alasan) main.beriKabar(alasan);
+  if (alasan) {
+    main.beriKabar(alasan);
+    tataSuara.antarmuka('besi');
+  }
   else sesi!.lakukan({ a: 'bekal', slot: n });
 };
 markas.onAksi = layarMarkas.onAksi = (a) => sesi?.lakukan(a);
@@ -341,7 +356,18 @@ kendali.onKunci = (terkunci) => {
 };
 addEventListener('pagehide', () => sesi?.keluar());
 
-mulaiDetak((kini) => sesi?.detak(kini));
+mulaiDetak((kini) => {
+  sesi?.detak(kini);
+  tataSuara.detak();
+});
+
+// Browser hanya mengizinkan suara setelah pemain mengeklik atau menekan tombol.
+for (const jenis of ['pointerdown', 'keydown'] as const) addEventListener(jenis, () => tataSuara.mulai(), { once: true, capture: true });
+lapis.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b) tataSuara.antarmuka(b.matches('.kartu, .cabang, .tab') ? 'kertas' : b.id === 'siap' ? 'lilin' : 'kayu');
+});
+tataSuara.onTerdengar = (t) => main.bunyi.tambah(t, setelan.pengaturan);
 
 /** Barang di meja yang paling dekat dengan titik bidik. */
 function cariTawaran(p: { x: number; y: number; z: number }): Barang | null {
@@ -388,6 +414,15 @@ function bosAktif(dunia: Potret | null): { jenis: IdBos; nyawa: number; nyawaMak
   return m && adalahBos(m.jenis) ? { jenis: m.jenis, nyawa: m.nyawa, nyawaMaks: m.nyawaMaks } : null;
 }
 
+function bunyikan(dt: number, telinga: Pendengar | null, dunia: Potret | null): void {
+  const kini = sesi?.prediksi?.kini;
+  tataSuara.gerak({
+    dt, telinga, dunia, tim: sesi?.tim ?? null, api: adegan.markas?.letakApi ?? null, idSaya: sesi?.id ?? 0, laju,
+    menapak: kini?.menapak ?? false, jongkok: kini?.jongkok ?? false, stamina: kini?.stamina ?? 1, staminaMaks: sesi?.prediksi?.sifat.staminaMaks ?? 1,
+    bicara: telinga ? (mik?.volume() ?? 0) : 0,
+  });
+}
+
 let bingkaiLalu = performance.now();
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
@@ -400,6 +435,7 @@ function gambar(kini: number): void {
   if (!sesi?.prediksi) {
     if (sesi) lobi.gerak(dt);
     adegan.gambarLatar(dt, sesi?.anggota ?? [], sesi ? 0 : 0.2);
+    bunyikan(dt, null, null);
     return;
   }
   const { prediksi, id } = sesi;
@@ -427,8 +463,13 @@ function gambar(kini: number): void {
   for (const t of dunia?.pemain ?? []) {
     const dx = t.x - p.x;
     const dz = t.z - p.z;
-    if (t.id !== id) voice.aturArah(t.id, { x: dx * c - dz * s, y: t.y - p.y, z: dx * s + dz * c });
+    if (t.id === id) continue;
+    voice.aturArah(t.id, { x: dx * c - dz * s, y: t.y - p.y, z: dx * s + dz * c });
+    voice.aturHantu(t.id, t.hantu);
   }
+  const telinga = { x: p.x, y: p.y + tinggiMata(jongkok), z: p.z, putar: kendali.putar };
+  bunyikan(dt, telinga, dunia);
+  main.bunyi.gerak(dt, telinga);
   const saya = dunia?.pemain.find((t) => t.id === id);
   const tumbang = !!saya && (saya.jatuh || saya.hantu);
   const senyap = saya && saya.ramuan & (1 << RAMUAN.indexOf('potionSenyap')) ? 1 + ANGKA_BEKAL.potionSenyap.suara : 1;
@@ -440,6 +481,7 @@ function gambar(kini: number): void {
     ? markas.gerak({ tim: sesi.tim!, id, bangunan: sesi.bangunan!, rupa: adegan.markas, mata: { x: p.x, y: p.y + tinggiMata(jongkok), z: p.z }, kerja: saya?.kerja ?? 0 })
     : dilihat && buatPetunjuk(dilihat, sesi.tim!, tempatKini, dunia, id, (i) => sesi!.anggota.find((a) => a.id === i)?.nama ?? '');
   ekspedisi.gerak(dunia?.waktu ?? 0);
+  petunjukBaru.gerak(dt, sesi.tim!, id, sesi.ruangan, dunia, kendali.tombol, setelan.pengaturan.petunjuk && kendali.aktif && !memakaiKursor());
   const goyang = markas.goyang(dunia?.waktu ?? 0);
   const fokus = innerHeight / 2 / Math.tan((adegan.kamera.fov * Math.PI) / 360);
   main.gerak({
@@ -469,6 +511,7 @@ if (uji !== null) {
       kendali,
       adegan,
       voice,
+      suara: tataSuara,
       peta: () => sesi?.tim && petaTim(sesi.tim),
       keadaan: () => ({
         id: sesi?.id,

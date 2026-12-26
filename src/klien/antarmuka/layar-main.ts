@@ -24,6 +24,7 @@ import type { LayarEkspedisi } from './layar-ekspedisi';
 import { angka } from './kartu-senjata';
 import { pilihanMode } from './layar-lobi';
 import { Lilin } from './lilin';
+import { PenunjukBunyi } from './penunjuk-bunyi';
 import type { Petunjuk } from './petunjuk';
 import { Telinga } from './telinga';
 import { el } from './unsur';
@@ -71,6 +72,7 @@ const teksTanda = (t: TandaAktif) => `${NAMA_TANDA[t.tanda]} ${t.besar ? 'besar'
 export class LayarMain {
   readonly unsur: HTMLElement;
   readonly tempatObrolan = el('div');
+  readonly bunyi = new PenunjukBunyi();
   onLanjut: () => void = () => {};
   onMode: (m: ModeBicara) => void = () => {};
   onBisukan: (id: number) => void = () => {};
@@ -125,7 +127,7 @@ export class LayarMain {
   private waktu = 0;
   private sisaGugur = 0;
 
-  constructor(private readonly ekspedisi: LayarEkspedisi, private readonly markas: HTMLElement, private readonly modeBangun: HTMLElement) {
+  constructor(private readonly ekspedisi: LayarEkspedisi, private readonly markas: HTMLElement, private readonly modeBangun: HTMLElement, private readonly petunjukBaru: HTMLElement) {
     this.telinga.svg.classList.add('telinga');
     this.menu = el('div', { class: 'menu', role: 'dialog', 'aria-label': 'Menu' },
       el('div', { class: 'lembar' },
@@ -140,9 +142,9 @@ export class LayarMain {
       ),
     );
     this.unsur = el('main', { class: 'layar main' },
-      el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, el('div', { class: 'tim' }, this.teman, this.absen),
+      el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, this.bunyi.lingkar, this.bunyi.teks, el('div', { class: 'tim' }, this.teman, this.absen),
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
+      this.petunjukBaru, this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }

@@ -7,6 +7,7 @@ import { diDalam, type Objek } from '../../bersama/ruangan';
 import { wilayahTertinggi } from '../../bersama/dungeon';
 import { denganPengumpul, levelAnggota, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
+import { tambahTingkah } from '../../bersama/tingkah';
 import { isiArmor, isiMeja } from '../../bersama/tawaran';
 import { kartuTersedia, tawarkanKartu } from '../../bersama/tawaran-kartu';
 import { isiMonster } from '../../bersama/dungeon';
@@ -17,6 +18,7 @@ import { dataKartu, type IdKartu } from '../../data/kartu';
 import { HANTU, KARAKTER } from '../../data/karakter';
 import { GELOMBANG, JATAH_MONSTER, LAMA_PANEN, PETA } from '../../data/lokasi';
 import { dataSenjata } from '../../data/senjata';
+import type { Tingkah } from '../../data/tingkah';
 import type { NomorWilayah } from '../../data/wilayah';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
@@ -81,6 +83,7 @@ export class PengaturEkspedisi {
   private masuk(): void {
     const simpul = simpulKini(this.tim)!;
     const e = this.e!;
+    this.kumpulkanTingkah();
     Object.assign(this.tim, { babak: 'dungeon', siap: [], objek: {}, tempat: { ke: this.tim.tempat.ke + 1, jenis: 'dungeon' } });
     Object.assign(e, { tawaran: {}, pilihan: {}, suara: {}, berkatBulan: e.anomali.includes('bulanDarah'), anomali: simpul.anomali });
     for (const b of Object.values(this.tim.pemain)) Object.assign(b, { penangkal: [], terlambat: false });
@@ -93,6 +96,10 @@ export class PengaturEkspedisi {
     const ruangan = bangunTempat(this.tim);
     for (const o of ruangan.objek) if (o.jenis === 'pintu') this.tim.objek[o.id] = 1;
     this.sim.pindah(ruangan);
+  }
+
+  private kumpulkanTingkah(): void {
+    for (const [nama, isi] of Object.entries(this.sim.ambilTingkah())) for (const [jenis, n] of Object.entries(isi)) tambahTingkah(this.e!.tingkah, nama, jenis as Tingkah, Math.round(n));
   }
 
   private isiMeja(banyakSenjata: number, banyakArmor: number): void {
@@ -294,7 +301,7 @@ export class PengaturEkspedisi {
       const tujuan = sim.berdiri[i % Math.max(1, sim.berdiri.length)];
       if (tujuan) m.datangi(tujuan.gerak);
     });
-    sim.catat({ j: 'kabar', teks: 'Gelombang monster datang.' });
+    sim.catat({ j: 'kabar', teks: 'Gelombang monster datang.', bunyi: 'gelombang' });
   }
 
   private keluar(o: Objek): void {
@@ -455,6 +462,7 @@ export class PengaturEkspedisi {
     const { markas } = this.tim;
     const e = this.e!;
     const semua = this.semuaBawaan;
+    this.kumpulkanTingkah();
     this.sim.bersihkanMonster();
     this.tim.babak = 'hasil';
     e.akhir = akhir;

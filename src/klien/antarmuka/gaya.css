@@ -448,3 +448,45 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .ganti-tombol { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.25rem 0.4rem; text-align: left; border: 1px solid transparent; background: none; }
 .ganti-tombol:hover, .ganti-tombol.dipilih { border-color: var(--emas); }
 .pilih-tombol { color: var(--emas); font-weight: 700; }
+
+/* Subtitle dan penunjuk arah bunyi */
+.subtitle { position: absolute; left: 50%; bottom: 11.5rem; translate: -50% 0; display: grid; justify-items: center; gap: 0.2rem; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.subtitle li { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.1rem 0.7rem; background: rgb(10 8 7 / 0.72); }
+.subtitle li[hidden] { display: none; }
+.subtitle small { color: var(--emas); }
+.lingkar-bunyi { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.lingkar-bunyi i { position: absolute; left: 0; top: 0; }
+.lingkar-bunyi i::before { content: ''; position: absolute; left: -0.55rem; top: -7.4rem; width: 1.1rem; height: 0.8rem; background: var(--tulang); clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); opacity: var(--dekat, 1); }
+.lingkar-bunyi i.keras::before { background: var(--karat); scale: 1.5; }
+
+/* Petunjuk pemain baru dan catatan hasil */
+.petunjuk-baru { position: absolute; left: 1.4rem; top: 50%; translate: 0 -50%; width: 17rem; padding: 0.8rem 1rem; line-height: 1.5; border-left: 3px solid var(--emas); background: rgb(14 11 9 / 0.82); animation: masuk-petunjuk 0.3s ease-out; pointer-events: none; }
+.petunjuk-baru[hidden] { display: none; }
+@keyframes masuk-petunjuk { from { opacity: 0; transform: translateX(-1rem); } }
+.catatan-lucu { margin: 0; padding: 0.7rem 0 0; border-top: 1px solid var(--besi); list-style: none; display: grid; gap: 0.35rem; font: italic 400 1.15rem/1.3 var(--judul); }
+
+/* Peta di atas kulit dengan cap lilin */
+.gambar-peta { isolation: isolate; margin: 0.4rem 0; }
+.gambar-peta::before {
+  content: '';
+  position: absolute;
+  inset: -0.9rem -0.6rem;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 22% 30%, rgb(214 160 98 / 0.2), transparent 45%),
+    radial-gradient(ellipse at 74% 70%, rgb(20 10 4 / 0.5), transparent 50%),
+    linear-gradient(100deg, #4b3220, #3a2616 45%, #452d1b);
+  box-shadow: inset 0 0 34px #160d07;
+  filter: url(#hangus);
+}
+.gambar-peta::after { content: ''; position: absolute; inset: -0.35rem 0.05rem; z-index: -1; border: 2px dashed rgb(224 180 120 / 0.28); border-radius: 0.7rem; pointer-events: none; }
+.gambar-peta line { stroke: #9a7a55; }
+.gambar-peta .cap { color: #f3e6d2; text-shadow: 0 1px 3px #120a05, 0 0 5px #120a05; }
+.gambar-peta .cap:not(.terlewat, .gelap) { border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; box-shadow: inset 0 0 0 3px rgb(0 0 0 / 0.18), inset 2px 3px 5px rgb(255 235 205 / 0.28), 0 2px 5px rgb(0 0 0 / 0.6); }
+.gambar-peta .cap.kini { outline: 2px solid var(--tulang); outline-offset: 3px; }
+.gambar-peta small { color: #e9d9bf; }
+
+/* Buku besar Arsip */
+.para-halaman { position: relative; }
+.para-halaman .halaman { background: linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 9%), repeating-linear-gradient(transparent 0 1.65rem, rgb(230 220 200 / 0.05) 1.65rem 1.7rem), #2b231b; border-left: 4px solid var(--rarity); }
+.para-halaman h4 { font: 400 1.4rem/1.1 var(--judul); }

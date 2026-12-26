@@ -1,3 +1,4 @@
+import type { HitunganTingkah } from './tingkah';
 import type { JenisAdegan } from '../data/adegan';
 import type { IdAnomali } from '../data/anomali';
 import type { IdArmor } from '../data/armor';
@@ -126,11 +127,13 @@ export interface KeadaanEkspedisi {
   /** Yang benar-benar masuk gudang dan hasil panen markas, diisi saat pulang. */
   masuk: Hasil;
   panen: Hasil;
+  /** Kebiasaan setiap pemain menurut nama, untuk catatan di layar hasil. */
+  tingkah: Record<string, HitunganTingkah>;
 }
 
 export const ekspedisiBaru = (wilayah: NomorWilayah, seed: number, ubah: Partial<KeadaanEkspedisi> = {}): KeadaanEkspedisi => ({
   wilayah, seed, ulang: false, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
-  batas: 0, makan: 0, lempar: 0, bangkit: HANTU.bangkitSolo, gelombang: 0, absen: {}, hilang: null, akhir: null, masuk: {}, panen: {}, ...ubah,
+  batas: 0, makan: 0, lempar: 0, bangkit: HANTU.bangkitSolo, gelombang: 0, absen: {}, hilang: null, akhir: null, masuk: {}, panen: {}, tingkah: {}, ...ubah,
 });
 
 /** Keadaan yang jarang berubah. Dikirim utuh ke semua pemain setiap kali berubah. */
