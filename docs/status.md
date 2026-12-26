@@ -9,7 +9,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 3 | `docs/tahap/03-dungeon.md` | `tahap-3-dungeon` | Selesai |
 | 4 | `docs/tahap/04-armor-tanda-anomali.md` | `tahap-4-armor` | Selesai |
 | 5 | `docs/tahap/05-markas.md` | `tahap-5-markas` | Selesai |
-| 6 | `docs/tahap/06-risiko.md` | `tahap-6-risiko` | Belum |
+| 6 | `docs/tahap/06-risiko.md` | `tahap-6-risiko` | Selesai |
 | 7 | `docs/tahap/07-wilayah-1.md` | `tahap-7-wilayah-1` | Belum |
 | 8a | `docs/tahap/08-wilayah-2-sampai-5.md`, Biara Tenggelam | `tahap-8a-biara` | Belum |
 | 8b | `docs/tahap/08-wilayah-2-sampai-5.md`, Tambang Beku | `tahap-8b-tambang` | Belum |

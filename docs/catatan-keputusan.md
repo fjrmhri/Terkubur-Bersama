@@ -90,12 +90,6 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Nyawa menurut pemain | Dinaikkan saat pemain bergabung dan tidak diturunkan saat ada yang pergi. |
 | Pemain dan monster | Monster tidak bisa berdiri di dalam badan pemain. |
 
-### Sementara
-
-| Hal | Diganti di |
-| --- | --- |
-| Pemain gugur bangkit di tempat muncul setelah 5 detik | Tahap 6 |
-
 ### Uji senjata sendirian
 
 `src/klien/jaringan/bot.ts` memainkan setiap senjata melawan lima monster di ruangan uji, tiga kali dengan acak berbeda. Semua senjata menyelesaikannya dalam 26 sampai 64 detik. Bot bukan pengganti uji main; angkanya hanya menunjukkan bahwa tidak ada senjata yang buntu.
@@ -112,7 +106,7 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Peti | Terkunci selama penjaga ruangannya masih hidup. |
 | Area panen | Menahan E selama 2 detik per titik. Gelombang monster datang tiap menit dan makin besar. |
 | Dungeon elite | Pintu ruangan elite menutup setelah semua pemain masuk, lalu terbuka saat penjaganya kalah. |
-| Altar | Memulihkan nyawa seluruh tim satu kali. Membangkitkan hantu ditambah di tahap 6. |
+| Altar | Memulihkan nyawa seluruh tim dan menghidupkan semua hantu, satu kali. |
 | Keluar dungeon | Semua pemain harus berada dalam 8 meter dari gerbang. |
 
 ### Kartu dan suara
@@ -211,3 +205,43 @@ Angka gabungan yang tidak ada di desain ada di `src/data/gabungan.ts`.
 | Perubahan bangunan | Digabung sampai 10 detik sebelum dikirim. Perubahan lain dikirim paling cepat setiap 1,5 detik. |
 | Mengganti kode | Hanya dari lobi, sebelum permainan dimulai, dan hanya di browser yang membuat tim. Kalau data browser itu dihapus, kode tidak bisa diganti lagi. |
 | Kode terakhir | Diingat browser dan langsung terisi di halaman awal. |
+
+## Tahap 6: risiko
+
+### ASUMSI
+
+Kalah dan pulang:
+
+- Jiwa dari ekspedisi ikut hilang saat semua gugur, karena Jiwa termasuk bahan di tabel desain. XP dari dungeon yang sudah selesai tetap masuk, karena level dan XP tertulis aman.
+- Layar kalah muncul 4 detik setelah pemain terakhir gugur.
+- Kebun dan kandang hanya panen kalau minimal satu dungeon selesai, supaya ekspedisi tidak bisa dibuka lalu ditutup terus hanya untuk panen.
+- Ekspedisi yang sedang berjalan ditulis ke simpanan saat berangkat dan setiap satu dungeon selesai, termasuk bekal yang dibawa. Itu yang dipakai kalau pergantian host gagal.
+
+Hantu dan bangkit:
+
+- Hantu melayang ke arah pandang dengan kecepatan 4,5 m/dtk, atau 8 m/dtk saat lari, dan dibatasi tepi dungeon serta tinggi 4 meter.
+- Hantu tetap ikut memilih kartu dan cabang, karena keputusan itu milik seluruh tim. Hantu tetap menjadi hantu di dungeon berikutnya sampai ada altar.
+- Pemain solo bangkit di titik muncul dengan 50% nyawa, 5 detik setelah gugur, satu kali per ekspedisi.
+
+Teman terlambat dan terputus:
+
+- Yang datang setelah pintu terbuka melihat sebagai hantu, dan altar tidak mengubahnya. Di dungeon berikutnya yang bersangkutan bermain biasa.
+- Pemain yang kembali dikenali dari namanya, karena permainan tidak memakai akun.
+- Kalau yang tersisa semua gugur tetapi masih ada teman hidup yang terputus, tim menunggu 30 detik. Setelah itu tim pulang dengan hasil dungeon terakhir yang selesai, dan tidak dihitung kalah.
+- Pemain yang terputus tetap mendapat XP, dan bekalnya kembali ke gudang saat tim pulang.
+- Karakternya langsung hilang kalau tab ditutup, dan hilang setelah 10 detik kalau jaringannya hanya diam.
+
+Pergantian host:
+
+- Keadaan tim dikirim setiap kali berubah dan potret dunia 15 kali per detik, jadi tidak ada kiriman terpisah setiap 5 detik. Isinya lebih baru daripada yang diminta desain.
+- Lama potion dan debuff yang tersisa mulai penuh lagi di host baru, karena potret hanya membawa jenisnya.
+
+Bekal dan buff:
+
+- Bekal tidak habis kalau tidak ada gunanya, misalnya Potion Nyawa saat nyawa penuh.
+- Kalau buff sementara lebih dari tiga, yang paling cepat habis digeser. Buff damage dari irama dan Potion Amarah tidak dijumlahkan; yang terbesar yang dipakai.
+
+### Yang belum teruji
+
+- Pergantian host antar jaringan yang berbeda. Di cloud, semua tab berada di mesin yang sama.
+- Rasa bermain sebagai hantu bersama teman sungguhan, termasuk jarak dengar 5 meter.

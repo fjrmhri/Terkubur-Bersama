@@ -15,7 +15,7 @@ Baca di `docs/desain.md`: Karakter (Bekal dari markas, Mati, hantu, dan revive);
 
 ## Selesai jika
 
-- [ ] Tes membuktikan daftar hilang dan aman persis sesuai tabel desain.
-- [ ] Host menutup tab di tengah pertarungan, lalu permainan berlanjut dengan host baru.
-- [ ] Kalau pergantian host gagal, tim kembali dengan hasil dungeon terakhir yang selesai.
-- [ ] Pemain terputus kembali dengan bawaan yang sama.
+- [x] Tes membuktikan daftar hilang dan aman persis sesuai tabel desain.
+- [x] Host menutup tab di tengah pertarungan, lalu permainan berlanjut dengan host baru.
+- [x] Kalau pergantian host gagal, tim kembali dengan hasil dungeon terakhir yang selesai.
+- [x] Pemain terputus kembali dengan bawaan yang sama.

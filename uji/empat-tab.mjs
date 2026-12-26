@@ -116,6 +116,9 @@ try {
   // 3. Monster mengabaikan yang diam jongkok, lalu mendatangi suara
   await pindah(tab[0], { [id[0]]: [-11.5, 9.5], [id[1]]: [0, 9], [id[2]]: [12, 7.5], [id[3]]: [12, 9] });
   for (const t of tab) await t.keyboard.press('c');
+  // Sisa voice dan langkah dari bagian sebelumnya harus habis dulu.
+  await sampai('semua diam', async () => (await keadaan(tab[0])).dunia.pemain.every((p) => p.jongkok && !p.jarakSuara && !p.volume));
+  await tunggu(500);
   await pindahMonster(tab[0], 0, -5.4);
   await tunggu(500);
   for (let i = 0; i < 12; i++) {
@@ -125,6 +128,8 @@ try {
   }
   lolos('monster tetap berpatroli selama 6 detik di dekat empat pemain yang diam dan jongkok');
 
+  // Patrolinya acak, jadi letaknya dipastikan masih dalam jarak dengar.
+  await pindahMonster(tab[0], 0, -5.4);
   await sinta.keyboard.down('v');
   const terlihat = new Set();
   let terbuka = 0;
