@@ -197,6 +197,7 @@ if (new URLSearchParams(location.search).has('uji')) {
         return sesi;
       },
       kendali,
+      voice,
       keadaan: () => ({
         id: sesi?.id,
         host: sesi?.host,

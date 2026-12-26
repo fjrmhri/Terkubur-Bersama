@@ -157,7 +157,6 @@ export class Adegan {
     this.tangan.rotation.set(-p.angguk * 0.12, 0, Math.sin(this.fase) * 0.05 * ayun);
     this.apiTangan.gerak(this.waktu);
     this.cahayaSaya.intensity = 10 * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
-    this.debu.position.copy(this.kamera.position);
   }
 
   private selaraskan(id: number[], tempat: (id: number) => number): void {
@@ -184,6 +183,7 @@ export class Adegan {
 
   private gambar(): void {
     this.rupaRuangan.gerak(this.waktu);
+    this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
     this.penggambar.render(this.adegan, this.kamera);
   }
@@ -229,7 +229,11 @@ export class Adegan {
 
   private buatDebu(): Points {
     const titik: number[] = [];
-    for (let i = 0; i < 160; i++) titik.push((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 12);
+    for (let i = 0; i < 160; i++) {
+      const s = Math.random() * Math.PI * 2;
+      const r = 1.6 + Math.random() * 5;
+      titik.push(Math.cos(s) * r, (Math.random() - 0.5) * 4, Math.sin(s) * r);
+    }
     const g = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(titik, 3));
     const p = new Points(g, new PointsMaterial({ color: 0x8f9a78, size: 0.018, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }));
     p.frustumCulled = false;

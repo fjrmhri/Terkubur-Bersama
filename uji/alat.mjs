@@ -22,7 +22,7 @@ export async function sampai(nama, syarat, batas = 20_000) {
 export async function nyalakanServer() {
   const proses = spawn(
     process.execPath,
-    ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(PORT), '--persist-to', `.wrangler/uji-${process.pid}`, '--show-interactive-dev-session=false'],
+    ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(PORT), '--inspector-port', String(PORT + 1_000), '--persist-to', `.wrangler/uji-${process.pid}`, '--show-interactive-dev-session=false'],
     { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } },
   );
   let log = '';
@@ -55,6 +55,11 @@ export async function bukaTab(konteks, nama) {
   tab.on('pageerror', (e) => tab.salah.push(`${nama}: ${e.message}`));
   tab.on('console', (p) => {
     if (p.type() === 'error' || p.type() === 'warning') tab.salah.push(`${nama} [${p.type()}]: ${p.text()}`);
+  });
+  // Tanpa GPU, menggambar empat tab menghabiskan CPU. Simulasi dan jaringan tidak ikut melambat.
+  await tab.addInitScript(() => {
+    const asli = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => setTimeout(() => asli(f), 160);
   });
   await tab.goto(`${ALAMAT}/?uji`);
   await tab.fill('#nama', nama);
