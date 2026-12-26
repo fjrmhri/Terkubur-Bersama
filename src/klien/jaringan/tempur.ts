@@ -8,6 +8,7 @@ import type { Titik3 } from '../../bersama/suara';
 import { pakaiStamina, type Aksi } from '../../bersama/tubuh';
 import { ANGKA_ANOMALI } from '../../data/anomali';
 import { AUS_ARMOR } from '../../data/armor';
+import { ANGKA_BEKAL, RAMUAN } from '../../data/bekal';
 import type { Debuff } from '../../data/debuff';
 import { EFEK_MONSTER } from '../../data/efek';
 import { ANGKA_GABUNGAN } from '../../data/gabungan';
@@ -113,7 +114,7 @@ export class Tempur {
 
   /** Damage dari monster ke pemain, setelah ditangkis, ditahan, dan diserap perisai. */
   lukai(p: PemainSimulasi, dari: Monster | null, damage: number, berat: boolean, arahX: number, arahZ: number, debuff?: Debuff): void {
-    if (p.sisaJatuh > 0 || p.gerak.sisaHindar > 0) return;
+    if (this.sim.tumbang(p) || p.gerak.sisaHindar > 0) return;
     const { khas } = p.sifat;
     const depan = selisihSudut(Math.atan2(arahX, arahZ), p.terakhir.putar) <= (TAHAN.sudut / 2) * RADIAN;
 
@@ -162,7 +163,7 @@ export class Tempur {
     let critical = false;
     const belakang = !!oleh && (!!h.belakang || dariBelakang(oleh.gerak, m));
     if (oleh && s) {
-      buff += s.buffDamage + (oleh.irama.serang?.kuat ?? 0) + m.ditandai;
+      buff += s.buffDamage + Math.max(oleh.irama.serang?.kuat ?? 0, oleh.ramuan.potionAmarah ? ANGKA_BEKAL.potionAmarah.damage : 0) + m.ditandai;
       buff += h.jenis === 'jurus' || h.jenis === 'balasan' ? s.buffJurus : s.buffSerang;
       if (h.titikLemah) buff += s.buffLemah;
       if (belakang) {
@@ -226,7 +227,7 @@ export class Tempur {
   }
 
   sembuhkan(p: PemainSimulasi, jumlah: number): number {
-    if (p.sisaJatuh > 0) return 0;
+    if (this.sim.tumbang(p)) return 0;
     const penuh = this.sembuhPenuh(p, jumlah);
     const n = Math.max(0, Math.min(penuh, p.sifat.nyawaMaks - p.nyawa));
     p.nyawa += n;
@@ -239,7 +240,7 @@ export class Tempur {
 
   /** Nyawa yang hilang bukan karena serangan, jadi tidak dikurangi armor. */
   sakiti(p: PemainSimulasi, jumlah: number): void {
-    if (p.sisaJatuh > 0) return;
+    if (this.sim.tumbang(p)) return;
     p.nyawa -= jumlah;
     if (p.nyawa <= 0) this.jatuhkan(p);
   }
@@ -262,13 +263,9 @@ export class Tempur {
   }
 
   private jatuhkan(p: PemainSimulasi): void {
-    p.nyawa = 0;
-    p.perisai = 0;
-    p.irama = {};
-    p.debuff = {};
-    p.sisaSembunyi = 0;
-    p.sisaJatuh = this.sim.markas.santai.duel.lamaJatuh ?? JATUH.lama;
+    Object.assign(p, { nyawa: 0, perisai: 0, irama: {}, debuff: {}, ramuan: {}, sisaSembunyi: 0, sisaSuaraTempur: 0, kerja: null });
     this.sim.catat({ j: 'jatuh', id: p.id });
+    if (!this.sim.ekspedisi.jadiHantu(p)) p.sisaJatuh = this.sim.markas.santai.duel.lamaJatuh ?? JATUH.lama;
   }
 
   private matikan(m: Monster, oleh: PemainSimulasi | null): void {
@@ -426,6 +423,7 @@ export class Tempur {
           const lalu = t.irama[pilih];
           if (lalu && lalu.kuat > kuat) continue;
           t.irama[pilih] = { sisa: lama * p.sifat.durasiIrama, kuat, pulih: pilih === 'bertahan' ? (khas.iramaPulih ?? 0) : 0, langkah: daya.langkahIrama ?? 0, oleh: p.id };
+          this.sim.pengaruh.batasiSementara(t);
         }
         this.sim.catat({ j: 'area', jenis: 'irama', x, y, z, r: radius, lama: 1 });
         break;
@@ -546,6 +544,11 @@ export class Tempur {
       i.sisa -= dt;
       if (i.pulih) this.sembuhkan(p, i.pulih * dt);
       if (i.sisa <= 0) delete p.irama[j];
+    }
+    for (const r of RAMUAN) {
+      const sisa = (p.ramuan[r] ?? 0) - dt;
+      if (sisa > 0) p.ramuan[r] = sisa;
+      else delete p.ramuan[r];
     }
   }
 

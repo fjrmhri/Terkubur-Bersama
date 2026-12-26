@@ -24,9 +24,9 @@ const KOLOM_PEMAIN = [
   ['tarik', 'u16', 1000], ['sisaKombo', 'u16', 1000], ['sisaAncang', 'u16', 1000], ['sisaTangkis', 'u16', 1000],
   ['kombo', 'u8'], ['volume', 'u8', SKALA_VOLUME], ['jarakSuara', 'u8', 7],
   ['nyawa', 'u16'], ['nyawaMaks', 'u16'], ['perisai', 'u16'], ['cepat', 'u8', 100], ['irama', 'u8'], ['kerja', 'u8', 200],
-  ['debuff', 'u8'], ['armor', 'u8'], ['terang', 'u8', 10], ['jedaPalsu', 'u8', 8],
+  ['debuff', 'u8'], ['ramuan', 'u8'], ['armor', 'u8'], ['terang', 'u8', 10], ['jedaPalsu', 'u8', 8],
 ] as const satisfies readonly Kolom<keyof PotretPemain>[];
-const BENDERA_PEMAIN = ['menapak', 'jongkok', 'menahan', 'lelah', 'serangLalu', 'jurusLalu', 'jatuh', 'sembunyi'] as const satisfies readonly (keyof PotretPemain)[];
+const BENDERA_PEMAIN = ['menapak', 'jongkok', 'menahan', 'lelah', 'serangLalu', 'jurusLalu', 'jatuh', 'sembunyi', 'hantu'] as const satisfies readonly (keyof PotretPemain)[];
 
 const KOLOM_MONSTER = [
   ['id', 'u16'], ['x', 'i16', 100], ['z', 'i16', 100], ['arah', 'i16', 10_000], ['laju', 'u8', 10], ['ancang', 'u8', 100],
@@ -34,7 +34,7 @@ const KOLOM_MONSTER = [
 ] as const satisfies readonly Kolom<keyof PotretMonster>[];
 
 const panjang = (kolom: readonly Kolom<string>[]) => kolom.reduce((n, [, b]) => n + UKURAN[b], 0);
-const BYTE_PEMAIN = panjang(KOLOM_PEMAIN) + 1;
+const BYTE_PEMAIN = panjang(KOLOM_PEMAIN) + 2;
 const BYTE_MONSTER = panjang(KOLOM_MONSTER) + 2;
 
 const bit = (...nilai: boolean[]) => nilai.reduce((b, n, i) => b | (n ? 1 << i : 0), 0);
@@ -133,7 +133,8 @@ export function tulisPotret(p: Potret): ArrayBuffer {
   let o = BYTE_KEPALA;
   for (const q of p.pemain) {
     o = tulis(data, o, KOLOM_PEMAIN, q as unknown as Record<string, unknown>);
-    data.setUint8(o++, bit(...BENDERA_PEMAIN.map((b) => q[b])));
+    data.setUint16(o, bit(...BENDERA_PEMAIN.map((b) => q[b])));
+    o += 2;
   }
   for (const m of p.monster) {
     o = tulis(data, o, KOLOM_MONSTER, { ...m, arah: bulatkanSudut(m.arah) });
@@ -154,7 +155,7 @@ export function bacaPotret(paket: ArrayBuffer): Potret | null {
   let o = BYTE_KEPALA;
   for (let i = 0; i < banyakPemain; i++) {
     const angka = baca(data, o, KOLOM_PEMAIN);
-    const bendera = data.getUint8(o + BYTE_PEMAIN - 1);
+    const bendera = data.getUint16(o + BYTE_PEMAIN - 2);
     pemain.push({ ...angka, ...Object.fromEntries(BENDERA_PEMAIN.map((b, n) => [b, !!(bendera & (1 << n))])) } as unknown as PotretPemain);
     o += BYTE_PEMAIN;
   }

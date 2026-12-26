@@ -6,7 +6,7 @@ import { sifatPemain } from '../../bersama/sifat';
 import { bangunTempat } from '../../bersama/tempat';
 import type { Aksi } from '../../bersama/tubuh';
 import { bolehMulai, pilihHost, TOLAK, type Anggota, type PesanDariServer, type Simpanan } from '../../bersama/pesan';
-import { peredamJarak, type Titik3 } from '../../bersama/suara';
+import { peredamHantu, peredamJarak, type Titik3 } from '../../bersama/suara';
 import { DEBUFF, VOICE_TULI } from '../../data/debuff';
 import { JARINGAN } from '../../data/jaringan';
 import type { Ruangan } from '../../bersama/ruangan';
@@ -266,7 +266,10 @@ export class Sesi {
   }
 
   private terimaServer(p: PesanDariServer): void {
-    if (p.j === 'anggota') this.gantiAnggota(p.anggota);
+    if (p.j === 'anggota') {
+      if (p.simpanan !== undefined) this.simpanan = p.simpanan;
+      this.gantiAnggota(p.anggota);
+    }
     else if (p.j === 'mulai') {
       this.bermain = true;
       this.onMulai();
@@ -282,26 +285,27 @@ export class Sesi {
     const id = anggota.map((a) => a.id);
     this.jala.perbarui(id);
     for (const i of this.terakhirDengar.keys()) if (!id.includes(i)) this.terakhirDengar.delete(i);
-    if (this.host !== hostLama) this.gantiHost(id);
-    for (const i of this.simulasi?.idPemain ?? []) if (!id.includes(i)) this.simulasi!.hapus(i);
+    if (this.host !== hostLama) this.gantiHost();
+    for (const i of this.simulasi?.idTercatat ?? []) if (!id.includes(i)) this.simulasi!.hapus(i);
     this.onAnggota();
   }
 
   /** Host baru melanjutkan dari potret terakhir yang diterimanya. */
-  private gantiHost(id: number[]): void {
+  private gantiHost(): void {
     this.hostSejak = performance.now();
     if (this.sayaHost) {
-      const akhir = this.penyangga.terakhir;
-      const potret = akhir && { ...akhir, pemain: akhir.pemain.filter((p) => id.includes(p.id)) };
-      const tim = this.tim && { ...this.tim, siap: this.tim.siap.filter((i) => id.includes(i)), pemain: Object.fromEntries(Object.entries(this.tim.pemain).filter(([i]) => id.includes(Number(i)))) };
-      const sim = new Simulasi(this.ruangan, this.fisika, tim && { potret, tim, bangunan: this.bangunan });
+      const { tim, simpanan } = this;
+      const sim = new Simulasi(this.ruangan, this.fisika, tim && { potret: this.penyangga.terakhir, tim, bangunan: this.bangunan });
       sim.idHost = this.id;
       sim.namaPemain = (i) => this.anggota.find((a) => a.id === i)?.nama ?? '';
       this.simulasi = sim;
       this.penyimpan = new Penyimpan(sim.markas, (p) => this.sambungan.kirim(p));
-      // Tim lain sempat bermain selama perangkat ini terputus.
-      if (tim?.markas && this.simpanan && this.simpanan.nomor > tim.simpanKe) this.bukaMarkas(sim);
-      for (const p of potret?.pemain ?? []) this.terakhirDengar.set(p.id, performance.now());
+      // Tim sempat bermain dengan host lain selama perangkat ini terputus.
+      const tertinggal = tim?.markas && simpanan && simpanan.nomor > tim.simpanKe && simpanan.pemegang !== tim.pemegang;
+      // Tanpa keadaan tim, yang bisa dilanjutkan hanya simpanan terakhir di server.
+      if (tertinggal || (!tim && this.prediksi && !this.ruanganUji)) this.bukaMarkas(sim);
+      sim.tim.pemegang = this.id;
+      for (const i of sim.idTercatat) this.terakhirDengar.set(i, performance.now());
       this.sebarkanTim(this.simulasi, true);
     } else this.lepasHost();
     this.mintaTurun();
@@ -456,7 +460,7 @@ export class Sesi {
     this.fisika.aturPintu((id) => !!tim.objek[id]);
     this.penyangga.kosongkan();
     if (this.prediksi) this.buatPrediksi();
-    lama.lepas();
+    if (lama !== this.fisika) lama.lepas();
     this.onTempat(this.ruangan);
     if (this.ruangan.markas) this.onBangunan({ semua: [...(this.bangunan?.semua.values() ?? [])] });
   }
@@ -475,7 +479,7 @@ export class Sesi {
     const lapor = kini - this.laporLalu >= 1_000;
     if (lapor) this.laporLalu = kini;
     if (this.simulasi) {
-      for (const id of this.simulasi.idPemain) {
+      for (const id of this.simulasi.idTercatat) {
         if (id === this.id) continue;
         const diam = kini - (this.terakhirDengar.get(id) ?? kini);
         if (diam > JARINGAN.laporHilangMs && lapor) this.sambungan.kirim({ j: 'hilang', id });
@@ -495,7 +499,7 @@ export class Sesi {
       if (a.id === this.id) continue;
       const dia = dunia?.pemain.find((p) => p.id === a.id);
       let penguat = saya || dia ? 0 : 1;
-      if (saya && dia) penguat = peredamJarak(Math.hypot(saya.x - dia.x, saya.y - dia.y, saya.z - dia.z)) * (tuli ? VOICE_TULI : 1);
+      if (saya && dia) penguat = (dia.hantu ? peredamHantu : peredamJarak)(Math.hypot(saya.x - dia.x, saya.y - dia.y, saya.z - dia.z)) * (tuli ? VOICE_TULI : 1);
       this.suara.aturVolume(a.id, penguat);
     }
   }

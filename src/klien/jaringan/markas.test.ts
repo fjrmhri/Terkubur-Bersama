@@ -1,66 +1,19 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Bangunan, selesai, totalIsi, uraikan } from '../../bersama/bangun';
-import { Fisika, MASUKAN_DIAM, type Masukan } from '../../bersama/gerak';
+import { Bangunan, selesai, uraikan } from '../../bersama/bangun';
+import { Fisika } from '../../bersama/gerak';
 import { adalahArmor } from '../../bersama/perlengkapan';
 import type { PesanKeServer } from '../../bersama/pesan';
 import { BOT, cangkulanBaru, daduBaru, goyangKapak, kartuBoleh, langkahBotCangkul, langkahBotDadu, mainCangkul, mainDadu } from '../../bersama/santai';
-import { catatPakai, markasBaru, type Markas } from '../../bersama/simpanan';
+import { catatPakai } from '../../bersama/simpanan';
 import { buatAcak } from '../../bersama/acak';
 import { DUEL, KAPAK } from '../../data/hadiah';
-import { SIMPAN, type IdPotongan } from '../../data/markas';
-import { RUANGAN_UJI } from '../../data/ruangan-uji';
+import { SIMPAN } from '../../data/markas';
 import { SimpananTim, type Penyimpanan } from '../../server/simpanan-tim';
-import type { Kejadian } from './kejadian';
+import { Markas3d } from './markas-uji';
 import { Penyimpan } from './penyimpan';
-import { Simulasi, type AksiTim } from './simulasi';
+import { Simulasi } from './simulasi';
 
 beforeAll(() => Fisika.siapkan());
-
-class Markas3d {
-  readonly sim = new Simulasi(RUANGAN_UJI, new Fisika(RUANGAN_UJI));
-  kejadian: Kejadian[] = [];
-  private nomor = 0;
-
-  constructor(nama: string[], ubah: (m: Markas) => void = () => {}, readonly m = markasBaru()) {
-    ubah(m);
-    const { sim } = this;
-    sim.idHost = 1;
-    sim.namaPemain = (id) => nama[id - 1]!;
-    nama.forEach((_, i) => sim.tambah(i + 1));
-    sim.markas.buka(m, null);
-  }
-
-  jalan(detik: number, masukan: Record<number, Partial<Masukan>> = {}): void {
-    for (let i = 0; i < Math.round(detik * 20); i++) {
-      for (let k = 0; k < (i % 2 ? 1 : 2); k++) {
-        this.nomor++;
-        for (const id of this.sim.idPemain) this.sim.terima(id, [{ ...MASUKAN_DIAM, ...masukan[id], nomor: this.nomor }]);
-      }
-      this.sim.langkah();
-      this.kejadian.push(...this.sim.ambilKejadian());
-    }
-  }
-
-  ke(id: number, jenis: IdPotongan, dx = 0, dz = 1.9): void {
-    const b = this.sim.markas.bangunan.cari(jenis)!;
-    Object.assign(this.sim.pemain.get(id)!.gerak, { x: b.x + dx, y: 0, z: b.z + dz });
-  }
-
-  aksi(id: number, a: AksiTim): void {
-    this.sim.aksi(id, a);
-  }
-
-  bangun(jenis: IdPotongan, x: number, z: number, isi = totalIsi(jenis)): number {
-    const { bangunan } = this.sim.markas;
-    const p = bangunan.pasang({ jenis, x, y: 0, z, putar: 0, isi });
-    if (isi === totalIsi(jenis)) this.sim.fisika.aturPotongan(p.n, p);
-    return p.n;
-  }
-
-  get kabar(): string {
-    return this.kejadian.filter((k) => k.j === 'kabar').map((k) => k.teks).join('\n');
-  }
-}
 
 describe('membuka markas', () => {
   it('memindahkan tim ke markas, dan semua nama tercatat', () => {
@@ -83,7 +36,7 @@ describe('membuka markas', () => {
   });
 
   it('hasil perjalanan yang terputus dimasukkan ke gudang', () => {
-    const t = new Markas3d(['Sari'], (m) => (m.perjalanan = { hasil: { bijih: 30 }, xp: 120, jiwa: 40, anggota: ['Sari'] }));
+    const t = new Markas3d(['Sari'], (m) => (m.perjalanan = { hasil: { bijih: 30 }, xp: 120, jiwa: 40, anggota: ['Sari'], bekal: [] }));
     expect(t.m).toMatchObject({ jiwa: 40, perjalanan: null, bahan: { bijih: 30 }, anggota: { Sari: { xp: 120 } } });
     expect(t.sim.markas.kotor.segera).toBe(true);
   });

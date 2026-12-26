@@ -2,7 +2,7 @@ import { bangunanAwal, Bangunan, isiPotongan, kebutuhan, kotakPotongan, selesai,
 import { bawaanKosong, type KeadaanTim } from '../../bersama/perlengkapan';
 import { santaiKosong } from '../../bersama/santai';
 import {
-  adalahIdArmor, batasUpgrade, bayar, beliUpgrade, catatPakai, cukup, daftarkan, ID_PERLENGKAPAN, makanBersama, masakIkan, naikkanTingkat, naikLevel, naikRarity, racik, simpanBahan, slotBekal, terimaPulang,
+  adalahIdArmor, batasUpgrade, bayar, beliUpgrade, catatPakai, cukup, daftarkan, ID_PERLENGKAPAN, kembalikanBekal, makanBersama, masakIkan, naikkanTingkat, naikLevel, naikRarity, racik, simpanBahan, slotBekal, terimaPulang,
   type IdPerlengkapan, type Markas,
 } from '../../bersama/simpanan';
 import { bangunTempat } from '../../bersama/tempat';
@@ -11,7 +11,7 @@ import { ID_BEKAL, dataBekal, type IdBekal } from '../../data/bekal';
 import type { IdArmor } from '../../data/armor';
 import { BADAN } from '../../data/gerak';
 import { dataKostum, ID_KOSTUM, type IdKostum } from '../../data/hadiah';
-import { BANGUN, BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_POTONGAN, ID_UPGRADE, SIMPAN, UPGRADE, type IdBangunan, type IdPotongan, type IdSantai, type IdUpgrade } from '../../data/markas';
+import { BANGUN, BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_POTONGAN, ID_UPGRADE, UPGRADE, type IdBangunan, type IdPotongan, type IdSantai, type IdUpgrade } from '../../data/markas';
 import { dataArmor } from '../../data/armor';
 import { dataSenjata, type IdSenjata } from '../../data/senjata';
 import type { NomorWilayah } from '../../data/wilayah';
@@ -294,9 +294,8 @@ export class PengaturMarkas {
   }
 
   private kembalikanBekal(bekal: readonly (IdBekal | null)[]): void {
-    const m = this.data;
-    if (!m) return;
-    for (const id of bekal) if (id) m.bekal[id] = Math.min(SIMPAN.maksBekal, (m.bekal[id] ?? 0) + 1);
+    if (!this.data) return;
+    kembalikanBekal(this.data, bekal);
     this.tandai();
   }
 

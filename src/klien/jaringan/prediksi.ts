@@ -1,4 +1,4 @@
-import { keadaanAwal, langkahGerak, type Fisika, type KeadaanGerak, type Masukan } from '../../bersama/gerak';
+import { keadaanAwal, langkahGerak, langkahHantu, type Fisika, type KeadaanGerak, type Masukan } from '../../bersama/gerak';
 import { SIFAT_BAWAAN, type SifatTubuh } from '../../bersama/sifat';
 import type { Titik3 } from '../../bersama/suara';
 import type { Aksi } from '../../bersama/tubuh';
@@ -15,6 +15,7 @@ export class Prediksi {
   /** Sifat dari perlengkapan. Pengali sesaat seperti irama datang dari potret host. */
   sifat: SifatTubuh = SIFAT_BAWAAN;
   jatuh = false;
+  hantu = false;
   private cepat = 1;
   private lalu: KeadaanGerak;
   private belum: Masukan[] = [];
@@ -37,6 +38,7 @@ export class Prediksi {
     const lama = this.kini;
     this.cepat = p.cepat;
     this.jatuh = p.jatuh;
+    this.hantu = p.hantu;
     this.belum = this.belum.filter((m) => m.nomor > p.nomor);
     let k: KeadaanGerak = { ...p };
     let sebelum = k;
@@ -57,6 +59,7 @@ export class Prediksi {
 
   private maju(k: KeadaanGerak, m: Masukan, aksi: Aksi[] = []): KeadaanGerak {
     if (this.jatuh) return k;
+    if (this.hantu) return langkahHantu(this.fisika, k, m, DT);
     const sifat = this.cepat === 1 ? this.sifat : { ...this.sifat, kecepatan: this.sifat.kecepatan * this.cepat };
     return langkahGerak(this.fisika, k, m, DT, sifat, aksi);
   }

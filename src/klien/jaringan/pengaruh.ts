@@ -4,8 +4,11 @@ import { anomaliTerasa } from '../../bersama/sifat';
 import type { SumberSuara, Titik3 } from '../../bersama/suara';
 import { gabunganAktif } from '../../bersama/tanda';
 import { ANGKA_ANOMALI } from '../../data/anomali';
+import { RAMUAN } from '../../data/bekal';
 import { DATA_DEBUFF, DEBUFF, type Debuff } from '../../data/debuff';
 import { ANGKA_GABUNGAN, type IdGabungan } from '../../data/gabungan';
+import { BATAS_BUFF } from '../../data/karakter';
+import { IRAMA } from '../../data/senjata';
 import { API_MENYEBAR } from '../../data/wilayah';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
@@ -66,7 +69,7 @@ export class Pengaruh {
   }
 
   beriDebuff(p: PemainSimulasi, jenis: Debuff): void {
-    if (p.sisaJatuh > 0) return;
+    if (this.sim.tumbang(p)) return;
     p.debuff[jenis] = DATA_DEBUFF[jenis].lama;
     this.sim.catat({ j: 'debuff', id: p.id, jenis });
   }
@@ -81,6 +84,15 @@ export class Pengaruh {
     let n = 0;
     for (const d of DEBUFF) if (p.debuff[d]) n += DATA_DEBUFF[d][kunci] ?? 0;
     return n;
+  }
+
+  /** Pemain hanya menampung beberapa buff sementara sekaligus. Yang paling cepat habis digeser. */
+  batasiSementara(p: PemainSimulasi): void {
+    const semua = [
+      ...IRAMA.flatMap((j) => (p.irama[j] ? [{ sisa: p.irama[j].sisa, hapus: () => delete p.irama[j] }] : [])),
+      ...RAMUAN.flatMap((r) => (p.ramuan[r] ? [{ sisa: p.ramuan[r], hapus: () => delete p.ramuan[r] }] : [])),
+    ].sort((a, b) => a.sisa - b.sisa);
+    for (const s of semua.slice(0, Math.max(0, semua.length - BATAS_BUFF.sementara))) s.hapus();
   }
 
   sembunyikan(p: PemainSimulasi, lama: number): void {
