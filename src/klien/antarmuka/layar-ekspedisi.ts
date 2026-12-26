@@ -4,6 +4,7 @@ import { cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
 import { dataArmor } from '../../data/armor';
+import { dataBos } from '../../data/bos';
 import { dataBekal } from '../../data/bekal';
 import { dataKartu, NAMA_JENIS_KARTU, type IdKartu } from '../../data/kartu';
 import { LOKASI } from '../../data/lokasi';
@@ -229,8 +230,12 @@ export class LayarEkspedisi {
     this.petaKini.replaceChildren(
       el('h2', {}, WILAYAH[tim.ekspedisi!.wilayah].nama),
       gambarPeta(tim),
-      el('p', {}, `Sekarang di ${LOKASI[kini.jenis].nama}. Setelah ini:`),
-      el('div', { class: 'jejer-cabang' }, ...cabangBerikut(tim).map((s) => el('div', { class: 'cabang' }, isiCabang(s)))),
+      ...(kini.bos
+        ? [el('p', {}, `Sekarang di arena ${dataBos(kini.bos).nama}. ${dataBos(kini.bos).petunjuk}`)]
+        : [
+          el('p', {}, `Sekarang di ${LOKASI[kini.jenis].nama}. Setelah ini:`),
+          el('div', { class: 'jejer-cabang' }, ...cabangBerikut(tim).map((s) => el('div', { class: 'cabang' }, isiCabang(s)))),
+        ]),
     );
   }
 }

@@ -34,6 +34,7 @@ import type { Kejadian } from '../jaringan/kejadian';
 import { EFEK as EFEK_MONSTER, type Potret } from '../jaringan/simulasi';
 import { Efek } from './efek';
 import { buatRupaMonster, type RupaMonster } from './rupa-monster';
+import { KameraAdegan } from './kamera-adegan';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { KumpulanLampu } from './lampu';
@@ -42,8 +43,10 @@ import { RupaSemuaObjek } from './rupa-objek';
 import { RupaRuangan, type SumberCahaya } from './rupa-ruangan';
 import { RupaTangan, type KeadaanTangan } from './rupa-tangan';
 import { SUASANA } from './tema';
+import { PENGATURAN_AWAL, type Pengaturan } from '../../data/pengaturan';
 
-const PANDANG = 74;
+/** Jarak guncangan bahaya bos masih terasa, dalam meter. */
+const JAUH_GUNCANG = 9;
 const PANDANG_BIDIK = 48;
 const JARAK_LENTERA = 17;
 const CAHAYA_LENTERA = 0xffb062;
@@ -82,7 +85,7 @@ export interface PandanganSaya extends KeadaanTangan {
 
 /** Seluruh gambar 3D: tempat yang sedang dimasuki, atau makam sebagai latar halaman judul dan lobi. */
 export class Adegan {
-  readonly kamera = new PerspectiveCamera(PANDANG, 1, 0.05, 70);
+  readonly kamera = new PerspectiveCamera(PENGATURAN_AWAL.pandang, 1, 0.05, 70);
   private readonly penggambar: WebGLRenderer;
   private readonly adegan = new Scene();
   private rupaRuangan!: RupaRuangan;
@@ -116,8 +119,9 @@ export class Adegan {
   private mata = tinggiMata(false);
   private guncang = 0;
   private jatuh = 0;
-  /** Sudut pandang vertikal dari pengaturan. */
-  pandang = PANDANG;
+  /** Pilihan kenyamanan pemain. */
+  aturan: Pengaturan = PENGATURAN_AWAL;
+  private readonly kameraAdegan: KameraAdegan;
 
   constructor(private readonly kanvas: HTMLCanvasElement, private ruangan: Ruangan) {
     this.penggambar = new WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' });
@@ -144,6 +148,11 @@ export class Adegan {
     this.adegan.add(this.lampu.grup, this.efek.grup, this.kamera, this.debu, this.bulan, this.bulan.target, this.langit);
     // Jumlah lampu harus sama saat siluet digambar, supaya shader tidak diperiksa ulang setiap bingkai.
     this.adegan.traverse((o) => (o as Light).isLight && o.layers.enable(LAPIS_MONSTER));
+    this.kameraAdegan = new KameraAdegan(this.adegan, this.kamera, (k) => this.efek.terima(k, this.aturan));
+    this.efek.onLetus = (x, z, r) => {
+      const jarak = Math.hypot(x - this.kamera.position.x, z - this.kamera.position.z) - r;
+      this.guncang = Math.max(this.guncang, 0.8 * Math.min(1, 1 - jarak / JAUH_GUNCANG));
+    };
     this.pasang(ruangan);
     this.ukur();
     addEventListener('resize', () => this.ukur());
@@ -185,8 +194,9 @@ export class Adegan {
   }
 
   terima(k: Kejadian, idSaya: number): void {
-    this.efek.terima(k);
+    this.efek.terima(k, this.aturan);
     if (k.j === 'kena') this.monster.get(k.m)?.kena();
+    else if (k.j === 'isyarat') this.pemain.get(k.id)?.beriIsyarat(k.jenis);
     else if (k.j === 'serang' && k.id !== idSaya) this.pemain.get(k.id)?.serang(k.kombo);
   }
 
@@ -261,6 +271,7 @@ export class Adegan {
   /** Latar judul dan lobi: kamera melayang di depan makam yang dikelilingi anggota tim. */
   gambarLatar(dt: number, anggota: readonly Anggota[], geser: number): void {
     this.waktu += dt;
+    this.kameraAdegan.selesai();
     this.tangan.grup.visible = false;
     this.hantu = false;
     this.bersihkan();
@@ -282,6 +293,7 @@ export class Adegan {
 
   gambarMain(dt: number, saya: PandanganSaya, idSaya: number, dunia: Potret | null, anggota: readonly Anggota[]): void {
     this.waktu += dt;
+    this.kameraAdegan.selesai();
     if (this.kamera.view) this.kamera.clearViewOffset();
     const teman = dunia?.pemain.filter((p) => p.id !== idSaya) ?? [];
     const milik = dunia?.pemain.find((p) => p.id === idSaya);
@@ -289,18 +301,44 @@ export class Adegan {
     this.selaraskan(teman.map((p) => p.id), anggota);
     this.aturCermin(idSaya, anggota);
     this.cermin?.gerak(dunia?.waktu ?? 0, this.waktu, dt, this.kamera.position, batas);
-    for (const p of teman) {
-      const rupa = this.pemain.get(p.id);
-      rupa?.aturSenjata((!p.hantu && this.tim?.pemain[p.id]?.senjata?.id) || null);
-      rupa?.aturKostum(this.kostum(p.id));
-      rupa?.aturArmor(p.armor > 0 && !p.hantu ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
-      rupa?.gerak(p.jongkok && this.markas?.dekatApi(p) ? { ...p, duduk: true } : p, this.waktu, dt, this.kamera.position, 1, batas);
-    }
+    for (const p of teman) this.gerakTeman(p, dt, batas);
     this.markas?.gerak(this.waktu, dunia?.pemain ?? []);
     this.gerakMonster(dt, dunia);
     this.efek.gerak(dt, this.waktu);
     this.gerakKamera(dt, saya, milik?.terang ?? 0);
     this.gambar(dt);
+  }
+
+  /** Cutscene tiga dimensi: semua pemain terlihat, dan kamera lepas dari mata pemain. */
+  gambarAdegan(dt: number, a: NonNullable<KeadaanTim['adegan']>, tim: KeadaanTim, dunia: Potret | null, anggota: readonly Anggota[]): void {
+    this.waktu += dt;
+    if (this.kamera.view) this.kamera.clearViewOffset();
+    this.tangan.grup.visible = this.hantu = false;
+    this.kabut.density += (this.pekat * (a.jenis === 'wilayah' ? 0.42 : 0.6) - this.kabut.density) * Math.min(1, dt * 3);
+    const lihat = this.kameraAdegan.gerak(a, tim, this.ruangan, dunia, this.waktu, dt);
+    this.aturFov(dt, 58);
+    this.selaraskan(dunia?.pemain.map((p) => p.id) ?? [], anggota);
+    for (const p of dunia?.pemain ?? []) this.gerakTeman(p, dt, Infinity);
+    this.markas?.gerak(this.waktu, dunia?.pemain ?? []);
+    this.gerakMonster(dt, lihat);
+    this.efek.gerak(dt, this.waktu);
+    this.cahayaSaya.color.set(a.jenis === 'wilayah' ? 0xa9c0a0 : CAHAYA_LENTERA);
+    this.cahayaSaya.intensity = 16;
+    this.gambar(dt);
+  }
+
+  private gerakTeman(p: Potret['pemain'][number], dt: number, batas: number): void {
+    const rupa = this.pemain.get(p.id);
+    rupa?.aturSenjata((!p.hantu && this.tim?.pemain[p.id]?.senjata?.id) || null);
+    rupa?.aturKostum(this.kostum(p.id));
+    rupa?.aturArmor(p.armor > 0 && !p.hantu ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
+    rupa?.gerak(p.jongkok && this.markas?.dekatApi(p) ? { ...p, duduk: true } : p, this.waktu, dt, this.kamera.position, 1, batas);
+  }
+
+  private aturFov(dt: number, pandang: number): void {
+    if (Math.abs(this.kamera.fov - pandang) <= 0.05) return;
+    this.kamera.fov += (pandang - this.kamera.fov) * Math.min(1, dt * 11);
+    this.kamera.updateProjectionMatrix();
   }
 
   private kostum(id: number): IdKostum | null {
@@ -362,17 +400,12 @@ export class Adegan {
     this.fase += dt * p.laju * 1.9;
     const ayun = p.menapak ? Math.min(1, p.laju / 5) : 0;
     this.guncang = Math.max(0, this.guncang - dt * 2.2);
-    const g = this.guncang * this.guncang * 0.09;
+    const g = this.guncang * this.guncang * 0.09 * this.aturan.guncangan;
     const acak = (n: number) => Math.sin(this.waktu * 47 * n + n) * g;
     this.jatuh += ((p.jatuh ? 1 : 0) - this.jatuh) * Math.min(1, dt * 6);
     this.kamera.position.set(p.x, p.y + this.mata * (1 - this.jatuh * 0.8) + Math.abs(Math.sin(this.fase)) * 0.045 * ayun, p.z);
     this.kamera.rotation.set(p.angguk + acak(1.1), p.putar + acak(0.9), Math.sin(this.fase) * 0.006 * ayun + acak(1.4) + this.jatuh * 1.1, 'YXZ');
-    const pandang = p.membidik ? PANDANG_BIDIK : this.pandang;
-    if (Math.abs(this.kamera.fov - pandang) > 0.05) {
-      this.kamera.fov += (pandang - this.kamera.fov) * Math.min(1, dt * 11);
-      this.kamera.updateProjectionMatrix();
-    }
-
+    this.aturFov(dt, p.membidik ? PANDANG_BIDIK : this.aturan.pandang);
     this.tangan.grup.visible = !p.jatuh && !p.hantu;
     this.hantu = p.hantu;
     this.cahayaSaya.color.set(p.hantu ? CAHAYA_HANTU : CAHAYA_LENTERA);

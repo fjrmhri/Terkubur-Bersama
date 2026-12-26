@@ -209,6 +209,17 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .irama.bertahan { top: -7rem; }
 .irama.lari { left: 9rem; }
 .irama.dipilih { border-color: var(--emas); color: var(--emas); }
+.roda.isyarat .irama { width: 7.6rem; margin: -2.4rem -3.8rem; }
+.roda.isyarat .irama:nth-child(1) { top: -9.4rem; }
+.roda.isyarat .irama:nth-child(2) { left: 9.4rem; top: -4.6rem; }
+.roda.isyarat .irama:nth-child(3) { left: 9.4rem; top: 4.6rem; }
+.roda.isyarat .irama:nth-child(4) { top: 9.4rem; }
+.roda.isyarat .irama:nth-child(5) { left: -9.4rem; top: 4.6rem; }
+.roda.isyarat .irama:nth-child(6) { left: -9.4rem; top: -4.6rem; }
+.bos { position: absolute; left: 50%; top: 1.1rem; transform: translateX(-50%); display: grid; justify-items: center; gap: 0.35rem; width: min(34rem, 42vw); text-shadow: 0 1px 4px #000; }
+.bos strong { font: 400 1.7rem/1 var(--judul); }
+.bos .bar { position: relative; width: 100%; height: 9px; }
+.bos .bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--tulang); }
 .gugur { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(30 6 3 / 0.55); font: 400 2rem var(--judul); }
 .main .mik { position: absolute; right: calc(50% + 8.6rem); bottom: 1.1rem; color: var(--tulang-redup); text-shadow: 0 1px 3px #000; }
 .main .mik.nyala { color: var(--emas); }
@@ -406,3 +417,34 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 60rem) { .mejaPeta .jejer-cabang { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .lobi .lembar { grid-template-columns: minmax(0, 1fr); }
 .lobi .sebaris { flex-wrap: wrap; }
+
+/* Cutscene */
+.adegan { position: absolute; inset: 0; pointer-events: none; }
+.adegan .cerita { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adegan.tiga-dimensi::before, .adegan.tiga-dimensi::after { content: ''; position: absolute; left: 0; right: 0; height: 11vh; background: #060403; animation: pita 0.6s ease-out; }
+.adegan.tiga-dimensi::before { top: 0; }
+.adegan.tiga-dimensi::after { bottom: 0; }
+@keyframes pita { from { height: 0; } }
+.narasi { position: absolute; left: 50%; bottom: 13.5vh; transform: translateX(-50%); width: max-content; max-width: min(46rem, 86vw); font: 400 1.75rem/1.3 var(--judul); text-align: center; text-wrap: balance; text-shadow: 0 0 6px #000, 0 2px 14px #000, 0 0 30px #000; }
+.nama-bos { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); display: grid; justify-items: center; gap: 0.3rem; text-align: center; text-shadow: 0 2px 18px #000, 0 0 6px #000; animation: nama-bos 1.1s ease-out; }
+.nama-bos strong { font: 400 clamp(3.2rem, 8vw, 6rem)/0.95 var(--judul); }
+.nama-bos span { font: italic 400 1.6rem var(--judul); color: var(--emas); }
+@keyframes nama-bos { from { opacity: 0; letter-spacing: 0.22em; } }
+.lewati { position: absolute; right: 1.5rem; bottom: 1.1rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.7rem; border: 0; background: rgb(10 8 7 / 0.6); pointer-events: auto; }
+.lewati.sudah { color: var(--emas); }
+#lapis:has(.adegan:not([hidden])) .main > :not(.obrolan, .menu, .ajakan) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .nama-bos, .adegan.tiga-dimensi::before, .adegan.tiga-dimensi::after { animation: none; } }
+
+/* Pengaturan */
+.pengaturan { background: rgb(10 8 7 / 0.82); }
+.pengaturan .lembar { width: min(60rem, 100%); }
+.pengaturan h3 { margin: 0; font: 400 1.35rem/1.2 var(--judul); color: var(--emas); }
+.pengaturan section { gap: 0.75rem; }
+.geser { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; }
+.geser output { font-variant-numeric: tabular-nums; color: var(--tulang-redup); }
+.geser input { grid-column: 1 / -1; width: 100%; height: 1.3rem; margin: 0; accent-color: var(--emas); }
+.pilihan small { display: block; font-size: 0.95rem; }
+.para-tombol { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.25rem 2.4rem; }
+.ganti-tombol { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.25rem 0.4rem; text-align: left; border: 1px solid transparent; background: none; }
+.ganti-tombol:hover, .ganti-tombol.dipilih { border-color: var(--emas); }
+.pilih-tombol { color: var(--emas); font-weight: 700; }

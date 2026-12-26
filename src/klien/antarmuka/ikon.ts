@@ -1,3 +1,4 @@
+import { TEKS_ISYARAT, type Isyarat } from '../../data/isyarat';
 import { dataAnomali, type IdAnomali } from '../../data/anomali';
 import { dataBekal, type IdBekal } from '../../data/bekal';
 import { DATA_DEBUFF, type Debuff } from '../../data/debuff';
@@ -87,6 +88,17 @@ const JALUR_DEBUFF: Record<Debuff, string> = {
   terikat: 'M12 5a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 5zM7 23v-7c0-2.8 2-4.5 5-4.5s5 1.7 5 4.5v7zM3 23C2 15 4 10 9 9c4-.8 7-3 7.5-8l2 .3C18 8 14.5 10.5 10 11.3 6 12 4.5 16 5.5 23zm18 0c1-6-1-10-6-12.5l1-1.7C22 11.5 24 16 23 23z',
 };
 export const ikonDebuff = (d: Debuff) => svg(JALUR_DEBUFF[d], 'currentColor', DATA_DEBUFF[d].nama);
+
+/** Dipakai juga di atas kepala teman, jadi jalurnya dibuka. */
+export const JALUR_ISYARAT: Record<Isyarat, string> = {
+  tunjuk: 'M2 10h12.5a1.6 1.6 0 0 1 0 3.2H10c2.5.3 3.5 1.3 3.3 2.8 0 2.7-2.3 4.5-5.3 4.5H6c-2.2 0-4-1.5-4-4zM17 6l5.5 5.6L17 17.2z',
+  serang: 'M20.5 2l1.5 1.5-.8 5L12.5 17l2 2-1.5 1.5-3-2.3L6.5 22 2 17.5 5.8 14 3.5 11 5 9.5l2 2L15.5 2.8z',
+  tolong: 'M7 11V4.5a1.3 1.3 0 0 1 2.6 0V10V2.8a1.3 1.3 0 0 1 2.6 0V10V4a1.3 1.3 0 0 1 2.6 0v7l1.5-2.5c1-1.5 3-.6 2.3 1.2l-3 7.3c-.7 2-2.2 3-4.4 3-3 0-4.2-2-4.2-5zM20 1h2.5l-.5 5h-1.5zM21.25 7.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z',
+  diam: 'M10.7 1.5a1.5 1.5 0 0 1 3 0V11h1.6c2 0 3.2 1.2 3.2 3v3c0 3.3-2 5.5-5.3 5.5-3.5 0-5.4-1.8-6.4-4.5l-1.3-3.5c-.5-1.5 1-2.5 2.2-1.5l3 2.5z',
+  mundur: 'M11 3v5h5.5c3 0 5.5 2.5 5.5 5.5S19.5 19 16.5 19H8v-3h8.5a2.5 2.5 0 0 0 0-5H11v5L2 9.5z',
+  kumpul: 'M12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM10.7 1h2.6v3H16l-4 4.2L8 4h2.7zM10.7 23h2.6v-3H16l-4-4.2L8 20h2.7zM1 10.7v2.6h3V16l4.2-4L4 8v2.7zM23 10.7v2.6h-3V16l-4.2-4L20 8v2.7z',
+};
+export const ikonIsyarat = (i: Isyarat) => svg(JALUR_ISYARAT[i], 'currentColor', TEKS_ISYARAT[i]);
 
 const RETAKAN = ['M13 2.5l-2.5 5 3 2.5-1.5 3', 'M19 7l-4.5 3.5 1 3.5-3.5 3', 'M4.5 12l4 1 1 3.5 2 1.5'];
 /** Perisai yang makin retak saat durability armor berkurang. `sisa` 0 sampai 1. */

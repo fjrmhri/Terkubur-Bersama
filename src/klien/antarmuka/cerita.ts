@@ -1,0 +1,180 @@
+import type { JenisAdegan } from '../../data/adegan';
+import type { NomorWilayah } from '../../data/wilayah';
+import { akar, antara, di, jepit, latar, LEBAR, lemparan, nisan, orang, pohon, raja, segel, TANAH, tanah, TINGGI, tutupTanah, type Kuas } from './siluet';
+
+/** Satu babak cerita. `t` dihitung dari awal babak. */
+interface Babak {
+  sampai: number;
+  gambar: (c: Kuas, t: number, warna: readonly string[]) => void;
+}
+
+const PUDAR = 0.9;
+/** Warna selempang para penggali, selalu ada minimal dua orang. */
+const penggali = (warna: readonly string[]) => (warna.length > 1 ? warna : [warna[0] ?? null, null]);
+
+const PEMBUKAAN: Babak[] = [
+  {
+    // Raja yang menolak mati mengikat napasnya pada tanah.
+    sampai: 14,
+    gambar: (c, t) => {
+      latar(c, t, antara(t, 0, 1.6));
+      const layu = antara(t, 7, 13);
+      for (const [i, x] of [150, 330, 1240, 1430].entries()) pohon(c, x, TANAH + 8, 330 - (i % 2) * 60, 31 + i, 1, 1.6 * (1 - layu));
+      tanah(c, TANAH, 3);
+      raja(c, LEBAR / 2, TANAH + 4, 330, antara(t, 5.5, 8) * 0.55, true);
+      for (let i = 0; i < 9; i++) akar(c, LEBAR / 2 + (i - 4) * 34, TANAH - 6, i < 4.5 ? Math.PI : 0, 640 - Math.abs(i - 4) * 40, 200 + i, antara(t, 6.4, 13.5), 11, '#2b170b');
+    },
+  },
+  {
+    // Para penggali menguburnya hidup-hidup.
+    sampai: 29,
+    gambar: (c, t, warna) => {
+      latar(c, t);
+      const isi = antara(t, 3, 13.5) * 0.98;
+      const x = LEBAR / 2;
+      const kubur = { x, lebar: 330, dalam: 250, isi };
+      raja(c, x, TANAH + 244, 250, 0.75 + 0.25 * Math.sin(t * 3.4));
+      tanah(c, TANAH, 9, kubur);
+      penggali(warna).forEach((w, i) => {
+        const kiri = i % 2 === 0;
+        const letak = kiri ? x - 250 - Math.floor(i / 2) * 150 : x + 250 + Math.floor(i / 2) * 150;
+        const fase = (t * 0.62 + i * 0.37) % 1;
+        orang(c, letak, TANAH + 4, 250, 'menggali', w, fase < 0.6 ? fase / 0.6 : 0, !kiri);
+        lemparan(c, [letak + (kiri ? 120 : -120), TANAH - 120], [x + (kiri ? -40 : 40), TANAH + 200 * (1 - isi)], (fase - 0.3) / 0.55, i * 7 + Math.floor(t * 0.62 + i * 0.37));
+      });
+    },
+  },
+  {
+    // Lima wilayah dan empat segel di atas raja, lalu kutukan yang ikut naik.
+    sampai: 36,
+    gambar: (c, t, warna) => {
+      latar(c, t);
+      tanah(c, 250, 12);
+      penggali(warna).forEach((w, i, semua) => orang(c, LEBAR / 2 + (i - (semua.length - 1) / 2) * 190, 254 + antara(t, 4.6, 7) * 190, 170, 'berdiri', w));
+      c.fillStyle = 'rgba(190,124,58,0.16)';
+      for (let i = 0; i < 4; i++) c.fillRect(0, 352 + i * 118, LEBAR, 6);
+      for (let i = 0; i < 4; i++) segel(c, LEBAR / 2, 355 + i * 118, 44, t, 0, 0.35 + 0.25 * Math.sin(t * 2.2 - i));
+      c.fillStyle = '#b0752f';
+      di(c, LEBAR / 2, 880, 74, () => {
+        c.fillStyle = '#c08a45';
+        c.beginPath();
+        c.moveTo(-0.5, 0);
+        [[-0.6, -0.9], [-0.28, -0.42], [0, -1.05], [0.28, -0.42], [0.6, -0.9], [0.5, 0]].forEach(([a, b]) => c.lineTo(a!, b!));
+        c.fill();
+      });
+      for (let i = 0; i < 8; i++) akar(c, LEBAR / 2 + (i - 3.5) * 22, 850, -Math.PI / 2 + (i - 3.5) * 0.13, 640, 300 + i, antara(t, 0.6, 6), 9, '#a5662a');
+    },
+  },
+  {
+    // Terbangun di liang yang sama. Cahaya lentera membuka jalan ke markas.
+    sampai: 45,
+    gambar: (c, t, warna) => {
+      const terang = antara(t, 0.6, 5);
+      latar(c, t, 0.12 + 0.88 * terang);
+      tanah(c, TANAH + 20, 21);
+      const semua = warna.length ? warna : [null];
+      semua.forEach((w, i) => {
+        const x = LEBAR / 2 + (i - (semua.length - 1) / 2) * 230;
+        const bangun = antara(t, 1.6 + i * 0.5, 4.6 + i * 0.5);
+        orang(c, x, TANAH + 24 + (1 - bangun) * 210, 270, bangun > 0.85 ? 'berdiri' : 'mengangkat', w, Math.sin(t * 5 + i));
+        if (bangun <= 0.85) return;
+        const g = c.createRadialGradient(x - 74, TANAH - 100, 4, x - 74, TANAH - 100, 150);
+        g.addColorStop(0, `rgba(255,220,140,${0.95 * antara(t, 4.6 + i * 0.5, 5.6 + i * 0.5)})`);
+        g.addColorStop(1, 'rgba(255,170,70,0)');
+        c.fillStyle = g;
+        c.fillRect(x - 230, TANAH - 260, 310, 310);
+      });
+      tanah(c, TANAH + 20, 21);
+    },
+  },
+];
+
+const segelTerbuka = (sampai: number): Babak => ({
+  sampai,
+  gambar: (c, t) => {
+    latar(c, t, 0.35 + 0.65 * antara(t, 0.8, 2.6));
+    segel(c, LEBAR / 2, TINGGI / 2 - 20, 210, t, antara(t, 1.2, 3.4), antara(t, 0.6, 2.4));
+  },
+});
+
+const SEGEL: Partial<Record<NomorWilayah, Babak[]>> = {
+  1: [
+    segelTerbuka(4),
+    {
+      // Raja menanam pohon untuk setiap anak yang lahir.
+      sampai: 11,
+      gambar: (c, t) => {
+        latar(c, t);
+        for (const [i, x] of [250, 470, 1130, 1350].entries()) {
+          pohon(c, x, TANAH + 6, 360, 60 + i, antara(t, 0.4 + i * 0.7, 3 + i * 0.8), 2);
+          orang(c, x + 90, TANAH + 6, 110, 'mengangkat', null, Math.sin(t * 4 + i));
+        }
+        tanah(c, TANAH, 14);
+        raja(c, LEBAR / 2 - 40, TANAH + 6, 300);
+        pohon(c, LEBAR / 2 + 110, TANAH + 6, 150, 71, antara(t, 2.5, 6), 1.6);
+      },
+    },
+    {
+      // Anaknya sendiri mati.
+      sampai: 16,
+      gambar: (c, t) => {
+        latar(c, t, 0.75);
+        for (const [i, x] of [250, 470, 1130, 1350].entries()) pohon(c, x, TANAH + 6, 360, 60 + i, 1, 2 * (1 - antara(t, 0, 3)));
+        tanah(c, TANAH, 14);
+        nisan(c, LEBAR / 2 + 90, TANAH + 6, 120);
+        raja(c, LEBAR / 2 - 60, TANAH + 46, 280, antara(t, 2, 4) * 0.8);
+      },
+    },
+    {
+      // Hutan menurut: akar mengangkat yang sudah dikubur.
+      sampai: 20,
+      gambar: (c, t) => {
+        latar(c, t, 0.75 + 0.25 * Math.sin(t * 9) * 0.3);
+        for (const [i, x] of [250, 470, 1130, 1350].entries()) pohon(c, x, TANAH + 6, 390, 60 + i);
+        const naik = antara(t, 0.3, 3.2);
+        for (let i = 0; i < 9; i++) akar(c, LEBAR / 2 + 90 + (i - 4) * 26, TANAH + 20, -Math.PI / 2 + (4 - i) * 0.08, 330, 400 + i, naik, 13);
+        orang(c, LEBAR / 2 + 90, TANAH + 40 - naik * 200, 130, 'mengangkat', null, Math.sin(t * 2));
+        tanah(c, TANAH, 14);
+        raja(c, LEBAR / 2 - 150, TANAH + 6, 280, 0.9);
+      },
+    },
+  ],
+};
+
+const KALAH: Babak[] = [{ sampai: 5, gambar: (c, t) => tutupTanah(c, t, antara(t, 0.3, 2.6)) }];
+
+function babakCerita(jenis: JenisAdegan, wilayah: NomorWilayah): readonly Babak[] {
+  if (jenis === 'pembukaan') return PEMBUKAAN;
+  if (jenis === 'segel') return SEGEL[wilayah] ?? [segelTerbuka(20)];
+  return jenis === 'kalah' ? KALAH : [];
+}
+
+/** Benar kalau adegan itu digambar di perkamen, bukan dengan kamera tiga dimensi. */
+export const adalahCerita = (jenis: JenisAdegan): boolean => jenis === 'pembukaan' || jenis === 'segel' || jenis === 'kalah';
+
+/** Menggambar cerita pada detik `t`. Setiap babak dipisah layar gelap singkat. */
+export function gambarCerita(kanvas: HTMLCanvasElement, jenis: JenisAdegan, wilayah: NomorWilayah, t: number, warna: readonly string[]): void {
+  const c = kanvas.getContext('2d')!;
+  const { clientWidth: l, clientHeight: h } = kanvas;
+  const rapat = Math.min(devicePixelRatio, 1.5);
+  if (kanvas.width !== Math.round(l * rapat) || kanvas.height !== Math.round(h * rapat)) {
+    kanvas.width = Math.round(l * rapat);
+    kanvas.height = Math.round(h * rapat);
+  }
+  const skala = Math.max(kanvas.width / LEBAR, kanvas.height / TINGGI);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.clearRect(0, 0, kanvas.width, kanvas.height);
+  c.setTransform(skala, 0, 0, skala, (kanvas.width - LEBAR * skala) / 2, (kanvas.height - TINGGI * skala) / 2);
+  const semua = babakCerita(jenis, wilayah);
+  const i = Math.max(0, semua.findIndex((b) => t < b.sampai) >= 0 ? semua.findIndex((b) => t < b.sampai) : semua.length - 1);
+  const kini = semua[i];
+  if (!kini) return;
+  const dari = semua[i - 1]?.sampai ?? 0;
+  kini.gambar(c, t - dari, warna);
+  const gelap = 1 - jepit(Math.min(i ? (t - dari) / PUDAR : 1, i < semua.length - 1 || jenis !== 'kalah' ? (kini.sampai - t) / PUDAR : 1));
+  if (gelap <= 0) return;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = `rgba(6,3,2,${gelap})`;
+  c.fillRect(0, 0, kanvas.width, kanvas.height);
+}

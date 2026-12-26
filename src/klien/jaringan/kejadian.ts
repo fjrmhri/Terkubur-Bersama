@@ -1,8 +1,9 @@
 import type { Debuff } from '../../data/debuff';
+import type { Isyarat } from '../../data/isyarat';
 import type { JenisSenjata } from '../../data/senjata';
 
 export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya' | 'kapak';
-export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan';
+export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk';
 
 /** Bahaya bertanda di lantai sebelum mengenai pemain. */
 export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan';
@@ -29,6 +30,7 @@ export type Kejadian =
   | { j: 'armorHancur'; id: number }
   /** Pemberitahuan singkat untuk seluruh tim, atau untuk satu pemain. */
   | { j: 'kabar'; teks: string; id?: number }
+  | { j: 'isyarat'; id: number; jenis: Isyarat }
   | { j: 'bahaya'; jenis: JenisBahaya; x: number; z: number; r: number; lama: number }
   /** Bos mulai memakai satu mekanik. */
   | { j: 'bos'; m: number; tanda: TandaBos; lama: number }

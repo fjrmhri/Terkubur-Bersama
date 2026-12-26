@@ -3,6 +3,7 @@ import type { Simpul } from '../../bersama/peta';
 import { cabangBerikut, petaTim, simpulKini } from '../../bersama/tempat';
 import { dataAnomali } from '../../data/anomali';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
+import { dataBos } from '../../data/bos';
 import { dataBekal } from '../../data/bekal';
 import { LOKASI, type JenisLokasi } from '../../data/lokasi';
 import { DATA_JENIS } from '../../data/senjata';
@@ -65,10 +66,12 @@ export function gambarPeta(tim: KeadaanTim): HTMLElement {
 export function isiCabang(s: Simpul): HTMLElement {
   const data = LOKASI[s.jenis];
   const bahan = BAHAN.filter((b) => s.hasil[b]);
+  const bos = s.bos && dataBos(s.bos);
   return el('div', { class: 'isi-cabang' },
-    el('h3', {}, ikonLokasi(s.jenis), data.nama),
+    el('h3', {}, ikonLokasi(s.jenis), bos ? bos.nama : data.nama),
+    bos && el('p', { class: 'redup' }, bos.julukan),
     el('p', { class: 'redup' }, `Level ${s.level} · Risiko ${data.risiko.toLowerCase()}`),
-    el('p', { class: 'kecil' }, data.keterangan),
+    el('p', { class: 'kecil' }, bos ? bos.petunjuk : data.keterangan),
     el('dl', { class: 'rincian' },
       el('dt', {}, 'Hasil'), el('dd', {}, bahan.length ? bahan.map((b) => `${s.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') : 'Tidak ada bahan'),
       el('dt', {}, 'Senjata'), el('dd', {}, s.senjata.length === Object.keys(DATA_JENIS).length ? 'Semua jenis' : s.senjata.map((j) => DATA_JENIS[j].nama).join(', ')),

@@ -7,16 +7,20 @@ import { sifatPemain } from '../bersama/sifat';
 import { jarakDariVolume } from '../bersama/suara';
 import { masihBersiap, petaTim, simpulKini } from '../bersama/tempat';
 import { ANGKA_BEKAL, RAMUAN } from '../data/bekal';
+import { adalahBos, type IdBos } from '../data/bos';
 import { DEBUFF } from '../data/debuff';
+import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
+import { LayarAdegan } from './antarmuka/layar-adegan';
 import { LayarJudul } from './antarmuka/layar-judul';
 import { LayarLobi } from './antarmuka/layar-lobi';
 import { LayarEkspedisi } from './antarmuka/layar-ekspedisi';
 import { LayarMain, teksStatus } from './antarmuka/layar-main';
 import { LayarMarkas } from './antarmuka/layar-markas';
+import { LayarPengaturan } from './antarmuka/layar-pengaturan';
 import { Obrolan } from './antarmuka/obrolan';
 import { buatPetunjuk } from './antarmuka/petunjuk';
 import { teksPermainan } from './antarmuka/petunjuk-markas';
@@ -26,6 +30,7 @@ import { WARNA_PEMAIN } from './dunia/rupa-pemain';
 import { mulaiDetak } from './jaringan/detak';
 import { buatTim, gantiKode } from './jaringan/sambungan';
 import { Sesi } from './jaringan/sesi';
+import { EFEK, type Potret } from './jaringan/simulasi';
 import { KendaliMarkas } from './kendali-markas';
 import { bacaSetelan, simpanSetelan } from './simpanan';
 import { konteksAudio, Mikrofon, type ModeBicara } from './suara/mikrofon';
@@ -43,6 +48,8 @@ const ekspedisi = new LayarEkspedisi();
 const layarMarkas = new LayarMarkas();
 const markas = new KendaliMarkas(kendali, layarMarkas);
 const main = new LayarMain(ekspedisi, layarMarkas.unsur, markas.bangun.unsur);
+const layarAdegan = new LayarAdegan();
+const pengaturan = new LayarPengaturan(setelan.pengaturan);
 const tirai = el('div', { class: 'tirai', hidden: true }, el('p', {}));
 const uji = new URLSearchParams(location.search).get('uji');
 const obrolan = new Obrolan();
@@ -70,7 +77,7 @@ const SUDUT_BENDA = 0.75;
 
 function tampilkan(layar: { unsur: HTMLElement; tempatObrolan?: HTMLElement }): void {
   layar.tempatObrolan?.append(obrolan.unsur);
-  lapis.replaceChildren(layar.unsur, tirai, pemberitahuan);
+  lapis.replaceChildren(layar.unsur, tirai, layarAdegan.unsur, pengaturan.unsur, pemberitahuan);
 }
 
 function perbaruiAnggota(): void {
@@ -111,7 +118,9 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
   };
   s.onKejadian = (k) => {
     if (k.j === 'kabar') return main.beriKabar(k.teks);
+    if (k.j === 'bungkam') return voice.bungkam(k.lama);
     adegan.terima(k, s.id);
+    if (k.j === 'isyarat' && k.id === s.id) main.beriKabar(`Isyarat: ${TEKS_ISYARAT[k.jenis]}`);
     if (k.j === 'luka' && k.id === s.id && k.hasil === 'kena') {
       adegan.terpukul();
       main.terpukul();
@@ -127,6 +136,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
   s.onTim = () => {
     if (!s.tim || !s.prediksi) return;
     if (tempatKini === s.ruangan) adegan.aturTim(s.tim, s.id);
+    layarAdegan.atur(s.tim, s.id, s.anggota);
     main.aturTim(s.tim, s.id, s.tim.ekspedisi && masihBersiap(s.tim, s.ruangan) ? s.tim.ekspedisi.lempar : 0);
     const sifat = sifatPemain(s.tim, s.id);
     faktorVoice = sifat.voice * sifat.suara;
@@ -207,6 +217,7 @@ function keluar(): void {
   terputus = false;
   sudahBangun = false;
   markas.atur(null);
+  layarAdegan.atur(null, 0, []);
   layarMarkas.tutup(false);
   tirai.hidden = true;
   if (tempatKini !== RUANGAN_UJI) adegan.pasang((tempatKini = RUANGAN_UJI));
@@ -221,6 +232,20 @@ function aturMode(mode: ModeBicara): void {
   if (mik) mik.mode = mode;
 }
 
+/** Memasang pilihan kenyamanan ke semua bagian yang memakainya. */
+function terapkanPengaturan(): void {
+  const p = setelan.pengaturan;
+  document.documentElement.style.fontSize = `${p.teks * 100}%`;
+  adegan.aturan = p;
+  kendali.tombol = p.tombol;
+  voice.kuat = p.voice;
+  main.aturTombol(p.tombol);
+}
+pengaturan.onUbah = () => {
+  terapkanPengaturan();
+  simpanSetelan(setelan);
+};
+judul.onPengaturan = main.onPengaturan = () => pengaturan.buka();
 judul.onMasuk = masuk;
 lobi.onNyalakan = async () => {
   mik = await Mikrofon.minta();
@@ -286,6 +311,8 @@ kendali.tangkap = (kode) => {
   return true;
 };
 kendali.onGulir = (arah) => markas.bangun.terbuka && markas.bangun.geser(arah);
+kendali.onIsyarat = (jenis) => sesi?.lakukan({ a: 'isyarat', jenis });
+layarAdegan.onLewati = () => sesi?.lakukan({ a: 'lewati' });
 kendali.onPalsu = () => sesi?.lakukan({ a: 'palsu' });
 kendali.onAngka = (n) => {
   if (ekspedisi.pilihDiPanel(n)) return;
@@ -355,6 +382,12 @@ function cariBenda(p: { x: number; z: number }): Objek | null {
   return pilih;
 }
 
+/** Bos yang sudah bangun, untuk bilah nyawanya. */
+function bosAktif(dunia: Potret | null): { jenis: IdBos; nyawa: number; nyawaMaks: number } | null {
+  const m = dunia?.monster.find((n) => adalahBos(n.jenis) && !(n.efek & EFEK.tidur));
+  return m && adalahBos(m.jenis) ? { jenis: m.jenis, nyawa: m.nyawa, nyawaMaks: m.nyawaMaks } : null;
+}
+
 let bingkaiLalu = performance.now();
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
@@ -377,8 +410,13 @@ function gambar(kini: number): void {
   const { jongkok, menapak, tarik, menahan, sisaTangkis, sisaAncang, stamina, jedaJurus } = prediksi.kini;
   const busur = prediksi.sifat.jenis === 'busur';
   const membidik = busur && kendali.membidik;
-  kendali.kepekaan = membidik ? 0.6 : 1;
-  adegan.gambarMain(
+  kendali.kepekaan = setelan.pengaturan.kepekaan * (membidik ? 0.6 : 1);
+  const cutscene = sesi.tim?.adegan;
+  if (cutscene) layarAdegan.gerak(dunia?.waktu ?? 0);
+  if (cutscene && layarAdegan.menutupi) {
+    // Cerita di perkamen menutupi dunia, jadi dunia tidak digambar.
+  } else if (cutscene && cutscene.jenis !== 'kalah' && tempatKini === sesi.ruangan) adegan.gambarAdegan(dt, cutscene, sesi.tim!, dunia, sesi.anggota);
+  else adegan.gambarMain(
     dt,
     { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },
     id, dunia, sesi.anggota,
@@ -407,12 +445,16 @@ function gambar(kini: number): void {
   main.gerak({
     dt, jarakSuara: Math.max(jarakVoice, saya?.jarakSuara ?? 0), pemain: dunia?.pemain ?? [], saya, stamina, staminaMaks: prediksi.sifat.staminaMaks, jedaJurus, tawaran, petunjuk,
     roda: { terbuka: kendali.memilih, irama: kendali.irama },
+    isyarat: { terbuka: kendali.memberiIsyarat, pilih: kendali.isyarat },
+    bos: bosAktif(dunia),
+    bungkam: voice.terbungkam,
     permainan: diMarkas ? teksPermainan(sesi.tim!, id, dunia?.waktu ?? 0) : '',
     bidik: { x: -Math.tan(goyang.x) * fokus, y: -Math.tan(goyang.y) * fokus },
   });
   main.aturMikrofon({ ada: !!mik, terbuka: mik?.terbuka ?? false, mode: setelan.mode });
 }
 
+terapkanPengaturan();
 adegan.aturLilin(1);
 tampilkan(judul);
 requestAnimationFrame(gambar);

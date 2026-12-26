@@ -15,6 +15,9 @@ interface Teman {
 export class Voice implements PenerimaSuara {
   private readonly teman = new Map<number, Teman>();
   private readonly dibisukan = new Set<number>();
+  private bungkamSampai = 0;
+  /** Pengali volume dari pengaturan. */
+  kuat = 1;
 
   pasang(id: number, aliran: MediaStream): void {
     this.lepas(id);
@@ -46,10 +49,19 @@ export class Voice implements PenerimaSuara {
   aturVolume(id: number, penguat: number): void {
     const t = this.teman.get(id);
     if (!t) return;
-    const sasaran = t.bisu ? 0 : penguat;
+    const sasaran = t.bisu || this.terbungkam ? 0 : penguat * this.kuat;
     if (Math.abs(sasaran - t.sasaran) < 0.004 && (sasaran > 0 || t.sasaran === 0)) return;
     t.sasaran = sasaran;
     t.penguat.gain.setTargetAtTime(sasaran, konteksAudio().currentTime, 0.05);
+  }
+
+  /** Teriakan bos menutup voice seluruh tim sebentar. */
+  bungkam(lama: number): void {
+    this.bungkamSampai = Math.max(this.bungkamSampai, performance.now() + lama * 1000);
+  }
+
+  get terbungkam(): boolean {
+    return performance.now() < this.bungkamSampai;
   }
 
   /** Posisi teman relatif terhadap kepala pendengar yang menghadap ke -z. */

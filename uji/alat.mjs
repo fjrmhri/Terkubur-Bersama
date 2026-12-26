@@ -99,13 +99,19 @@ export async function aktifkan(tab) {
   await tab.evaluate(() => {
     window.uji.kendali.paksaAktif = true;
     window.uji.kendali.onKunci(true);
+    // Cutscene dilewati, kecuali uji itu memang mau menontonnya.
+    window.lewatiAdegan ??= setInterval(() => {
+      const s = window.uji.sesi;
+      if (!window.tontonAdegan && s?.tim?.adegan && !s.tim.adegan.lewati.includes(s.id)) s.lakukan({ a: 'lewati' });
+    }, 150);
   });
 }
 
 /** Semua anggota siap di markas, lalu host berangkat ke dungeon. `bekal` dimuat dari gudang oleh setiap pemain. */
 export async function berangkat(host, lain = [], bekal = []) {
   const semua = [host, ...lain];
-  const di = (jenis) => sampai(`semua di ${jenis}`, async () => (await Promise.all(semua.map((t) => t.evaluate(() => window.uji.sesi.tim?.tempat.jenis)))).every((j) => j === jenis));
+  // Selama cutscene berjalan, host mengabaikan semua tindakan lain.
+  const di = (jenis) => sampai(`semua di ${jenis}`, async () => (await Promise.all(semua.map((t) => t.evaluate(() => !window.uji.sesi.tim?.adegan && window.uji.sesi.tim?.tempat.jenis)))).every((j) => j === jenis));
   await di('markas');
   // Semua berdiri di Meja Peta, dan gudangnya diisi supaya bekal yang diminta pasti ada.
   await host.evaluate((bekal) => {

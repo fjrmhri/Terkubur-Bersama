@@ -446,7 +446,10 @@ export class Sesi {
     this.tim = tim;
     if (tim.tempat.ke !== this.tempatKe) this.pindah(tim);
     else if (!this.simulasi) this.fisika.aturPintu((id) => !!tim.objek[id]);
-    if (this.prediksi) this.prediksi.sifat = sifatPemain(tim, this.id);
+    if (this.prediksi) {
+      this.prediksi.sifat = sifatPemain(tim, this.id);
+      this.prediksi.beku = !!tim.adegan;
+    }
     this.onTim();
   }
 
@@ -468,6 +471,7 @@ export class Sesi {
   private buatPrediksi(): void {
     const p = this.ruangan.munculPemain[this.tempatSaya] ?? this.ruangan.munculPemain[0]!;
     this.prediksi = new Prediksi(this.fisika, { x: p.x, y: 0, z: p.z });
+    this.prediksi.beku = !!this.tim?.adegan;
   }
 
   private siarkan(p: PesanPenting): void {

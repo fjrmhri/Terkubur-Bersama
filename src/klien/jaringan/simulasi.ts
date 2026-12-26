@@ -19,6 +19,7 @@ import { ANGKA_BEKAL, ID_BEKAL, RAMUAN, type IdBekal, type Ramuan } from '../../
 import { DATA_DEBUFF, DEBUFF, type Debuff } from '../../data/debuff';
 import { ID_GABUNGAN, type IdGabungan } from '../../data/gabungan';
 import { BADAN } from '../../data/gerak';
+import { ATURAN_ISYARAT, ISYARAT, type Isyarat } from '../../data/isyarat';
 import { JARINGAN } from '../../data/jaringan';
 import { HANTU, JATUH, KARAKTER } from '../../data/karakter';
 import { PENGALI_NYAWA_PEMAIN, type IdMonster } from '../../data/monster';
@@ -108,6 +109,7 @@ export type AksiTim =
   | { a: 'lemparUlang' }
   | { a: 'beli'; id: IdBekal }
   | { a: 'lewati' }
+  | { a: 'isyarat'; jenis: Isyarat }
   | AksiMarkas;
 
 export interface PemainSimulasi {
@@ -135,6 +137,8 @@ export interface PemainSimulasi {
   jedaBeku: number;
   jedaPalsu: number;
   jedaJerit: number;
+  /** Waktu isyarat tangan terakhir, supaya tidak bisa dibanjirkan. */
+  isyaratLalu: number;
   /** Sisa waktu sebelum bangkit, atau nol kalau hidup. */
   sisaJatuh: number;
   /** Pekerjaan yang ditahan dengan E: memanen, atau mengisi rancangan di markas. */
@@ -361,6 +365,7 @@ export class Simulasi {
     if (!p || !a) return;
     if (a.a === 'lewati') return this.adegan.lewati(id);
     if (this.adegan.berjalan) return;
+    if (a.a === 'isyarat') return this.isyarat(p, a.jenis);
     if (a.a === 'kartu' && ID_KARTU.includes(a.id)) this.ekspedisi.pilihKartu(id, a.id);
     else if (a.a === 'suara' && Number.isInteger(a.ke)) this.ekspedisi.pilihCabang(id, a.ke);
     else if (a.a === 'tanda' && TANDA.includes(a.tanda)) this.pilihTanda(id, a.tanda);
@@ -376,6 +381,13 @@ export class Simulasi {
       const o = this.ruangan.objek.find((b) => b.id === a.id);
       if (o && this.dekat(p, o)) this.ekspedisi.pakai(p, o);
     }
+  }
+
+  private isyarat(p: PemainSimulasi, jenis: Isyarat): void {
+    if (!ISYARAT.includes(jenis) || p.sisaJatuh > 0 || this.waktu - p.isyaratLalu < ATURAN_ISYARAT.jeda * 1000) return;
+    p.isyaratLalu = this.waktu;
+    this.catat({ j: 'isyarat', id: p.id, jenis });
+    if (jenis === 'tunjuk') this.catat({ j: 'area', jenis: 'tunjuk', ...this.tempur.titikBidik(p, ATURAN_ISYARAT.jauh), r: 0.6, lama: ATURAN_ISYARAT.lama });
   }
 
   aturBawaan(id: number, b: Bawaan): void {
@@ -517,7 +529,7 @@ export class Simulasi {
     this.pemain.set(id, {
       id, gerak, terakhir, antre: [], jatah: 0, jarakSuara: 0, suaraTempur: 0, sisaSuaraTempur: 0,
       sifat: SIFAT_BAWAAN, nyawa: SIFAT_BAWAAN.nyawaMaks, perisai: 0, sisaPerisai: 0, pantulPerisai: 0, irama: {}, sisaJatuh: 0, kerja: null,
-      debuff: {}, ramuan: {}, perisaiTerang: 0, perisaiSenyap: 0, sisaSembunyi: 0, jedaBeku: 0, jedaPalsu: 0, jedaJerit: 0,
+      debuff: {}, ramuan: {}, perisaiTerang: 0, perisaiSenyap: 0, sisaSembunyi: 0, jedaBeku: 0, jedaPalsu: 0, jedaJerit: 0, isyaratLalu: -Infinity,
     });
   }
 

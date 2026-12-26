@@ -6,7 +6,9 @@ import type { TandaAktif } from '../../bersama/tanda';
 import { dataAnomali } from '../../data/anomali';
 import { dataArmor } from '../../data/armor';
 import { dataBekal, RAMUAN } from '../../data/bekal';
+import { dataBos, type IdBos } from '../../data/bos';
 import { DATA_DEBUFF, DEBUFF } from '../../data/debuff';
+import { ISYARAT, TEKS_ISYARAT, type Isyarat } from '../../data/isyarat';
 import { JATUH } from '../../data/karakter';
 import { KETERANGAN_TOMBOL, namaKode, type NamaTombol } from '../../data/kontrol';
 import { DATA_JENIS, dataSenjata, IRAMA, NAMA_IRAMA, RARITY, type JenisSenjata } from '../../data/senjata';
@@ -16,7 +18,7 @@ import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import type { StatusHost } from '../jaringan/sesi';
 import type { PotretPemain } from '../jaringan/simulasi';
 import type { ModeBicara } from '../suara/mikrofon';
-import { ikonAnomali, ikonArmor, ikonBekal, ikonDebuff, ikonIrama, ikonTanda } from './ikon';
+import { ikonAnomali, ikonArmor, ikonBekal, ikonDebuff, ikonIrama, ikonIsyarat, ikonTanda } from './ikon';
 import { kartuBarang } from './kartu-armor';
 import type { LayarEkspedisi } from './layar-ekspedisi';
 import { angka } from './kartu-senjata';
@@ -40,6 +42,11 @@ export interface KeadaanHud {
   /** Benda lain yang sedang dilihat. */
   petunjuk: Petunjuk | null;
   roda: { terbuka: boolean; irama: number };
+  isyarat: { terbuka: boolean; pilih: Isyarat | null };
+  /** Bos yang sedang dilawan. */
+  bos: { jenis: IdBos; nyawa: number; nyawaMaks: number } | null;
+  /** Voice tim sedang tertutup teriakan bos. */
+  bungkam: boolean;
   /** Baris keadaan mini game atau duel. */
   permainan: string;
   /** Pergeseran titik bidik dari tengah layar, dalam piksel. */
@@ -68,6 +75,7 @@ export class LayarMain {
   onMode: (m: ModeBicara) => void = () => {};
   onBisukan: (id: number) => void = () => {};
   onKeluar: () => void = () => {};
+  onPengaturan: () => void = () => {};
   private readonly telinga = new Telinga();
   private readonly nyawa = new Lilin('Nyawa', '#b5452f');
   private readonly stamina = new Lilin('Stamina', '#c9b583');
@@ -88,6 +96,10 @@ export class LayarMain {
   private readonly pengaruh = el('ul', { class: 'pengaruh', role: 'status' });
   private readonly tawaran = el('div', { class: 'tawaran', role: 'status' });
   private readonly roda = el('div', { class: 'roda' }, ...IRAMA.map((i) => el('div', { class: `irama ${i}` }, ikonIrama(i), el('span', {}, NAMA_IRAMA[i]))));
+  private readonly rodaIsyarat = el('div', { class: 'roda isyarat', hidden: true }, ...ISYARAT.map((i) => el('div', { class: `irama ${i}` }, ikonIsyarat(i), el('span', {}, TEKS_ISYARAT[i]))));
+  private readonly nyawaBos = el('i', {});
+  private readonly bos = el('div', { class: 'bos', role: 'status', hidden: true });
+  private bosTampil: IdBos | null = null;
   private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
   private readonly permainan = el('p', { class: 'permainan', role: 'status' });
   private readonly kabar = el('ul', { class: 'kabar', role: 'status' });
@@ -122,6 +134,7 @@ export class LayarMain {
         el('section', {}, this.tempatMode, this.daftarBisu),
         el('div', { class: 'sebaris penuh' },
           el('button', { type: 'button', class: 'tombol utama', id: 'lanjut', click: () => this.onLanjut() }, 'Lanjutkan'),
+          el('button', { type: 'button', class: 'tombol', id: 'pengaturan', click: () => this.onPengaturan() }, 'Pengaturan'),
           el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
         ),
       ),
@@ -129,7 +142,7 @@ export class LayarMain {
     this.unsur = el('main', { class: 'layar main' },
       el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, el('div', { class: 'tim' }, this.teman, this.absen),
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.roda, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
+      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -268,10 +281,11 @@ export class LayarMain {
     const teksPalsu = sisaPalsu > 0 ? angka(Math.ceil(sisaPalsu), 0) : '';
     if (this.sisaPalsu.textContent !== teksPalsu) this.sisaPalsu.textContent = teksPalsu;
     this.tampilkanArmor(k.saya?.armor ?? 0);
-    const isi = `${k.saya?.debuff ?? 0}:${k.saya?.ramuan ?? 0}:${k.saya?.sembunyi}`;
+    const isi = `${k.saya?.debuff ?? 0}:${k.saya?.ramuan ?? 0}:${k.saya?.sembunyi}:${k.bungkam}`;
     if (this.pengaruh.dataset.isi !== isi) {
       this.pengaruh.dataset.isi = isi;
       this.pengaruh.replaceChildren(
+        ...(k.bungkam ? [el('li', {}, ikonDebuff('tuli'), 'Voice tertutup')] : []),
         ...DEBUFF.filter((_, i) => (k.saya?.debuff ?? 0) & (1 << i)).map((d) => el('li', { title: DATA_DEBUFF[d].efek }, ikonDebuff(d), DATA_DEBUFF[d].nama)),
         ...RAMUAN.filter((_, i) => (k.saya?.ramuan ?? 0) & (1 << i)).map((r) => el('li', { class: 'baik', title: dataBekal(r).efek }, ikonBekal(r), dataBekal(r).nama)),
         ...(k.saya?.sembunyi ? [el('li', { class: 'baik' }, ikonTanda('bayangan'), 'Tidak terlihat')] : []),
@@ -295,6 +309,9 @@ export class LayarMain {
     this.bidik.style.translate = k.bidik.x || k.bidik.y ? `${k.bidik.x}px ${k.bidik.y}px` : '';
     this.roda.hidden = !k.roda.terbuka;
     [...this.roda.children].forEach((u, i) => u.classList.toggle('dipilih', i === k.roda.irama));
+    this.rodaIsyarat.hidden = !k.isyarat.terbuka;
+    ISYARAT.forEach((s, i) => this.rodaIsyarat.children[i]!.classList.toggle('dipilih', s === k.isyarat.pilih));
+    this.tampilkanBos(k.bos);
 
     this.sisaGugur = k.saya?.jatuh ? this.sisaGugur - k.dt : JATUH.lama;
     this.gugur.hidden = !k.saya?.jatuh;
@@ -306,6 +323,20 @@ export class LayarMain {
       b.unsur.classList.toggle('redup', !p || p.jatuh || p.hantu);
       b.nyawa.style.width = `${p ? (p.nyawa / p.nyawaMaks) * 100 : 0}%`;
     }
+  }
+
+  private tampilkanBos(b: KeadaanHud['bos']): void {
+    this.bos.hidden = !b;
+    if (!b) return;
+    if (b.jenis !== this.bosTampil) {
+      this.bosTampil = b.jenis;
+      const { nama, fase } = dataBos(b.jenis);
+      this.bos.replaceChildren(
+        el('strong', {}, nama),
+        el('span', { class: 'bar' }, this.nyawaBos, ...fase.slice(1).map((f) => el('b', { style: `left:${f.mulai * 100}%` }))),
+      );
+    }
+    this.nyawaBos.style.width = `${(b.nyawa / b.nyawaMaks) * 100}%`;
   }
 
   private tampilkanArmor(sisa: number): void {

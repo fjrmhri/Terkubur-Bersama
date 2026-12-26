@@ -2,7 +2,9 @@ import { BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Grou
 import { BADAN } from '../../data/gerak';
 import { dataKostum, type DataKostum, type IdKostum } from '../../data/hadiah';
 import type { IdArmor } from '../../data/armor';
+import { ATURAN_ISYARAT, type Isyarat } from '../../data/isyarat';
 import { DATA_JENIS, SENJATA, type IdSenjata } from '../../data/senjata';
+import { JALUR_ISYARAT } from '../antarmuka/ikon';
 import { BAHAN_DASAR, gabung, olah } from './bentuk';
 import { buatArmor3d } from './rupa-armor';
 import { lentera, type Api } from './rupa-ruangan';
@@ -41,6 +43,36 @@ function papanNama(nama: string, warna: string): Sprite {
   papan.scale.set((TINGGI_NAMA * kanvas.width) / kanvas.height, TINGGI_NAMA, 1);
   return papan;
 }
+
+const teksturIsyarat = new Map<Isyarat, CanvasTexture>();
+function gambarIsyarat(jenis: Isyarat): CanvasTexture {
+  let t = teksturIsyarat.get(jenis);
+  if (t) return t;
+  const kanvas = document.createElement('canvas');
+  kanvas.width = kanvas.height = 96;
+  const c = kanvas.getContext('2d')!;
+  const jalur = new Path2D(JALUR_ISYARAT[jenis]);
+  c.scale(3.2, 3.2);
+  c.translate(3, 3);
+  c.lineJoin = 'round';
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(10,8,7,0.85)';
+  c.stroke(jalur);
+  c.fillStyle = '#f0ce6a';
+  c.fill(jalur, 'evenodd');
+  teksturIsyarat.set(jenis, (t = new CanvasTexture(kanvas)));
+  return t;
+}
+
+/** Lengan kanan selama isyarat: angkat dan ayun, dalam radian. `t` dalam detik. */
+const LENGAN_ISYARAT: Record<Isyarat, (t: number) => [angkat: number, samping: number]> = {
+  tunjuk: () => [1.55, 0],
+  serang: (t) => [2.1 - Math.abs(Math.sin(t * 5)) * 0.8, 0],
+  tolong: (t) => [2.9, Math.sin(t * 9) * 0.45],
+  diam: () => [2.25, 0.55],
+  mundur: (t) => [1.3 + Math.max(0, Math.sin(t * 6)) * 0.9, 0.15],
+  kumpul: (t) => [2.95 + Math.cos(t * 6) * 0.2, Math.sin(t * 6) * 0.35],
+};
 
 /** Hiasan kostum di atas tudung. Titik nolnya di leher. */
 const HIASAN_KEPALA: Record<NonNullable<DataKostum['hiasan']>, (warna: number) => BufferGeometry[]> = {
@@ -97,6 +129,8 @@ export class RupaPemain {
   private readonly kaki: Mesh[] = [];
   private readonly api: Api;
   private readonly papan: Sprite;
+  private readonly tandaIsyarat = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  private isyarat: { jenis: Isyarat; umur: number } | null = null;
   private fase = 0;
   private rendah = 0;
   private rendahDuduk = 0;
@@ -133,7 +167,9 @@ export class RupaPemain {
     }
     this.badan.add(this.kepala, this.tangan, this.lenganKanan);
     this.papan = papanNama(nama, warnaNama);
-    this.grup.add(this.badan, ...this.kaki, this.papan);
+    this.tandaIsyarat.visible = false;
+    this.tandaIsyarat.scale.setScalar(0.34);
+    this.grup.add(this.badan, ...this.kaki, this.papan, this.tandaIsyarat);
     if (cahaya) {
       cahaya.position.set(-0.25, 1.05, -0.62);
       this.grup.add(cahaya);
@@ -203,6 +239,13 @@ export class RupaPemain {
     if (this.armor) this.badan.add(this.armor);
   }
 
+  /** Mengangkat tangan dan menampilkan lambangnya di atas nama. */
+  beriIsyarat(jenis: Isyarat): void {
+    this.isyarat = { jenis, umur: 0 };
+    this.tandaIsyarat.material.map = gambarIsyarat(jenis);
+    this.tandaIsyarat.material.needsUpdate = true;
+  }
+
   /** Memulai ayunan serangan. */
   serang(kombo: number): void {
     this.ayunan = 0;
@@ -230,6 +273,7 @@ export class RupaPemain {
     this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25 * (1 - this.rendahDuduk), 0, s * 0.03 * ayun);
     this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7));
     this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun;
+    if (this.isyarat && (this.isyarat.umur += dt) > ATURAN_ISYARAT.lama) this.isyarat = null;
     this.gerakSenjata(p, dt, s, ayun);
     this.rebah += ((p.jatuh ? 1 : 0) - this.rebah) * Math.min(1, dt * 7);
     this.grup.rotation.x = this.rebah * 1.45;
@@ -242,6 +286,9 @@ export class RupaPemain {
     const jarak = mata.distanceTo(this.grup.position);
     const hilang = Math.min(JARAK_NAMA.hilang, pandang * 1.2);
     this.papan.material.opacity = Math.min(1, Math.max(0, (hilang - jarak) / (hilang * 0.5)));
+    this.tandaIsyarat.visible = !!this.isyarat;
+    this.tandaIsyarat.position.y = this.papan.position.y + 0.3;
+    this.tandaIsyarat.material.opacity = Math.max(0.35, this.papan.material.opacity) * Math.min(1, (this.isyarat?.umur ?? 0) * 6);
     this.api.gerak(waktu, kuat);
     if (this.cahaya) {
       this.cahaya.position.y = 1.05 * tinggi;
@@ -282,8 +329,14 @@ export class RupaPemain {
     if (ancang) x = 2.3;
     const menahan = p.menahan || (p.sisaTangkis ?? 0) > 0;
     if (menahan && jenis !== 'perisai') x = 1.5;
-    const halus = Math.min(1, dt * 22);
+    let z = 0;
+    if (this.isyarat) {
+      [x, z] = LENGAN_ISYARAT[this.isyarat.jenis](this.isyarat.umur);
+      if (this.isyarat.jenis === 'tunjuk') x += p.angguk;
+    }
+    const halus = Math.min(1, dt * (this.isyarat ? 12 : 22));
     const r = this.lenganKanan.rotation;
+    r.z += (z - r.z) * halus;
     r.x += (x - r.x) * halus;
     r.y += (y - r.y) * halus;
     if (this.senjata) {
@@ -312,6 +365,7 @@ export class RupaPemain {
     }
     this.papan.material.map?.dispose();
     this.papan.material.dispose();
+    this.tandaIsyarat.material.dispose();
     this.grup.removeFromParent();
     this.grup.traverse((o) => (o as Mesh).geometry?.dispose());
   }

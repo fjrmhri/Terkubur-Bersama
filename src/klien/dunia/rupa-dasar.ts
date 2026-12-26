@@ -58,6 +58,12 @@ export abstract class RupaMonster {
     this.nadi.scale.setScalar(0.9 + 0.35 * Math.max(0, Math.sin(waktu * 6.5)) ** 3);
   }
 
+  /** Menjadi bayangan hitam, untuk cutscene. */
+  gelapkan(): void {
+    this.bahan.color.setHex(0);
+    this.bahan.fog = false;
+  }
+
   kena(): void {
     this.kilat = LAMA_KILAT;
   }

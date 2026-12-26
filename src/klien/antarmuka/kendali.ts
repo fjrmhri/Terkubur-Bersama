@@ -1,4 +1,5 @@
 import type { Masukan } from '../../bersama/gerak';
+import { ISYARAT, type Isyarat } from '../../data/isyarat';
 import { TOMBOL, type NamaTombol } from '../../data/kontrol';
 
 const KEPEKAAN = 0.0022;
@@ -6,6 +7,8 @@ const ANGGUK_MAKS = 1.5;
 /** Lama jurus ditahan sebelum roda irama terbuka, dalam milidetik. */
 const LAMA_RODA = 180;
 const GESER_RODA = 14;
+/** Geseran mouse terjauh yang dihitung di roda isyarat. */
+const GESER_ISYARAT = 46;
 
 /** Papan ketik dan mouse. Hanya aktif selama kursor terkunci. */
 export class Kendali {
@@ -25,6 +28,7 @@ export class Kendali {
   /** Tombol 1 sampai 0, dihitung dari nol. */
   onAngka: (n: number) => void = () => {};
   onPalsu: () => void = () => {};
+  onIsyarat: (i: Isyarat) => void = () => {};
   onKunci: (terkunci: boolean) => void = () => {};
   /** Diberi kesempatan menangani tombol lebih dulu, misalnya oleh mode bangun. */
   tangkap: (kode: string) => boolean = () => false;
@@ -36,6 +40,8 @@ export class Kendali {
   private mauHindar = false;
   private jurusSejak = 0;
   private denyutJurus = 0;
+  /** Roda isyarat sedang terbuka. */
+  memberiIsyarat = false;
   private geser = { x: 0, y: 0 };
 
   constructor(private readonly kanvas: HTMLElement) {
@@ -74,6 +80,13 @@ export class Kendali {
     return this.jurusSejak > 0 && performance.now() - this.jurusSejak > LAMA_RODA;
   }
 
+  /** Isyarat yang ditunjuk mouse, urut searah jarum jam dari atas. */
+  get isyarat(): Isyarat | null {
+    if (!this.memberiIsyarat || Math.hypot(this.geser.x, this.geser.y) < GESER_RODA) return null;
+    const putaran = Math.atan2(this.geser.x, -this.geser.y) / (Math.PI * 2);
+    return ISYARAT[(Math.round(putaran * ISYARAT.length) + ISYARAT.length) % ISYARAT.length]!;
+  }
+
   /** Klik kanan dengan busur memperbesar pandangan. */
   get membidik(): boolean {
     return this.menahan('tahan');
@@ -92,6 +105,7 @@ export class Kendali {
     this.ditahan.clear();
     this.mauHindar = false;
     this.jurusSejak = 0;
+    this.memberiIsyarat = false;
     this.jongkok = false;
     this.onBicara(false);
     this.onTim(false);
@@ -129,6 +143,12 @@ export class Kendali {
   }
 
   private gerakMouse(dx: number, dy: number): void {
+    if (this.memberiIsyarat) {
+      const [x, y] = [this.geser.x + dx, this.geser.y + dy];
+      const kecil = Math.min(1, GESER_ISYARAT / Math.max(1, Math.hypot(x, y)));
+      this.geser = { x: x * kecil, y: y * kecil };
+      return;
+    }
     if (this.memilih) {
       this.geser.x += dx;
       this.geser.y += dy;
@@ -156,7 +176,10 @@ export class Kendali {
     else if (kode === t.bicara) this.onBicara(true);
     else if (kode === t.tim) this.onTim(true);
     else if (kode === t.peta) this.onPeta();
-    else if (kode === t.jurus && this.pakaiIrama) {
+    else if (kode === t.isyarat) {
+      this.memberiIsyarat = true;
+      this.geser = { x: 0, y: 0 };
+    } else if (kode === t.jurus && this.pakaiIrama) {
       this.jurusSejak = performance.now();
       this.geser = { x: 0, y: 0 };
     } else if (kode === t.chat) {
@@ -169,6 +192,11 @@ export class Kendali {
     this.ditahan.delete(kode);
     if (kode === this.tombol.bicara) this.onBicara(false);
     if (kode === this.tombol.tim) this.onTim(false);
+    if (kode === this.tombol.isyarat && this.memberiIsyarat) {
+      const { isyarat } = this;
+      this.memberiIsyarat = false;
+      if (isyarat) this.onIsyarat(isyarat);
+    }
     if (kode === this.tombol.jurus && this.jurusSejak) {
       this.jurusSejak = 0;
       this.denyutJurus = 2;
