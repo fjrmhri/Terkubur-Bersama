@@ -23,12 +23,18 @@ Senjata, dungeon, markas, penyimpanan markas, dan TURN.
 
 ## Selesai jika
 
-- [ ] Empat tab di satu mesin masuk ke room yang sama, dan posisi semua pemain tersinkron.
-- [ ] Volume voice turun menurut jarak, dibuktikan dengan tes pada fungsi peredamnya.
-- [ ] Monster mendatangi sumber suara buatan dan mengabaikan pemain yang diam dan jongkok di luar jarak pandangnya.
-- [ ] Pemain yang menutup tab hilang dalam 10 detik, dan room tetap berjalan.
-- [ ] Kode salah ditolak, dan percobaan berulang dibatasi.
-- [ ] `npm run periksa`, `npm run uji`, dan `npm run bangun` lolos.
+- [x] Empat tab di satu mesin masuk ke room yang sama, dan posisi semua pemain tersinkron.
+  Bukti: `uji/empat-tab.mjs`: empat tab berjalan bersamaan, dan beda posisi antar tab setelah berhenti 0,0 cm.
+- [x] Volume voice turun menurut jarak, dibuktikan dengan tes pada fungsi peredamnya.
+  Bukti: `src/bersama/suara.test.ts`: penuh di dekat, selalu mengecil, dan nol mulai 20 m. Di browser, penguat pada 3, 10, dan 20 m adalah 0,87, 0,31, dan 0,00.
+- [x] Monster mendatangi sumber suara buatan dan mengabaikan pemain yang diam dan jongkok di luar jarak pandangnya.
+  Bukti: `src/klien/jaringan/simulasi.test.ts`, dan `uji/empat-tab.mjs`: monster mendatangi sumber voice dalam 6,3 detik, dan tetap berpatroli 6 detik di dekat empat pemain yang diam dan jongkok.
+- [x] Pemain yang menutup tab hilang dalam 10 detik, dan room tetap berjalan.
+  Bukti: `uji/empat-tab.mjs`: host yang menutup tab hilang dalam 0,1 detik dan room dilanjutkan host baru. Tab yang membeku tanpa tanda putus hilang dalam 7,3 detik.
+- [x] Kode salah ditolak, dan percobaan berulang dibatasi.
+  Bukti: `uji/kode-tim.mjs`: sepuluh kode salah ditolak, lalu percobaan berikutnya dibatasi, termasuk kode yang benar.
+- [x] `npm run periksa`, `npm run uji`, dan `npm run bangun` lolos.
+  Bukti: Ketiganya lolos, dengan 44 tes.
 
 ## Diuji pemilik
 

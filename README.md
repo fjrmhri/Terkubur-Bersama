@@ -11,7 +11,7 @@ Kalian adalah orang terkutuk yang dulu ikut mengubur seorang raja hidup-hidup. K
 
 ## Status
 
-Tahap perencanaan. Desain lengkap ada di [docs/desain.md](docs/desain.md), dan urutan pengerjaan ada di [docs/tahap](docs/tahap).
+Dikerjakan bertahap, dan kemajuannya ada di [docs/status.md](docs/status.md). Desain lengkap ada di [docs/desain.md](docs/desain.md), dan urutan pengerjaan ada di [docs/tahap](docs/tahap).
 
 ## Kredit aset
 
