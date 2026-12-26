@@ -991,8 +991,8 @@ itch.io menjadi halaman rilis, sedangkan server room, chat, dan penyimpanan teta
 
 - [Batas unggahan itch.io](https://itch.io/docs/creators/html5) (TERVERIFIKASI): maksimal 1.000 file, 500 MB setelah diekstrak, 200 MB per file, dan panjang path 240 karakter.
 - Semua alamat file harus relatif, dan permintaan ke server lain wajib HTTPS (TERVERIFIKASI, sumber yang sama).
-- Server Cloudflare harus mengizinkan permintaan dari html-classic.itch.zone, tempat itch.io menjalankan permainan (ASUMSI).
-- Izin mikrofon dan penguncian kursor di dalam bingkai itch.io belum diketahui (UNKNOWN), karena dokumentasinya tidak menyebutkannya. Ini diuji lewat halaman draf di tahap 1.
+- Server Cloudflare harus mengizinkan permintaan dari html-classic.itch.zone, tempat itch.io menjalankan permainan (TERVERIFIKASI lewat halaman draf).
+- Izin mikrofon dan penguncian kursor berhasil di dalam bingkai itch.io dengan Chrome 159 di Windows (TERVERIFIKASI, `docs/catatan-uji.md`). Browser lain belum diuji (UNKNOWN).
 - Kalau mikrofon atau kursor ditolak, halaman itch.io menampilkan tombol “Buka di tab baru” ke alamat Cloudflare.
 - Halaman ditandai sebagai konten dewasa.
 
@@ -1023,5 +1023,5 @@ Semua fitur di dokumen ini masuk rencana. Urutannya mengikuti ketergantungan tek
 ## Keputusan yang masih terbuka
 
 - [ ] **Relay TURN.** Halaman produk Cloudflare menyebut bisa mulai tanpa kartu kredit, tetapi syarat aktivasinya belum pasti (UNKNOWN). Tahap 1 berjalan tanpa TURN. Relay baru diaktifkan kalau ada teman yang gagal tersambung.
-- [ ] **Mikrofon dan kursor di itch.io.** Diuji di halaman draf pada tahap 1.
+- [x] **Mikrofon dan kursor di itch.io.** Berhasil di halaman draf dengan Chrome, jadi permainan bisa dimainkan langsung di itch.io.
 - [ ] **Angka keseimbangan.** Semua angka bertanda (ASUMSI) disetel setelah uji main, terutama kartu, tanda, dan gabungan tim karena bisa saling menguatkan.

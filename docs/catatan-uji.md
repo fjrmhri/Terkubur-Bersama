@@ -1,6 +1,6 @@
 # Catatan uji
 
-Hasil uji yang harus dilakukan pemilik repo di perangkat dan jaringan sungguhan. Isinya UNKNOWN sampai diuji.
+Hasil uji yang harus dilakukan pemilik repo di perangkat dan jaringan sungguhan. Yang belum diuji ditulis UNKNOWN.
 
 ## Halaman uji itch.io
 
@@ -18,7 +18,9 @@ Kalau mikrofon ditolak, tekan "Buka di tab baru" dan catat hasilnya juga. Tombol
 
 | Tanggal | Browser | Mikrofon di itch.io | Kursor di itch.io | Mikrofon di tab baru |
 | --- | --- | --- | --- | --- |
-| UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| 26 Desember 2026 | Chrome 159, Windows | Diizinkan, puncak sinyal 0,424 | Terkunci, gerak terbaca 7.163 piksel | Tidak perlu, karena keduanya berhasil |
+
+Asal halamannya `https://html-classic.itch.zone`, sama dengan yang diizinkan server. Firefox dan Edge belum diuji.
 
 ## Empat orang, jaringan berbeda, 15 menit
 
