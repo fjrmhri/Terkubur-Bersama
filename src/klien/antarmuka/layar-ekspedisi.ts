@@ -1,11 +1,13 @@
 import type { Anggota } from '../../bersama/pesan';
-import { PULANG, type KeadaanTim } from '../../bersama/perlengkapan';
+import { PULANG, type AkhirEkspedisi, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
 import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
+import { dataArmor } from '../../data/armor';
+import { dataBekal } from '../../data/bekal';
 import { dataKartu, NAMA_JENIS_KARTU, type IdKartu } from '../../data/kartu';
 import { LOKASI } from '../../data/lokasi';
-import { DATA_JENIS } from '../../data/senjata';
+import { DATA_JENIS, dataSenjata } from '../../data/senjata';
 import { NAMA_TANDA, WARNA_TANDA } from '../../data/tanda';
 import { WILAYAH } from '../../data/wilayah';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
@@ -16,12 +18,24 @@ import { PanelTim } from './panel-tim';
 import { gambarPeta, isiCabang } from './peta';
 import { el } from './unsur';
 
-const JUDUL_AKHIR = { pulang: 'Tim pulang', tamat: 'Ekspedisi selesai' } as const;
+const JUDUL_AKHIR: Record<AkhirEkspedisi, string> = { pulang: 'Tim pulang', tamat: 'Ekspedisi selesai', gugur: 'Semua gugur', putus: 'Tim terputus' };
 
 function teksKartu(id: IdKartu): string {
   const k = dataKartu(id);
   const untuk = k.senjata ? `: ${k.senjata.map((j) => DATA_JENIS[j].nama.toLowerCase()).join(' atau ')}` : '';
   return `${NAMA_JENIS_KARTU[k.jenis]}${untuk}`;
+}
+
+/** Semua yang dibawa seorang pemain, dalam satu baris. */
+function teksBawaan(b: Bawaan): string {
+  const bekal = new Map<string, number>();
+  for (const id of b.bekal) if (id) bekal.set(dataBekal(id).nama, (bekal.get(dataBekal(id).nama) ?? 0) + 1);
+  return [
+    b.senjata && dataSenjata(b.senjata.id).nama,
+    b.armor && dataArmor(b.armor.id).nama,
+    b.kartu.length > 0 && `${b.kartu.length} kartu`,
+    ...[...bekal].map(([nama, n]) => (n > 1 ? `${n} ${nama}` : nama)),
+  ].filter(Boolean).join(', ');
 }
 
 /** Pilihan di antara dungeon: kartu, cabang peta, dan hasil. Juga panel tim dan peta yang bisa dibuka kapan saja. */
@@ -171,13 +185,17 @@ export class LayarEkspedisi {
   private hasil(host: boolean): HTMLElement {
     const e = this.tim!.ekspedisi!;
     const bahan = BAHAN.filter((b) => e.hasil[b]);
-    return el('section', { class: 'babak hasil lembar' },
-      el('h2', {}, JUDUL_AKHIR[e.akhir ?? 'pulang']),
-      el('p', { class: 'redup' }, `${WILAYAH[e.wilayah].nama}, ${e.lapis} dungeon selesai`),
+    const akhir = e.akhir ?? 'pulang';
+    const selesai = akhir === 'pulang' || akhir === 'tamat' ? e.lapis : e.lapis - 1;
+    return el('section', { class: `babak hasil lembar ${akhir === 'gugur' ? 'kalah' : ''}` },
+      el('h2', {}, JUDUL_AKHIR[akhir]),
+      el('p', { class: 'redup' }, `${WILAYAH[e.wilayah].nama}, ${selesai} dungeon selesai`),
+      akhir === 'putus' && el('p', {}, 'Teman yang masih hidup tidak tersambung lagi. Tim membawa pulang hasil dungeon terakhir yang selesai.'),
+      ...this.kehilangan(),
       el('dl', { class: 'angka' },
         ...bahan.flatMap((b) => [el('dt', {}, NAMA_BAHAN[b]), el('dd', {}, String(e.hasil[b]), (e.masuk[b] ?? 0) < e.hasil[b]! && el('small', { class: 'redup' }, ` masuk ${e.masuk[b] ?? 0}, gudang penuh`))]),
         el('dt', {}, 'XP'), el('dd', {}, String(e.xp)),
-        el('dt', {}, 'Jiwa'), el('dd', {}, String(e.jiwa)),
+        ...(akhir === 'gugur' ? [] : [el('dt', {}, 'Jiwa'), el('dd', {}, String(e.jiwa))]),
       ),
       BAHAN.some((b) => e.panen[b]) && el('p', {}, `Kebun dan kandang menghasilkan ${teksBahan(e.panen)}.`),
       host
@@ -185,6 +203,24 @@ export class LayarEkspedisi {
         : el('p', { class: 'redup', role: 'status' }, 'Menunggu host kembali ke markas.'),
       el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
     );
+  }
+
+  /** Daftar yang hilang dan yang aman setelah seluruh tim gugur. */
+  private kehilangan(): HTMLElement[] {
+    const { hilang, kartuTim } = this.tim!.ekspedisi!;
+    if (!hilang) return [];
+    const kartu = hilang.bawaan.length > 1 && kartuTim.length ? [el('li', {}, `${kartuTim.length} kartu tim`)] : [];
+    return [
+      el('h3', {}, 'Hilang'),
+      el('ul', { class: 'hilang' },
+        el('li', {}, teksBahan(hilang.hasil) || 'Belum ada bahan yang terkumpul'),
+        ...(hilang.jiwa ? [el('li', {}, `${hilang.jiwa} Jiwa`)] : []),
+        ...hilang.bawaan.map((b) => [b.nama, teksBawaan(b)] as const).filter(([, isi]) => isi).map(([nama, isi]) => el('li', {}, el('b', {}, nama), ` ${isi}`)),
+        ...kartu,
+      ),
+      el('h3', {}, 'Aman'),
+      el('p', {}, 'Level dan XP, Arsip Perlengkapan, isi gudang, bangunan, dan upgrade permanen.'),
+    ];
   }
 
   private isiPeta(): void {

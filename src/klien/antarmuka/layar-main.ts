@@ -1,11 +1,11 @@
 import type { Anggota } from '../../bersama/pesan';
 import { durabilityMaks } from '../../bersama/armor';
-import type { Armor, Barang, KeadaanTim } from '../../bersama/perlengkapan';
+import { adalahHantu, type Armor, type Barang, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { anomaliTerasa, sifatPemain } from '../../bersama/sifat';
 import type { TandaAktif } from '../../bersama/tanda';
 import { dataAnomali } from '../../data/anomali';
 import { dataArmor } from '../../data/armor';
-import { dataBekal } from '../../data/bekal';
+import { dataBekal, RAMUAN } from '../../data/bekal';
 import { DATA_DEBUFF, DEBUFF } from '../../data/debuff';
 import { JATUH } from '../../data/karakter';
 import { KETERANGAN_TOMBOL, namaKode, type NamaTombol } from '../../data/kontrol';
@@ -52,6 +52,12 @@ interface BarisTeman {
   keterangan: HTMLElement;
 }
 
+function teksHantu(b: Bawaan, tim: KeadaanTim): string {
+  if (Object.values(tim.pemain).every(adalahHantu)) return '';
+  if (b.hantu) return 'Kamu gugur. Temanmu bisa menghidupkanmu di altar kebangkitan.';
+  return 'Kamu datang di tengah dungeon. Melayanglah bersama tim sampai Ruang Persenjataan berikutnya.';
+}
+
 const teksTanda = (t: TandaAktif) => `${NAMA_TANDA[t.tanda]} ${t.besar ? 'besar' : 'kecil'}`;
 
 /** HUD dan menu selama berada di ruangan. */
@@ -86,6 +92,8 @@ export class LayarMain {
   private readonly permainan = el('p', { class: 'permainan', role: 'status' });
   private readonly kabar = el('ul', { class: 'kabar', role: 'status' });
   private petunjukLalu = '';
+  private readonly absen = el('ul', { class: 'absen' });
+  private readonly hantu = el('p', { class: 'hantu-saya', role: 'status', hidden: true });
   private readonly gugur = el('div', { class: 'gugur', role: 'status' });
   /** Browser hanya mengunci kursor setelah pemain mengeklik, jadi yang dimulai host perlu diajak dulu. */
   private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() });
@@ -119,9 +127,9 @@ export class LayarMain {
       ),
     );
     this.unsur = el('main', { class: 'layar main' },
-      this.luka, this.bidik, this.teman,
+      el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, el('div', { class: 'tim' }, this.teman, this.absen),
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.roda, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
+      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.roda, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -185,10 +193,19 @@ export class LayarMain {
     const s = saya?.senjata;
     const sifat = sifatPemain(tim, idSaya);
     for (const [id, b] of this.barisTeman) {
+      if (adalahHantu(tim.pemain[id])) {
+        b.keterangan.replaceChildren('Hantu');
+        continue;
+      }
       const milik = tim.pemain[id]?.senjata;
       const { tanda } = sifatPemain(tim, id);
       b.keterangan.replaceChildren(...(milik ? [DATA_JENIS[dataSenjata(milik.id).jenis].nama] : []), ...(tanda ? [ikonTanda(tanda.tanda), teksTanda(tanda)] : []));
     }
+    this.absen.replaceChildren(...Object.keys(tim.ekspedisi?.absen ?? {}).map((nama) => el('li', {}, `${nama} terputus. Bawaannya disimpan.`)));
+    const melayang = adalahHantu(saya);
+    this.unsur.classList.toggle('hantu', melayang);
+    this.hantu.hidden = !melayang;
+    if (melayang) this.hantu.textContent = teksHantu(saya!, tim);
     this.aturAnomali(tim, idSaya);
     this.bekal.replaceChildren(...(saya?.bekal ?? []).flatMap((b, i) => (b ? [el('li', { title: dataBekal(b).nama }, el('kbd', {}, String((i + 1) % 10)), ikonBekal(b))] : [])));
     this.jenisSaya = sifat.jenis;
@@ -251,11 +268,12 @@ export class LayarMain {
     const teksPalsu = sisaPalsu > 0 ? angka(Math.ceil(sisaPalsu), 0) : '';
     if (this.sisaPalsu.textContent !== teksPalsu) this.sisaPalsu.textContent = teksPalsu;
     this.tampilkanArmor(k.saya?.armor ?? 0);
-    const isi = `${k.saya?.debuff ?? 0}${k.saya?.sembunyi}`;
+    const isi = `${k.saya?.debuff ?? 0}:${k.saya?.ramuan ?? 0}:${k.saya?.sembunyi}`;
     if (this.pengaruh.dataset.isi !== isi) {
       this.pengaruh.dataset.isi = isi;
       this.pengaruh.replaceChildren(
         ...DEBUFF.filter((_, i) => (k.saya?.debuff ?? 0) & (1 << i)).map((d) => el('li', { title: DATA_DEBUFF[d].efek }, ikonDebuff(d), DATA_DEBUFF[d].nama)),
+        ...RAMUAN.filter((_, i) => (k.saya?.ramuan ?? 0) & (1 << i)).map((r) => el('li', { class: 'baik', title: dataBekal(r).efek }, ikonBekal(r), dataBekal(r).nama)),
         ...(k.saya?.sembunyi ? [el('li', { class: 'baik' }, ikonTanda('bayangan'), 'Tidak terlihat')] : []),
       );
     }
@@ -285,7 +303,7 @@ export class LayarMain {
     for (const [id, b] of this.barisTeman) {
       const p = k.pemain.find((q) => q.id === id);
       b.unsur.classList.toggle('bicara', (p?.volume ?? 0) >= VOLUME.ambang);
-      b.unsur.classList.toggle('redup', !p || p.jatuh);
+      b.unsur.classList.toggle('redup', !p || p.jatuh || p.hantu);
       b.nyawa.style.width = `${p ? (p.nyawa / p.nyawaMaks) * 100 : 0}%`;
     }
   }

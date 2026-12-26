@@ -3,8 +3,11 @@ import { Fisika, tinggiMata } from '../bersama/gerak';
 import { tolakBekal } from '../bersama/bekal';
 import type { Barang } from '../bersama/perlengkapan';
 import { letakMeja, type Objek, type Ruangan } from '../bersama/ruangan';
+import { sifatPemain } from '../bersama/sifat';
 import { jarakDariVolume } from '../bersama/suara';
 import { masihBersiap, petaTim, simpulKini } from '../bersama/tempat';
+import { ANGKA_BEKAL, RAMUAN } from '../data/bekal';
+import { DEBUFF } from '../data/debuff';
 import { LOKASI } from '../data/lokasi';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { dataSenjata } from '../data/senjata';
@@ -58,6 +61,8 @@ let dilihat: Objek | null = null;
 let tempatKini: Ruangan = RUANGAN_UJI;
 /** Ajakan pertama berbeda dari ajakan setelah layar bangunan ditutup. */
 let sudahBangun = false;
+/** Pengali voice sendiri dari perlengkapan, sama seperti hitungan host. */
+let faktorVoice = 1;
 
 const JARAK_LIHAT = 3;
 const SUDUT_LIHAT = 0.32;
@@ -111,6 +116,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
       adegan.terpukul();
       main.terpukul();
     } else if (k.j === 'kena' && k.oleh === s.id) main.mengenai(k.keras);
+    else if ((k.j === 'jatuh' || k.j === 'bangkit') && k.id !== s.id && s.tim?.ekspedisi) main.beriKabar(`${s.tim.pemain[k.id]?.nama ?? 'Temanmu'} ${k.j === 'jatuh' ? 'gugur' : 'hidup kembali'}.`);
     else if (k.j === 'armorHancur') main.beriKabar(k.id === s.id ? 'Armormu hancur.' : `Armor ${s.anggota.find((a) => a.id === k.id)?.nama ?? 'temanmu'} hancur.`);
   };
   s.onAksi = (a) => adegan.aksi(a);
@@ -122,6 +128,8 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (!s.tim || !s.prediksi) return;
     if (tempatKini === s.ruangan) adegan.aturTim(s.tim, s.id);
     main.aturTim(s.tim, s.id, s.tim.ekspedisi && masihBersiap(s.tim, s.ruangan) ? s.tim.ekspedisi.lempar : 0);
+    const sifat = sifatPemain(s.tim, s.id);
+    faktorVoice = sifat.voice * sifat.suara;
     const memilih = memakaiKursor();
     markas.atur(s.tim);
     layarMarkas.atur(s.tim.markas && { tim: s.tim, markas: s.tim.markas, id: s.id, host: s.sayaHost, anggota: s.anggota, lakukan: (a) => s.lakukan(a) });
@@ -282,8 +290,11 @@ kendali.onPalsu = () => sesi?.lakukan({ a: 'palsu' });
 kendali.onAngka = (n) => {
   if (ekspedisi.pilihDiPanel(n)) return;
   const bekal = sesi?.tim?.pemain[sesi.id]?.bekal[n];
-  if (!bekal) return;
-  const alasan = tolakBekal(sesi!.tim!, sesi!.id, bekal);
+  const saya = sesi?.dunia()?.pemain.find((p) => p.id === sesi!.id);
+  if (!bekal || !saya) return;
+  const alasan = tolakBekal(sesi!.tim!, sesi!.id, bekal, {
+    ...saya, stamina: sesi!.prediksi!.kini.stamina, staminaMaks: sesi!.prediksi!.sifat.staminaMaks, debuff: DEBUFF.filter((_, i) => saya.debuff & (1 << i)),
+  });
   if (alasan) main.beriKabar(alasan);
   else sesi!.lakukan({ a: 'bekal', slot: n });
 };
@@ -369,7 +380,7 @@ function gambar(kini: number): void {
   kendali.kepekaan = membidik ? 0.6 : 1;
   adegan.gambarMain(
     dt,
-    { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh },
+    { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },
     id, dunia, sesi.anggota,
   );
 
@@ -381,10 +392,12 @@ function gambar(kini: number): void {
     if (t.id !== id) voice.aturArah(t.id, { x: dx * c - dz * s, y: t.y - p.y, z: dx * s + dz * c });
   }
   const saya = dunia?.pemain.find((t) => t.id === id);
-  const jarakVoice = mik?.terbuka ? jarakDariVolume(mik.volumeMentah()) : 0;
-  tawaran = saya?.jatuh ? null : cariTawaran(p);
-  dilihat = saya?.jatuh || tawaran || !sesi.tim?.ekspedisi ? null : cariBenda(p);
-  const diMarkas = sesi.bangunan && sesi.tim?.tempat.jenis === 'markas' && !tawaran && !saya?.jatuh;
+  const tumbang = !!saya && (saya.jatuh || saya.hantu);
+  const senyap = saya && saya.ramuan & (1 << RAMUAN.indexOf('potionSenyap')) ? 1 + ANGKA_BEKAL.potionSenyap.suara : 1;
+  const jarakVoice = mik?.terbuka && !saya?.hantu ? jarakDariVolume(mik.volumeMentah()) * faktorVoice * senyap : 0;
+  tawaran = tumbang ? null : cariTawaran(p);
+  dilihat = tumbang || tawaran || !sesi.tim?.ekspedisi ? null : cariBenda(p);
+  const diMarkas = sesi.bangunan && sesi.tim?.tempat.jenis === 'markas' && !tawaran && !tumbang;
   const petunjuk = diMarkas
     ? markas.gerak({ tim: sesi.tim!, id, bangunan: sesi.bangunan!, rupa: adegan.markas, mata: { x: p.x, y: p.y + tinggiMata(jongkok), z: p.z }, kerja: saya?.kerja ?? 0 })
     : dilihat && buatPetunjuk(dilihat, sesi.tim!, tempatKini, dunia, id, (i) => sesi!.anggota.find((a) => a.id === i)?.nama ?? '');

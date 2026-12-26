@@ -1,4 +1,4 @@
-import type { KeadaanTim } from '../../bersama/perlengkapan';
+import { adalahHantu, type KeadaanTim } from '../../bersama/perlengkapan';
 import type { Objek, Ruangan } from '../../bersama/ruangan';
 import { simpulKini } from '../../bersama/tempat';
 import { NAMA_BAHAN } from '../../data/bahan';
@@ -19,7 +19,7 @@ const JARAK_KUMPUL = { gerbang: 8, pintu: 6 };
 export function buatPetunjuk(o: Objek, tim: KeadaanTim, ruangan: Ruangan, dunia: Potret | null, idSaya: number, nama: (id: number) => string): Petunjuk | null {
   const sudah = !!tim.objek[o.id];
   const penjaga = dunia?.monster.filter((m) => m.bagian === o.bagian).length ?? 0;
-  const jauh = (jarak: number) => dunia?.pemain.filter((p) => !p.jatuh && Math.hypot(p.x - o.x, p.z - o.z) > jarak).map((p) => nama(p.id)) ?? [];
+  const jauh = (jarak: number) => dunia?.pemain.filter((p) => !p.jatuh && !p.hantu && Math.hypot(p.x - o.x, p.z - o.z) > jarak).map((p) => nama(p.id)) ?? [];
   const tunggu = (siapa: string[]) => ({ bisa: false, teks: `Menunggu ${siapa.join(', ')} mendekat` });
 
   switch (o.jenis) {
@@ -31,7 +31,7 @@ export function buatPetunjuk(o: Objek, tim: KeadaanTim, ruangan: Ruangan, dunia:
       }
       if (!tim.pemain[idSaya]?.senjata) return { bisa: false, teks: 'Pilih senjata di meja dulu' };
       if (!tim.siap.includes(idSaya)) return { bisa: true, teks: 'Siap membuka pintu' };
-      const belum = Object.keys(tim.pemain).map(Number).filter((id) => !tim.siap.includes(id)).map(nama);
+      const belum = Object.keys(tim.pemain).map(Number).filter((id) => !tim.siap.includes(id) && !adalahHantu(tim.pemain[id])).map(nama);
       return { bisa: true, teks: `Batal siap. Menunggu ${belum.join(', ')}` };
     }
     case 'peti':
@@ -42,8 +42,10 @@ export function buatPetunjuk(o: Objek, tim: KeadaanTim, ruangan: Ruangan, dunia:
       const kerja = dunia?.pemain.find((p) => p.id === idSaya)?.kerja ?? 0;
       return { bisa: true, tahan: true, teks: `Ambil ${NAMA_BAHAN[o.bahan!]}`, kerja };
     }
-    case 'altar':
-      return sudah ? null : { bisa: true, teks: 'Berdoa. Nyawa seluruh tim pulih' };
+    case 'altar': {
+      const gugur = Object.values(tim.pemain).filter((b) => b.hantu).map((b) => b.nama);
+      return sudah ? null : { bisa: true, teks: gugur.length ? `Berdoa. Nyawa tim pulih, dan ${gugur.join(', ')} hidup kembali` : 'Berdoa. Nyawa seluruh tim pulih' };
+    }
     case 'gerbang': {
       const jenis = simpulKini(tim)?.jenis;
       if ((jenis === 'elite' || jenis === 'bos') && penjaga) return { bisa: false, teks: 'Kalahkan penjaganya dulu' };

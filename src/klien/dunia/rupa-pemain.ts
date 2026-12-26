@@ -1,9 +1,9 @@
-import { BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry, type Mesh, type Vector3 } from 'three';
+import { BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, MeshLambertMaterial, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry, type Mesh, type Vector3 } from 'three';
 import { BADAN } from '../../data/gerak';
 import { dataKostum, type DataKostum, type IdKostum } from '../../data/hadiah';
 import type { IdArmor } from '../../data/armor';
 import { DATA_JENIS, SENJATA, type IdSenjata } from '../../data/senjata';
-import { gabung, olah } from './bentuk';
+import { BAHAN_DASAR, gabung, olah } from './bentuk';
 import { buatArmor3d } from './rupa-armor';
 import { lentera, type Api } from './rupa-ruangan';
 import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
@@ -11,6 +11,7 @@ import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
 /** Warna kain dan nama menurut tempat 0 sampai 3. */
 export const WARNA_PEMAIN = ['#D9A441', '#6AA5CC', '#D0654C', '#93B058'] as const;
 
+const BAHAN_HANTU = new MeshLambertMaterial({ color: 0x9fc3d6, emissive: 0x2c4a5c, flatShading: true, transparent: true, opacity: 0.42, depthWrite: false });
 const KAIN = 0x2b2723;
 const KAIN_GELAP = 0x191613;
 const KULIT = 0x8f8069;
@@ -68,6 +69,7 @@ export interface SikapPemain {
   sisaAncang?: number;
   sisaTangkis?: number;
   jatuh?: boolean;
+  hantu?: boolean;
   /** Radius cahaya tambahan, dalam meter. */
   terang?: number;
 }
@@ -91,6 +93,7 @@ export class RupaPemain {
   private ayunan = 1;
   private arahAyun = 1;
   private rebah = 0;
+  private hantu = false;
   private readonly kaki: Mesh[] = [];
   private readonly api: Api;
   private readonly papan: Sprite;
@@ -213,6 +216,7 @@ export class RupaPemain {
       this.laju += (Math.min(v, 8) - this.laju) * Math.min(1, dt * 10);
     }
     this.lalu = { x: p.x, z: p.z };
+    if (!!p.hantu !== this.hantu) this.aturHantu(!!p.hantu);
     this.grup.position.set(p.x, p.y, p.z);
     this.grup.rotation.y = p.putar;
     this.fase += dt * (2.5 + this.laju * 1.9);
@@ -222,7 +226,7 @@ export class RupaPemain {
     this.rendahDuduk += ((p.duduk ? 1 : 0) - this.rendahDuduk) * Math.min(1, dt * 6);
     const tinggi = 1 - this.rendah * (1 - BADAN.tinggiJongkok / BADAN.tinggiBerdiri) - this.rendahDuduk * 0.12;
     this.badan.scale.y = tinggi;
-    this.badan.position.y = Math.abs(s) * 0.035 * ayun + Math.sin(waktu * 1.4) * 0.006;
+    this.badan.position.y = this.hantu ? 0.2 + Math.sin(waktu * 1.4) * 0.08 : Math.abs(s) * 0.035 * ayun + Math.sin(waktu * 1.4) * 0.006;
     this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25 * (1 - this.rendahDuduk), 0, s * 0.03 * ayun);
     this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7));
     this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun;
@@ -243,8 +247,22 @@ export class RupaPemain {
       this.cahaya.position.y = 1.05 * tinggi;
       const terang = p.terang ?? 0;
       this.cahaya.distance = Math.max(JANGKAU_LENTERA, terang * 1.8);
-      this.cahaya.intensity = (terang ? 14 : 7) * kuat * (0.9 + 0.1 * Math.sin(waktu * 8.3));
+      this.cahaya.color.set(this.hantu ? 0x8fb8d8 : 0xffab5c);
+      this.cahaya.intensity = (this.hantu ? 2.5 : terang ? 14 : 7) * kuat * (0.9 + 0.1 * Math.sin(waktu * 8.3));
     }
+  }
+
+  /** Hantu tembus pandang, tanpa kaki dan lentera. */
+  private aturHantu(hantu: boolean): void {
+    this.hantu = hantu;
+    this.lampu.visible = !hantu;
+    for (const k of this.kaki) k.visible = !hantu;
+    this.badan.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || (m.material !== BAHAN_DASAR && m.material !== BAHAN_HANTU)) return;
+      m.material = hantu ? BAHAN_HANTU : BAHAN_DASAR;
+      m.castShadow = !hantu;
+    });
   }
 
   private gerakSenjata(p: SikapPemain, dt: number, s: number, ayun: number): void {

@@ -6,7 +6,9 @@ import {
   DirectionalLight,
   Float32BufferAttribute,
   FogExp2,
+  GreaterDepth,
   HemisphereLight,
+  MeshBasicMaterial,
   PerspectiveCamera,
   PointLight,
   Points,
@@ -14,6 +16,8 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
+  type Light,
+  type Mesh,
 } from 'three';
 import { tinggiMata } from '../../bersama/gerak';
 import type { Anggota } from '../../bersama/pesan';
@@ -42,6 +46,17 @@ import { SUASANA } from './tema';
 const PANDANG = 74;
 const PANDANG_BIDIK = 48;
 const JARAK_LENTERA = 17;
+const CAHAYA_LENTERA = 0xffb062;
+const CAHAYA_HANTU = 0x9cc4e0;
+const LAPIS_MONSTER = 1;
+/** Hanya tergambar di belakang benda lain. */
+const SILUET = new MeshBasicMaterial({ color: 0xa9d2ea, transparent: true, opacity: 0.4, depthFunc: GreaterDepth, depthWrite: false, fog: false, toneMapped: false });
+// Kedalamannya dimajukan satu meter, supaya anggota tubuh yang saling menutupi tidak ikut menyala.
+SILUET.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    vec4 maju = projectionMatrix * vec4(0.0, 0.0, min(mvPosition.z + 1.0, -0.2), 1.0);
+    gl_Position.z = maju.z / maju.w * gl_Position.w;`);
+};
 /** Kepekatan kabut dikali jarak saat benda sudah tidak terlihat. */
 const PEKAT_HABIS = 1.8;
 /** Setengah lebar daerah yang dibayangi bulan di sekitar pemain. */
@@ -62,6 +77,7 @@ export interface PandanganSaya extends KeadaanTangan {
   menapak: boolean;
   membidik: boolean;
   jatuh: boolean;
+  hantu: boolean;
 }
 
 /** Seluruh gambar 3D: tempat yang sedang dimasuki, atau makam sebagai latar halaman judul dan lobi. */
@@ -82,7 +98,7 @@ export class Adegan {
   private readonly pemain = new Map<number, RupaPemain>();
   private readonly cahayaPemain: PointLight[] = [];
   private readonly tangan = new RupaTangan();
-  private readonly cahayaSaya = new PointLight(0xffb062, 0, JARAK_LENTERA, 1.3);
+  private readonly cahayaSaya = new PointLight(CAHAYA_LENTERA, 0, JARAK_LENTERA, 1.3);
   private readonly debu: Points;
   private readonly bulan = new DirectionalLight();
   private tim: KeadaanTim | null = null;
@@ -93,6 +109,8 @@ export class Adegan {
   private readonly obor = new Map<number, SumberCahaya>();
   private pekat = 0;
   private batas: number | null = null;
+  /** Hantu melihat siluet monster di balik dinding. */
+  private hantu = false;
   private waktu = 0;
   private fase = 0;
   private mata = tinggiMata(false);
@@ -124,6 +142,8 @@ export class Adegan {
     this.kamera.add(this.tangan.grup, this.cahayaSaya);
     this.cahayaSaya.position.set(-0.3, 0.05, -0.35);
     this.adegan.add(this.lampu.grup, this.efek.grup, this.kamera, this.debu, this.bulan, this.bulan.target, this.langit);
+    // Jumlah lampu harus sama saat siluet digambar, supaya shader tidak diperiksa ulang setiap bingkai.
+    this.adegan.traverse((o) => (o as Light).isLight && o.layers.enable(LAPIS_MONSTER));
     this.pasang(ruangan);
     this.ukur();
     addEventListener('resize', () => this.ukur());
@@ -242,6 +262,7 @@ export class Adegan {
   gambarLatar(dt: number, anggota: readonly Anggota[], geser: number): void {
     this.waktu += dt;
     this.tangan.grup.visible = false;
+    this.hantu = false;
     this.bersihkan();
     this.cahayaSaya.intensity = 0;
     this.selaraskan(anggota.map((a) => a.id), anggota);
@@ -270,9 +291,9 @@ export class Adegan {
     this.cermin?.gerak(dunia?.waktu ?? 0, this.waktu, dt, this.kamera.position, batas);
     for (const p of teman) {
       const rupa = this.pemain.get(p.id);
-      rupa?.aturSenjata(this.tim?.pemain[p.id]?.senjata?.id ?? null);
+      rupa?.aturSenjata((!p.hantu && this.tim?.pemain[p.id]?.senjata?.id) || null);
       rupa?.aturKostum(this.kostum(p.id));
-      rupa?.aturArmor(p.armor > 0 ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
+      rupa?.aturArmor(p.armor > 0 && !p.hantu ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
       rupa?.gerak(p.jongkok && this.markas?.dekatApi(p) ? { ...p, duduk: true } : p, this.waktu, dt, this.kamera.position, 1, batas);
     }
     this.markas?.gerak(this.waktu, dunia?.pemain ?? []);
@@ -293,6 +314,7 @@ export class Adegan {
       let r = this.monster.get(m.id);
       if (!r) {
         this.monster.set(m.id, (r = buatRupaMonster(m.jenis)));
+        r.grup.traverse((o) => (o as Mesh).isMesh && o.layers.enable(LAPIS_MONSTER));
         this.adegan.add(r.grup);
       }
       r.gerak(m, this.lantai(m.x, m.z), this.waktu, dt);
@@ -351,7 +373,9 @@ export class Adegan {
       this.kamera.updateProjectionMatrix();
     }
 
-    this.tangan.grup.visible = !p.jatuh;
+    this.tangan.grup.visible = !p.jatuh && !p.hantu;
+    this.hantu = p.hantu;
+    this.cahayaSaya.color.set(p.hantu ? CAHAYA_HANTU : CAHAYA_LENTERA);
     this.tangan.gerak(dt, this.waktu, this.fase, ayun, p.angguk, p);
     this.cahayaSaya.intensity = (terang ? 22 : 10) * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
   }
@@ -397,6 +421,22 @@ export class Adegan {
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
     this.penggambar.render(this.adegan, this.kamera);
+    if (this.hantu && this.monster.size) this.gambarSiluet();
+  }
+
+  /** Menggambar ulang hanya bagian monster yang tertutup benda lain. */
+  private gambarSiluet(): void {
+    const { adegan, kamera, penggambar } = this;
+    const latar = adegan.background;
+    penggambar.autoClear = penggambar.shadowMap.autoUpdate = false;
+    adegan.background = null;
+    adegan.overrideMaterial = SILUET;
+    kamera.layers.set(LAPIS_MONSTER);
+    penggambar.render(adegan, kamera);
+    kamera.layers.set(0);
+    adegan.overrideMaterial = null;
+    adegan.background = latar;
+    penggambar.autoClear = penggambar.shadowMap.autoUpdate = true;
   }
 
   private ukur(): void {
