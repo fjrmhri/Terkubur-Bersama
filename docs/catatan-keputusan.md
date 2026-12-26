@@ -117,12 +117,6 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Kartu tim yang sama | Pemain kedua tidak bisa mengambilnya. Kartunya diberi tulisan "Sudah dipilih temanmu". |
 | Tidak ada suara sama sekali | Tim masuk ke cabang pertama, bukan pulang. |
 
-### Sementara
-
-| Hal | Diganti di |
-| --- | --- |
-| Ekspedisi selesai setelah dungeon kelima, tanpa bos | Tahap 7 |
-
 ## Tahap 4: armor, tanda, dan anomali
 
 ### Tanda dan gabungan
@@ -245,3 +239,38 @@ Bekal dan buff:
 
 - Pergantian host antar jaringan yang berbeda. Di cloud, semua tab berada di mesin yang sama.
 - Rasa bermain sebagai hantu bersama teman sungguhan, termasuk jarak dengar 5 meter.
+
+## Tahap 7: wilayah 1
+
+### ASUMSI
+
+Bos:
+
+- Nyawa Ibu Akar naik dari 2.600 menjadi 6.000 karena simulasi pemain buatan menyelesaikannya di bawah tiga menit. Pengali nyawa dan damage bos menurut jumlah pemain ditulis di `docs/desain.md`.
+- Median lama pertarungan pemain buatan: 196 detik solo, 260 detik berdua, 230 detik berempat. Mini boss sekitar 110 detik.
+- Pemain solo bisa memotong ikatannya sendiri. Kalau masih ada teman yang berdiri, potongannya hanya 20% supaya tim saling menolong.
+- Di fase kedua Ibu Akar buta dan mengejar bunyi paling keras, sama seperti Si Telinga.
+- Teriakan Telinga Raksasa menutup voice selama 7 detik. Chat dan isyarat tangan (tahan G) tetap jalan.
+- Hasil bos masuk ke kantong tim begitu ia mati, lalu tim memakai gerbang untuk membuka segel.
+
+Cutscene:
+
+- Pembukaan dan cutscene masuk wilayah hanya diputar sekali untuk setiap tim. Pemain melewatinya dengan Spasi, dan cutscene berhenti setelah semua setuju.
+- Narasi hanya berupa teks. Merekam suara sendiri dibiarkan untuk tim.
+
+Musik dan bunyi:
+
+- Semua musik dan efek suara dibentuk oleh rumus di `src/klien/suara/`, bukan berkas dari Kenney atau Freesound. Alasannya: mengunduh Freesound memerlukan akun pemilik, dan cara ini tidak menambah unduhan maupun urusan lisensi. Kalau pemilik memilih rekaman asli, cukup ganti isi `RESEP` di `src/klien/suara/resep.ts`.
+- Musik turun saat ada teman berbicara, dan berhenti di momen yang sengaja hening.
+- Setiap bunyi penting punya subtitle dengan arah dan jarak, dan bawaannya menyala. Tanda arah muncul di sekeliling titik bidik.
+
+Antarmuka:
+
+- Tombol bisa diganti, kecuali Ctrl, Meta, Esc, Enter, angka, dan tombol fungsi. Tombol yang bentrok saling bertukar.
+- Petunjuk pemain baru ada dua belas dan masing-masing muncul sekali di setiap browser. Bisa dimatikan di pengaturan.
+- Catatan lucu di layar hasil paling banyak tiga, dan mendahulukan pemain yang belum disebut.
+
+### Yang belum teruji
+
+- Kualitas musik dan bunyi. Di cloud hanya terukur bahwa bunyinya keluar, keras lembutnya, dan tidak terpotong.
+- Lama dan rasa melawan bos dengan pemain sungguhan.

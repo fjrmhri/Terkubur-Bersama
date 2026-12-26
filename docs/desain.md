@@ -921,7 +921,7 @@ Setiap monster punya bunyi sendiri, jadi pemain yang mendengarkan dengan teliti 
 
 ### Sumber audio gratis
 
-Kenney dipakai untuk bunyi dasar seperti tombol, langkah, dan senjata. Freesound berlisensi CC0 dipakai untuk monster, bisikan, dan suasana horor.
+Kenney dipakai untuk bunyi dasar seperti tombol, langkah, dan senjata. Freesound berlisensi CC0 dipakai untuk monster, bisikan, dan suasana horor. Selama aset itu belum dipilih pemilik, semua musik dan bunyi dibentuk oleh kode di `src/klien/suara/` (ASUMSI).
 
 - [Kenney](https://kenney.nl/support) menyediakan aset CC0 yang boleh dipakai secara komersial tanpa atribusi (TERVERIFIKASI).
 - [Freesound](https://freesound.org/help/faq) memakai lisensi CC0, CC BY, dan CC BY-NC (TERVERIFIKASI). Pilih CC0, atau CC BY dengan mencantumkan pembuatnya. Hindari CC BY-NC kalau game ini nanti menghasilkan uang. Mengunduh dari Freesound memerlukan akun.

@@ -1,5 +1,5 @@
 /** Kebiasaan pemain yang dihitung selama ekspedisi untuk catatan di layar hasil. */
-export const TINGKAH = ['bising', 'luka', 'tebas', 'gugur', 'sembuh', 'jongkok', 'isyarat'] as const;
+export const TINGKAH = ['bising', 'gugur', 'luka', 'tebas', 'sembuh', 'jongkok', 'isyarat'] as const;
 export type Tingkah = (typeof TINGKAH)[number];
 
 /** Angka terkecil yang pantas dicatat, dan kalimatnya. */

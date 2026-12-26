@@ -15,8 +15,8 @@ Baca di `docs/desain.md`: Cerita; Alur permainan (Pertama kali bermain); Wilayah
 
 ## Selesai jika
 
-- [ ] Tim menamatkan wilayah 1 dari layar awal sampai segel terbuka.
-- [ ] Bos memakan waktu 3 sampai 6 menit untuk satu dan empat pemain.
-- [ ] Unduhan awal di bawah 40 MB, dan musik wilayah diunduh terpisah.
-- [ ] Setiap aset tercatat di `docs/kredit-aset.md`.
-- [ ] Permainan bisa diselesaikan dengan subtitle dan penunjuk arah suara tanpa audio.
+- [x] Tim menamatkan wilayah 1 dari layar awal sampai segel terbuka.
+- [x] Bos memakan waktu 3 sampai 6 menit untuk satu dan empat pemain.
+- [x] Unduhan awal di bawah 40 MB, dan musik wilayah diunduh terpisah.
+- [x] Setiap aset tercatat di `docs/kredit-aset.md`.
+- [x] Permainan bisa diselesaikan dengan subtitle dan penunjuk arah suara tanpa audio.
