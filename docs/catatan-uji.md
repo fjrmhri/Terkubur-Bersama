@@ -33,7 +33,9 @@ Asal halamannya `https://html-classic.itch.zone`, sama dengan yang diizinkan ser
 | Ikon telinga | Bisikan, bicara normal, dan teriakan terbaca benar |
 | FPS di laptop paling lemah | 40, di bawah target 60. Diperbaiki di tahap 9 |
 
-Penyebabnya adalah NAT simetris, yang umum di jaringan kartu internet. Dua jaringan seperti ini tidak bisa tersambung langsung hanya dengan STUN. Masalahnya terulang di simulasi NAT, dan hilang setelah relay TURN dipasang. Ulangi uji ini setelah relay diaktifkan lewat langkah 6 di `docs/mulai.md`.
+Penyebabnya adalah NAT simetris, yang umum di jaringan kartu internet. Dua jaringan seperti ini tidak bisa tersambung langsung hanya dengan STUN. Masalahnya terulang di simulasi NAT, dan hilang setelah relay TURN dipasang.
+
+Uji ulang dengan relay aktif, WiFi rumah dan hotspot HP yang sama: kedua pemain tersambung, saling melihat, melihat monster di tempat yang sama, voice jelas, tidak ada yang putus, dan hasilnya sama setelah tukar host.
 
 ## Empat orang, jaringan berbeda, 15 menit
 

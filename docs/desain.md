@@ -1022,6 +1022,6 @@ Semua fitur di dokumen ini masuk rencana. Urutannya mengikuti ketergantungan tek
 
 ## Keputusan yang masih terbuka
 
-- [ ] **Relay TURN.** Halaman produk Cloudflare menyebut bisa mulai tanpa kartu kredit, tetapi syarat aktivasinya belum pasti (UNKNOWN). Relay sudah dipasang di kode, karena uji WiFi rumah dengan hotspot HP gagal tersambung langsung. Relay aktif setelah pemilik mengisi kunci TURN lewat `docs/mulai.md`.
+- [x] **Relay TURN.** Aktif. WiFi rumah dan hotspot HP yang semula gagal tersambung langsung sekarang bisa bermain bersama.
 - [x] **Mikrofon dan kursor di itch.io.** Berhasil di halaman draf dengan Chrome, jadi permainan bisa dimainkan langsung di itch.io.
 - [ ] **Angka keseimbangan.** Semua angka bertanda (ASUMSI) disetel setelah uji main, terutama kartu, tanda, dan gabungan tim karena bisa saling menguatkan.
