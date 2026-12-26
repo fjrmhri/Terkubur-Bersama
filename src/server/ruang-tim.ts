@@ -4,7 +4,7 @@ import { bersihkanChat, bersihkanNama } from '../bersama/teks';
 import { BATAS_TEKS, JARINGAN, VERSI_PERMAINAN } from '../data/jaringan';
 import { SIMPAN } from '../data/markas';
 import { ambilRelay, SimpananRelay } from './relay';
-import { SimpananTim } from './simpanan-tim';
+import { SimpananTim, type BarisSimpanan } from './simpanan-tim';
 
 interface Tempelan extends Anggota {
   masuk: number;
@@ -24,12 +24,26 @@ export class RuangTim extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
-  /** Mengembalikan false kalau kode ini sudah dipakai tim lain. */
-  buat(): boolean {
-    const simpanan = this.ctx.storage.kv;
-    if (simpanan.get('dibuat')) return false;
-    simpanan.put('dibuat', Date.now());
+  /** `kunci` hanya diketahui pembuat tim. Mengembalikan false kalau kode ini sudah dipakai tim lain. */
+  buat(kunci: string, isi: readonly BarisSimpanan[] = []): boolean {
+    const { kv } = this.ctx.storage;
+    if (kv.get('dibuat')) return false;
+    kv.put('dibuat', Date.now());
+    kv.put('kunci', kunci);
+    this.simpanan.tempel(isi);
     return true;
+  }
+
+  /** Isi simpanan untuk dipindahkan ke kode baru. Hanya pembuat tim yang boleh, dan hanya sebelum permainan dimulai. */
+  pindahkan(kunci: string): BarisSimpanan[] | 'kunci' | 'bermain' {
+    if (!kunci || this.ctx.storage.kv.get('kunci') !== kunci) return 'kunci';
+    return this.bermain && this.anggota().length ? 'bermain' : this.simpanan.salin();
+  }
+
+  /** Kode lama tidak berlaku lagi, dan semua yang masih tersambung diputus. */
+  async hapus(): Promise<void> {
+    for (const ws of this.ctx.getWebSockets()) ws.close(TOLAK.diganti);
+    await this.ctx.storage.deleteAll();
   }
 
   ada(): boolean {

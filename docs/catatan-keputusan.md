@@ -128,8 +128,6 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 | Hal | Diganti di |
 | --- | --- |
 | Ekspedisi selesai setelah dungeon kelima, tanpa bos | Tahap 7 |
-| Host memulai ekspedisi baru langsung dari layar hasil | Tahap 5 |
-| Pedagang hanya menyediakan meja senjata | Tahap 5 |
 
 ## Tahap 4: armor, tanda, dan anomali
 
@@ -169,8 +167,47 @@ Angka gabungan yang tidak ada di desain ada di `src/data/gabungan.ts`.
 | Api menjalar di wilayah 1 | Jarak 1,4 m, 2 damage tiap detik. |
 | Suara palsu | Tombol X, karena desain tidak menyebut tombolnya. |
 
-### Sementara
+## Tahap 5: markas
 
-| Hal | Diganti di |
+### Membangun
+
+| Hal | ASUMSI |
 | --- | --- |
-| Setiap pemain mulai dengan satu Obor dan satu Masker herbal | Tahap 6 |
+| Markas tim baru | Meja Peta, Arsip, Dapur, dan api unggun sudah berdiri. Gudang berisi 80 Kayu, 40 Batu, 4 Potion Nyawa, 4 Roti Asap, dan 4 Obor. |
+| Luas markas | 56 × 56 m, dengan empat lantai. |
+| Mengisi rancangan | Tahan E. Setiap setengah detik masuk 10 bahan dari gudang, dan beberapa orang bisa mengisi bersamaan. |
+| Membongkar | Semua bahan kembali. Sembilan bangunan utama dan api unggun hanya bisa dipindahkan. |
+| Tombol mode bangun | B buka, Q kategori, angka atau gulir memilih, R putar, F ganti lantai, klik kiri menaruh, klik kanan membongkar. |
+| Biaya struktur dan hiasan | 1 sampai 4 bahan per potongan, sesuai angka awal. |
+
+### Isi bangunan
+
+| Hal | ASUMSI |
+| --- | --- |
+| Level di arsip | Tingkat 1 sampai level 4, tingkat 2 sampai 7, tingkat 3 sampai 10. |
+| Altar Jiwa | Tingkat 1 sampai upgrade tingkat 2, lalu 4, lalu 5. |
+| Alkimia, dapur, dan bengkel | Resep yang lebih kuat terbuka di tingkat berikutnya. Isinya ada di `src/data/bekal.ts`. |
+| Makan bersama | 8 bahan makanan, menambah nyawa 5%, 8%, atau 10% untuk satu ekspedisi. |
+| Perlengkapan yang sudah di-upgrade | Dua kali lebih sering muncul di meja. |
+| Gudang penuh | Kelebihan bahan hilang, dan layar hasil menuliskan berapa yang masuk. |
+| Pedagang | Menjual semua bekal seharga dua kali resepnya, dibayar dengan bahan yang terkumpul di ekspedisi itu. |
+
+### Tempat santai
+
+| Hal | ASUMSI |
+| --- | --- |
+| Hadiah | Kemenangan pertama di setiap tempat pasti berhadiah. Setelah itu peluangnya 35% sampai semua hadiah didapat. |
+| Duel | Damage antar pemain dikalikan 0,45 dan duel dibatasi 3 menit. Sendirian, lawannya boneka. |
+| Permainan di kedai | Dadu dan cangkulan. Sendirian, lawannya penjaga kedai. |
+| Lempar kapak | Lima lemparan, menang mulai nilai 24. |
+| Memancing | Tekan E saat pelampung tenggelam. Satu ikan menjadi 3 bahan makanan. |
+| Duduk | Jongkok di dekat api unggun. |
+
+### Penyimpanan dan kode tim
+
+| Hal | ASUMSI |
+| --- | --- |
+| Siapa yang menyimpan | Host mengirim simpanan, dan server memeriksa bentuk serta batas setiap angka. Server tidak bisa membuktikan bahwa bahan benar-benar dikumpulkan. |
+| Perubahan bangunan | Digabung sampai 10 detik sebelum dikirim. Perubahan lain dikirim paling cepat setiap 1,5 detik. |
+| Mengganti kode | Hanya dari lobi, sebelum permainan dimulai, dan hanya di browser yang membuat tim. Kalau data browser itu dihapus, kode tidak bisa diganti lagi. |
+| Kode terakhir | Diingat browser dan langsung terisi di halaman awal. |

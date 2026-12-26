@@ -57,6 +57,14 @@ describe('simpanan tim', () => {
     expect(s.muat()!.potongan).toHaveLength(awal.length + 4);
   });
 
+  it('bisa dipindahkan utuh ke tim dengan kode baru', () => {
+    for (let i = 1; i <= 4; i++) s.simpan(markas(i), i === 1 ? awal : undefined, i);
+    const baru = new SimpananTim(new Palsu());
+    baru.tempel(s.salin());
+    expect(baru.muat()).toEqual(s.muat());
+    expect(baru.simpan(markas(9), undefined, 9)).toBe(5);
+  });
+
   it('menolak data yang tidak wajar tanpa menulis apa pun', () => {
     s.simpan(markas(1), awal, 0);
     const tulis = kv.tulis;

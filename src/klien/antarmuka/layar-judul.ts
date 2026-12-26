@@ -14,8 +14,9 @@ export class LayarJudul {
   private readonly salah = el('p', { class: 'salah', role: 'alert' });
   private readonly tombol: HTMLButtonElement[];
 
-  constructor(namaAwal: string) {
+  constructor(namaAwal: string, kodeAwal: string) {
     this.nama.value = namaAwal;
+    this.kode.value = kodeAwal;
     const buat = el('button', { type: 'button', class: 'tombol utama', id: 'buat', click: () => void this.kirim(null) }, 'Buat tim baru');
     const gabung = el('button', { type: 'submit', class: 'tombol', id: 'gabung' }, 'Masuk');
     this.tombol = [buat, gabung];
@@ -34,11 +35,15 @@ export class LayarJudul {
               e.preventDefault();
               void this.kirim(this.kode.value);
             },
-          }, el('label', { for: 'kode', class: 'redup' }, 'Sudah punya kode dari teman?'), el('div', { class: 'sebaris' }, this.kode, gabung)),
+          }, el('label', { for: 'kode', class: 'redup' }, kodeAwal ? 'Masuk ke tim yang sudah ada' : 'Sudah punya kode dari teman?'), el('div', { class: 'sebaris' }, this.kode, gabung)),
           this.salah,
         ),
       ),
     );
+  }
+
+  aturKode(kode: string): void {
+    this.kode.value = kode;
   }
 
   tampilkanSalah(teks: string): void {

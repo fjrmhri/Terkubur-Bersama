@@ -34,8 +34,14 @@ export class LayarLobi {
   onTurun: () => void = () => {};
   onSiap: (siap: boolean) => void = () => {};
   onKeluar: () => void = () => {};
+  /** Pembuat tim meminta kode baru. */
+  onGanti: () => Promise<void> = async () => {};
   readonly tempatObrolan = el('div');
   private readonly kode = el('span', { class: 'kode-tim', id: 'kode-tim' });
+  private readonly tombolGanti = el('button', { type: 'button', class: 'tombol kecil', id: 'ganti-kode', click: () => void this.ganti() });
+  private readonly pesanGanti = el('p', { class: 'salah', role: 'alert', hidden: true });
+  private yakin = false;
+  private pembuat = false;
   private readonly daftar = el('ul', { class: 'anggota' });
   private readonly telinga = new Telinga();
   private readonly petunjuk = el('p', { role: 'status' });
@@ -54,7 +60,8 @@ export class LayarLobi {
     this.unsur = el('main', { class: 'layar lobi' },
       el('section', { class: 'lembar buka' },
         el('h2', {}, 'Tim'),
-        el('div', { class: 'sebaris' }, this.kode, salin),
+        el('div', { class: 'sebaris' }, this.kode, salin, this.tombolGanti),
+        this.pesanGanti,
         el('p', { class: 'redup' }, 'Bagikan kode ini hanya ke teman, karena alamat IP kalian saling terlihat.'),
         this.daftar,
         this.tempatObrolan,
@@ -73,8 +80,10 @@ export class LayarLobi {
     );
   }
 
-  siapkan(kode: string, mode: ModeBicara, mik: Mikrofon | null, terkalibrasi: boolean): void {
+  siapkan(kode: string, mode: ModeBicara, mik: Mikrofon | null, terkalibrasi: boolean, pembuat: boolean): void {
     this.kode.textContent = kode;
+    this.pembuat = pembuat;
+    this.batalGanti();
     this.mik = mik;
     this.tempatMode.replaceChildren(pilihanMode('mode-lobi', mode, (m) => this.onMode(m)));
     if (!mik) {
@@ -92,6 +101,7 @@ export class LayarLobi {
     this.tombolTurun.hidden = !bermain && !sayaHost;
     this.tombolTurun.disabled = !bermain && !bolehMulai;
     this.tombolTurun.textContent = bermain ? 'Susul teman ke dalam' : 'Mulai permainan';
+    this.tombolGanti.hidden = !this.pembuat || bermain;
     this.tombolSiap.hidden = bermain || sayaHost;
     this.tombolSiap.classList.toggle('utama', !this.siap);
     this.tombolSiap.textContent = this.siap ? 'Batal siap' : 'Siap';
@@ -120,6 +130,31 @@ export class LayarLobi {
     this.telinga.atur(jarak, dt);
     if (this.mik && !this.sibuk) {
       this.keterangan.textContent = jarak ? `Terdengar monster sampai ${Math.round(jarak)} meter.` : 'Tidak terdengar.';
+    }
+  }
+
+  private batalGanti(pesan = ''): void {
+    this.yakin = false;
+    this.tombolGanti.disabled = false;
+    this.tombolGanti.textContent = 'Ganti';
+    this.pesanGanti.textContent = pesan;
+    this.pesanGanti.hidden = !pesan;
+  }
+
+  /** Klik pertama meminta kepastian, karena kode lama langsung mati. */
+  private async ganti(): Promise<void> {
+    if (!this.yakin) {
+      this.yakin = true;
+      this.tombolGanti.textContent = 'Ya, ganti';
+      this.pesanGanti.textContent = 'Kode lama langsung tidak berlaku, dan anggota lain harus masuk lagi dengan kode baru.';
+      this.pesanGanti.hidden = false;
+      return;
+    }
+    this.tombolGanti.disabled = true;
+    try {
+      await this.onGanti();
+    } catch (e) {
+      this.batalGanti(e instanceof Error ? e.message : String(e));
     }
   }
 

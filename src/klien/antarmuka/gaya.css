@@ -395,3 +395,5 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .mejaPeta .jejer-cabang { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
 .mejaPeta .isi-cabang h3 { padding-right: 0; font-size: 1.2rem; }
 @media (max-width: 60rem) { .mejaPeta .jejer-cabang { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lobi .lembar { grid-template-columns: minmax(0, 1fr); }
+.lobi .sebaris { flex-wrap: wrap; }

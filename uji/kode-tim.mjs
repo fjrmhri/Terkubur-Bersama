@@ -15,7 +15,7 @@ function sambung(kode, { nama = 'Uji', versi = '7' } = {}) {
 
 const matikan = await nyalakanServer();
 try {
-  const { kode } = await (await fetch(`${ALAMAT}/api/tim`, { method: 'POST' })).json();
+  const { kode, kunci } = await (await fetch(`${ALAMAT}/api/tim`, { method: 'POST' })).json();
   assert.match(kode, /^[2-9A-HJ-NP-Z]{8}$/);
 
   const anggota = [];
@@ -61,6 +61,21 @@ try {
   assert.equal((await sambung(kode, { nama: '  \u200b ' })).tutup, 4422);
   console.log('LOLOS  tempat kosong bisa diisi lagi, versi beda dan nama kosong ditolak');
 
+  // Penggantian kode, memakai tim lain supaya yang di atas tidak terganggu.
+  const minta = (isi) => fetch(`${ALAMAT}/api/tim/ganti`, { method: 'POST', body: JSON.stringify(isi) });
+  assert.equal((await minta({ kode, kunci })).status, 409);
+  const lama = await (await fetch(`${ALAMAT}/api/tim`, { method: 'POST' })).json();
+  const orang = await sambung(lama.kode);
+  const diputus = new Promise((r) => (orang.ws.onclose = (e) => r(e.code)));
+  assert.equal((await minta({ kode: lama.kode, kunci: 'tebakan' })).status, 403);
+  assert.equal((await minta({ kode: lama.kode })).status, 400);
+  const baru = await (await minta(lama)).json();
+  assert.notEqual(baru.kode, lama.kode);
+  assert.equal(await diputus, 4410);
+  assert.equal((await sambung(lama.kode)).tutup, 4404);
+  (await sambung(baru.kode)).ws.close();
+  console.log('LOLOS  kode tim hanya bisa diganti pembuatnya, dan kode lama langsung mati');
+
   assert.equal((await fetch(`${ALAMAT}/api/tim`, { method: 'POST', headers: { Origin: 'https://contoh.test' } })).status, 403);
   const itch = await fetch(`${ALAMAT}/api/tim`, { method: 'POST', headers: { Origin: 'https://html-classic.itch.zone' } });
   assert.equal(itch.headers.get('access-control-allow-origin'), 'https://html-classic.itch.zone');
@@ -68,8 +83,8 @@ try {
 
   const salah = await Promise.all(Array.from({ length: 14 }, (_, i) => sambung(`AAAAAA${22 + i}`.replace(/[01]/g, '9'))));
   const jumlah = (k) => salah.filter((s) => s.tutup === k).length;
-  assert.equal(jumlah(4404), 10);
-  assert.equal(jumlah(4429), 4);
+  assert.equal(jumlah(4404), 9);
+  assert.equal(jumlah(4429), 5);
   assert.equal((await sambung(kode)).tutup, 4429);
   console.log('LOLOS  sepuluh kode salah ditolak, percobaan berikutnya dibatasi, termasuk kode yang benar');
   for (const a of [...anggota, ganti]) a.ws?.close();

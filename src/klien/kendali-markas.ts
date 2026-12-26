@@ -12,9 +12,9 @@ import { ModeBangun } from './antarmuka/mode-bangun';
 import type { Petunjuk } from './antarmuka/petunjuk';
 import { bangunanDipakai, latihan, petunjukBangunan, petunjukBongkar, petunjukRancangan } from './antarmuka/petunjuk-markas';
 import type { RupaMarkas } from './dunia/rupa-markas';
+import { diPotongan } from './jaringan/markas';
 import type { AksiTim } from './jaringan/simulasi';
 
-const JARAK_ISI = 4.5;
 
 export interface DuniaMarkas {
   tim: KeadaanTim;
@@ -104,8 +104,7 @@ export class KendaliMarkas {
     const { kendali } = this;
     const arah = arahLihat(kendali.putar, kendali.angguk);
     const dibidik = potonganDibidik(d.bangunan, d.mata, arah, BANGUN.jangkau);
-    const dekat = dibidik && potonganDibidik(d.bangunan, d.mata, arah, JARAK_ISI) === dibidik;
-    this.rancangan = dibidik && dekat && !selesai(dibidik) ? dibidik : null;
+    this.rancangan = dibidik && !selesai(dibidik) && diPotongan(dibidik, d.mata, BANGUN.jangkauIsi) ? dibidik : null;
     this.dipakai = bangunanDipakai(d.bangunan, dibidik, { x: d.mata.x, z: d.mata.z });
     if (this.bangun.terbuka) {
       const { p, alasan } = this.bangun.bidik(d.mata, arah, d.bangunan, dibidik);

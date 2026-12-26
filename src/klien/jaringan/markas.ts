@@ -39,7 +39,8 @@ export type AksiMarkas =
 
 export type PerubahanBangunan = { semua: Potongan[] } | { semua?: undefined; pasang: Potongan[]; lepas: number[] };
 
-const JARAK_PAKAI = 2.6;
+/** Host sedikit lebih longgar, karena posisi pemain di layarnya sendiri lebih baru. */
+const LEBIH = 0.5;
 
 export const namaPerlengkapan = (id: IdPerlengkapan): string => (adalahIdArmor(id) ? dataArmor(id as IdArmor).nama : dataSenjata(id as IdSenjata).nama);
 
@@ -282,7 +283,7 @@ export class PengaturMarkas {
   /** Pemain berada di samping bangunan yang sudah berdiri. */
   dekat(p: PemainSimulasi, jenis: IdBangunan | IdSantai): boolean {
     const b = this.bangunan.cari(jenis);
-    return !!b && selesai(b) && diPotongan(b, p.gerak, JARAK_PAKAI);
+    return !!b && selesai(b) && diPotongan(b, p.gerak, BANGUN.jangkauPakai + LEBIH);
   }
 
   hadiah(jenis: 'hiasan' | 'kostum', id: IdPotongan | IdKostum): void {
@@ -328,7 +329,7 @@ export class PengaturMarkas {
 
   private mulaiIsi(p: PemainSimulasi, n: number): void {
     const b = this.bangunan.semua.get(n);
-    if (!b || selesai(b) || !diPotongan(b, p.gerak, BANGUN.jangkau / 2)) return;
+    if (!b || selesai(b) || !diPotongan(b, p.gerak, BANGUN.jangkauIsi + LEBIH)) return;
     if (!cukup(this.data!, kebutuhan(b, 1))) return this.sim.kabari(p.id, 'Bahan di gudang tidak cukup untuk rancangan ini.');
     p.kerja = { id: n, sisa: BANGUN.lamaIsi, lama: BANGUN.lamaIsi, potongan: true };
   }

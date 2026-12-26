@@ -9,7 +9,7 @@ export interface DataKostum {
 
 /** Kostum hanya mengubah tampilan. */
 export const KOSTUM = {
-  algojo: { nama: 'Jubah algojo', dari: 'arena', kain: 0x3a1512, pinggir: 0x8c3326 },
+  algojo: { nama: 'Jubah algojo', dari: 'arena', kain: 0x2c1412, pinggir: 0x7a3428 },
   rajaPalsu: { nama: 'Raja palsu', dari: 'arena', kain: 0x33264a, pinggir: 0xb08a3a, hiasan: 'mahkota' },
   pertapa: { nama: 'Pertapa putih', dari: 'arena', kain: 0x7d7668, pinggir: 0xc9bfa8, hiasan: 'rantai' },
   pemburu: { nama: 'Pemburu rusa', dari: 'papanKapak', kain: 0x3c3320, pinggir: 0x7a6238, hiasan: 'tanduk' },

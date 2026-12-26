@@ -5,7 +5,7 @@ import { markasBaru } from '../../bersama/simpanan';
 import { sifatPemain } from '../../bersama/sifat';
 import { bangunTempat } from '../../bersama/tempat';
 import type { Aksi } from '../../bersama/tubuh';
-import { bolehMulai, pilihHost, type Anggota, type PesanDariServer, type Simpanan } from '../../bersama/pesan';
+import { bolehMulai, pilihHost, TOLAK, type Anggota, type PesanDariServer, type Simpanan } from '../../bersama/pesan';
 import { peredamJarak, type Titik3 } from '../../bersama/suara';
 import { DEBUFF, VOICE_TULI } from '../../data/debuff';
 import { JARINGAN } from '../../data/jaringan';
@@ -96,7 +96,7 @@ export class Sesi {
 
   private constructor(
     readonly kode: string,
-    private readonly nama: string,
+    readonly nama: string,
     public ruangan: Ruangan,
     private fisika: Fisika,
     private readonly suara: PenerimaSuara,
@@ -234,18 +234,18 @@ export class Sesi {
     this.jala.onAudio = (id, aliran) => this.suara.pasang(id, aliran);
     this.jala.onLepas = (id) => this.suara.lepas(id);
     sambungan.onPesan = (p) => this.terimaServer(p);
-    sambungan.onTutup = () => void this.sambungUlang();
+    sambungan.onTutup = (kode) => void this.sambungUlang(kode);
     this.gantiAnggota(masuk.anggota);
   }
 
-  private async sambungUlang(): Promise<void> {
+  private async sambungUlang(kode: number): Promise<void> {
     this.jala.tutup();
     this.lepasHost();
     this.anggota = [];
     this.onTerputus(true);
     const batas = performance.now() + JARINGAN.batasPutusMs * 3;
-    let gagal = new GagalMasuk(0);
-    while (!this.selesai && performance.now() < batas) {
+    let gagal = new GagalMasuk(kode);
+    while (!this.selesai && kode !== TOLAK.diganti && performance.now() < batas) {
       try {
         const { sambungan, masuk } = await Sambungan.buka(this.kode, this.nama, !!this.prediksi);
         if (this.selesai) sambungan.tutup();

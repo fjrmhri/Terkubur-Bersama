@@ -101,3 +101,24 @@ export async function aktifkan(tab) {
     window.uji.kendali.onKunci(true);
   });
 }
+
+/** Semua anggota siap di markas, lalu host berangkat ke dungeon. `bekal` dimuat dari gudang oleh setiap pemain. */
+export async function berangkat(host, lain = [], bekal = []) {
+  const semua = [host, ...lain];
+  const di = (jenis) => sampai(`semua di ${jenis}`, async () => (await Promise.all(semua.map((t) => t.evaluate(() => window.uji.sesi.tim?.tempat.jenis)))).every((j) => j === jenis));
+  await di('markas');
+  // Semua berdiri di Meja Peta, dan gudangnya diisi supaya bekal yang diminta pasti ada.
+  await host.evaluate((bekal) => {
+    const s = window.uji.sesi.simulasi;
+    const m = s.markas.bangunan.cari('mejaPeta');
+    [...s.pemain.values()].forEach((p, i) => Object.assign(p.gerak, { x: m.x - 1 + i, y: 0, z: m.z + 1.8 }));
+    for (const id of bekal) s.tim.markas.bekal[id] = 9;
+  }, bekal);
+  for (const t of semua) for (const id of bekal) await t.evaluate((id) => window.uji.sesi.lakukan({ a: 'muat', id }), id);
+  await sampai('bekal termuat', () => host.evaluate((n) => Object.values(window.uji.sesi.tim.pemain).every((p) => p.bekal.filter(Boolean).length === n), bekal.length));
+  for (const t of lain) await t.evaluate(() => window.uji.sesi.lakukan({ a: 'siap' }));
+  await sampai('semua siap', () => host.evaluate((n) => window.uji.sesi.tim.siap.length === n, lain.length));
+  await host.evaluate(() => window.uji.sesi.lakukan({ a: 'berangkat' }));
+  await di('dungeon');
+  await sampai('layar gelap terbuka', async () => (await Promise.all(semua.map((t) => t.locator('.tirai').isVisible()))).every((v) => !v));
+}

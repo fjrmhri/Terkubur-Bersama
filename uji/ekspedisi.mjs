@@ -1,6 +1,6 @@
 // Dua tab menjalani dungeon pertama dengan tombol sungguhan: senjata, pintu, peti, kartu, cabang, lalu pulang.
 import assert from 'node:assert/strict';
-import { bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
+import { berangkat, bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
 
 const lolos = (teks) => console.log(`LOLOS  ${teks}`);
 const matikan = await nyalakanServer();
@@ -33,7 +33,7 @@ try {
   await gabung(sinta, kode);
   await sinta.waitForSelector('#siap');
   await mulai(raka, sinta);
-  await sampai('keduanya di dungeon', async () => (await tim(raka))?.tempat.jenis === 'dungeon' && (await tim(sinta))?.tempat.jenis === 'dungeon');
+  await berangkat(raka, [sinta]);
   await sampai('dungeon sama', async () => (await tempat(raka)) === (await tempat(sinta)));
   const awal = await tim(raka);
   const senjata = awal.meja.filter((b) => 'stat' in b);
@@ -97,7 +97,7 @@ try {
   await sampai('dungeon kedua', async () => (await tim(raka)).ekspedisi.lapis === 2 && (await tempat(raka)) === (await tempat(sinta)));
   const jenis = await raka.evaluate(() => { const s = window.uji.sesi; return window.uji.peta().lapis[1][s.tim.ekspedisi.jalur[1]].senjata.length; });
   assert.ok(jenis >= 2);
-  await sampai('layar pilihan tertutup', async () => !(await raka.locator('.pilihan-tim').isVisible()));
+  await sampai('layar pilihan tertutup', async () => !(await raka.locator('.jejer-cabang').isVisible()));
   lolos(`tim masuk ke cabang yang dipilih bersama: ${cabang.split('\n').filter(Boolean)[1]}`);
 
   // Pulang setelah dungeon kedua. Hasil dungeon pertama tetap terbawa.
@@ -110,9 +110,12 @@ try {
   assert.equal((await tim(sinta)).ekspedisi.akhir, 'pulang');
   assert.equal(await sinta.locator('#ulang').count(), 0);
   await raka.click('#ulang');
-  await sampai('ekspedisi baru', async () => { const t = await tim(sinta); return t.babak === 'dungeon' && t.ekspedisi.lapis === 1 && t.ekspedisi.seed !== awal.ekspedisi.seed; });
+  await sampai('kembali ke markas', async () => { const t = await tim(sinta); return t.tempat.jenis === 'markas' && !t.ekspedisi; });
+  const pulang = (await tim(sinta)).markas;
+  for (const [bahan, n] of Object.entries((await tim(raka)).markas.bahan)) assert.equal(pulang.bahan[bahan], n);
+  assert.ok(pulang.ekspedisi === 1 && pulang.anggota.Sinta.xp > 0 && Object.keys(pulang.arsip).length >= 2);
   assert.ok(Object.values((await tim(sinta)).pemain).every((p) => !p.senjata && !p.kartu.length));
-  lolos('tim bisa pulang, melihat hasil, lalu host memulai ekspedisi baru tanpa sisa kartu dan senjata');
+  lolos('tim bisa pulang, melihat hasil, lalu kembali ke markas membawa bahan, XP, dan catatan arsip');
 
   assert.deepEqual([...raka.salah, ...sinta.salah].filter((t) => !t.includes('ReadPixels')), []);
   lolos('tidak ada galat di konsol');

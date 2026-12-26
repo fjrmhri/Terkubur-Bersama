@@ -3,16 +3,14 @@ import type { KeadaanTim } from '../../bersama/perlengkapan';
 import { jumlahKapak } from '../../bersama/santai';
 import type { Titik } from '../../bersama/ruangan';
 import { KAPAK } from '../../data/hadiah';
-import { BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_SANTAI, SANTAI, type IdBangunan, type IdSantai } from '../../data/markas';
+import { BANGUN, BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_SANTAI, SANTAI, type IdBangunan, type IdSantai } from '../../data/markas';
 import { diPotongan } from '../jaringan/markas';
 import { teksBahan } from './biaya';
 import type { Petunjuk } from './petunjuk';
 
-const JARAK_PAKAI = 2.2;
-
 /** Bangunan yang sudah jadi dan bisa dipakai dari tempat pemain berdiri. */
 export function bangunanDipakai(b: Bangunan, dibidik: Potongan | null, p: Titik): Potongan | null {
-  const bisa = (q: Potongan) => golongan(q.jenis) !== 'struktur' && golongan(q.jenis) !== 'hiasan' && selesai(q) && diPotongan(q, p, JARAK_PAKAI);
+  const bisa = (q: Potongan) => golongan(q.jenis) !== 'struktur' && golongan(q.jenis) !== 'hiasan' && selesai(q) && diPotongan(q, p, BANGUN.jangkauPakai);
   if (dibidik && bisa(dibidik)) return dibidik;
   for (const j of [...ID_SANTAI, ...ID_BANGUNAN]) {
     const q = b.cari(j);

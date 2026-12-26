@@ -1,6 +1,6 @@
 // Dua tab memakai armor, penangkal anomali, dan panel Tab dengan tombol sungguhan.
 import assert from 'node:assert/strict';
-import { bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
+import { berangkat, bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
 
 const lolos = (teks) => console.log(`LOLOS  ${teks}`);
 const matikan = await nyalakanServer();
@@ -22,7 +22,7 @@ try {
   await gabung(sinta, await buatTim(raka));
   await sinta.waitForSelector('#siap');
   await mulai(raka, sinta);
-  await sampai('keduanya di dungeon', async () => (await tim(raka))?.tempat.jenis === 'dungeon' && (await tim(sinta))?.tempat.jenis === 'dungeon');
+  await berangkat(raka, [sinta], ['obor', 'masker']);
   const [r, s] = await Promise.all([raka, sinta].map((t) => t.evaluate(() => window.uji.sesi.id)));
 
   // Sinta melihat armor di meja, lalu mengambilnya.

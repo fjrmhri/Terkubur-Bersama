@@ -9,6 +9,12 @@ export interface Penyimpanan {
   put(kunci: string, isi: unknown): void;
 }
 
+/** Satu baris simpanan, isinya sebagai JSON. */
+export interface BarisSimpanan {
+  kunci: string;
+  isi: string;
+}
+
 interface BarisMarkas {
   nomor: number;
   waktu: number;
@@ -60,6 +66,19 @@ export class SimpananTim {
     const nomor = (akhir?.nomor ?? 0) + 1;
     this.kv.put(`markas:${nomor % SIMPAN.cadangan}`, { nomor, waktu, potongan: nomorPotongan, data: markas as Markas } satisfies BarisMarkas);
     return nomor;
+  }
+
+  /** Semua baris simpanan, untuk dipindahkan ke kode tim yang baru. */
+  salin(): BarisSimpanan[] {
+    const kunci = Array.from({ length: SIMPAN.cadangan }, (_, i) => [`markas:${i}`, `potongan:${i}`]).flat();
+    return kunci.flatMap((k): BarisSimpanan[] => {
+      const isi = this.kv.get(k);
+      return isi === undefined ? [] : [{ kunci: k, isi: JSON.stringify(isi) }];
+    });
+  }
+
+  tempel(baris: readonly BarisSimpanan[]): void {
+    for (const { kunci, isi } of baris) this.kv.put(kunci, JSON.parse(isi));
   }
 
   private semua(): BarisMarkas[] {

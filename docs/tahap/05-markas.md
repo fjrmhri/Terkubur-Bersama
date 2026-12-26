@@ -16,8 +16,8 @@ Baca di `docs/desain.md`: Markas; Arsip Perlengkapan; Angka awal (XP dan hasil l
 
 ## Selesai jika
 
-- [ ] Anggota lain bisa membuka markas saat pembuat room tidak online.
-- [ ] Upgrade di arsip muncul pada tawaran senjata di ekspedisi berikutnya.
-- [ ] Data tidak wajar ditolak server, dibuktikan dengan tes.
-- [ ] Membangun 200 potongan berturut-turut menulis kurang dari 100 baris ke penyimpanan.
-- [ ] Duel di arena tidak mengubah bahan atau perlengkapan.
+- [x] Anggota lain bisa membuka markas saat pembuat room tidak online.
+- [x] Upgrade di arsip muncul pada tawaran senjata di ekspedisi berikutnya.
+- [x] Data tidak wajar ditolak server, dibuktikan dengan tes.
+- [x] Membangun 200 potongan berturut-turut menulis kurang dari 100 baris ke penyimpanan.
+- [x] Duel di arena tidak mengubah bahan atau perlengkapan.

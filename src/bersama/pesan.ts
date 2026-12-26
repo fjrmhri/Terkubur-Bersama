@@ -51,6 +51,7 @@ export const TOLAK = {
   tidakAda: 4404,
   hilang: 4408,
   penuh: 4409,
+  diganti: 4410,
   nama: 4422,
   dibatasi: 4429,
 } as const;
@@ -59,6 +60,7 @@ export const ALASAN_TOLAK: Record<number, string> = {
   [TOLAK.versi]: 'Versi permainanmu berbeda dengan server. Muat ulang halaman ini.',
   [TOLAK.tidakAda]: 'Tidak ada tim dengan kode itu. Periksa lagi hurufnya.',
   [TOLAK.penuh]: 'Tim ini sudah berisi empat orang.',
+  [TOLAK.diganti]: 'Kode tim baru saja diganti. Minta kode baru ke pembuat tim.',
   [TOLAK.nama]: 'Nama tidak boleh kosong.',
   [TOLAK.dibatasi]: 'Terlalu banyak kode salah. Tunggu satu menit, lalu coba lagi.',
 };

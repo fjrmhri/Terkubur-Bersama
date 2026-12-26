@@ -21,7 +21,7 @@ import { el } from './antarmuka/unsur';
 import { Adegan } from './dunia/adegan';
 import { WARNA_PEMAIN } from './dunia/rupa-pemain';
 import { mulaiDetak } from './jaringan/detak';
-import { buatTim } from './jaringan/sambungan';
+import { buatTim, gantiKode } from './jaringan/sambungan';
 import { Sesi } from './jaringan/sesi';
 import { KendaliMarkas } from './kendali-markas';
 import { bacaSetelan, simpanSetelan } from './simpanan';
@@ -34,7 +34,7 @@ const setelan = bacaSetelan();
 const adegan = new Adegan(kanvas, RUANGAN_UJI);
 const kendali = new Kendali(kanvas);
 const voice = new Voice();
-const judul = new LayarJudul(setelan.nama);
+const judul = new LayarJudul(setelan.nama, setelan.kode);
 const lobi = new LayarLobi();
 const ekspedisi = new LayarEkspedisi();
 const layarMarkas = new LayarMarkas();
@@ -85,12 +85,18 @@ function perbaruiAnggota(): void {
 async function masuk(nama: string, kode: string | null): Promise<void> {
   konteksAudio();
   await fisikaSiap;
-  const s = await Sesi.masuk(kode ?? (await buatTim()), nama, RUANGAN_UJI, voice);
+  if (kode === null) {
+    const baru = await buatTim();
+    setelan.kunci[(kode = baru.kode)] = baru.kunci;
+  }
+  const s = await Sesi.masuk(kode, nama, RUANGAN_UJI, voice);
   sesi = s;
   s.ruanganUji = uji === '' || uji === 'ruangan';
   terputus = false;
   anggotaLama = new Map();
   setelan.nama = nama;
+  setelan.kode = kode;
+  judul.aturKode(kode);
   simpanSetelan(setelan);
   obrolan.kosongkan();
   s.onAnggota = perbaruiAnggota;
@@ -136,7 +142,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
   s.ambilMasukan = () => kendali.ambil();
   s.ambilVolume = () => mik?.volume() ?? 0;
   if (mik) s.pasangMikrofon(mik.trek);
-  lobi.siapkan(s.kode, setelan.mode, mik, !!setelan.kalibrasi);
+  lobi.siapkan(s.kode, setelan.mode, mik, !!setelan.kalibrasi, !!setelan.kunci[s.kode]);
   perbaruiAnggota();
   tampilkan(lobi);
 }
@@ -222,6 +228,26 @@ lobi.onKalibrasi = (hasil) => {
 };
 lobi.onMode = aturMode;
 lobi.onKeluar = keluar;
+lobi.onGanti = async () => {
+  const s = sesi;
+  const kunci = s && setelan.kunci[s.kode];
+  if (!kunci) return;
+  const { onBerakhir } = s;
+  s.onBerakhir = () => {};
+  const baru = await gantiKode({ kode: s.kode, kunci }).catch((e: unknown) => {
+    s.onBerakhir = onBerakhir;
+    throw e;
+  });
+  delete setelan.kunci[s.kode];
+  setelan.kunci[baru.kode] = baru.kunci;
+  simpanSetelan(setelan);
+  s.keluar();
+  await masuk(s.nama, baru.kode).catch((e: unknown) => {
+    keluar();
+    judul.aturKode(baru.kode);
+    judul.tampilkanSalah(e instanceof Error ? e.message : String(e));
+  });
+};
 lobi.onSiap = (siap) => sesi?.aturSiap(siap);
 lobi.onTurun = () => {
   if (sesi?.bermain) void turun();

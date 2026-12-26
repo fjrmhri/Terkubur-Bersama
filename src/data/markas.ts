@@ -131,6 +131,9 @@ export const BANGUN = {
   isiSekali: 10,
   lamaIsi: 0.5,
   jangkau: 7,
+  /** Jarak dari tepi potongan untuk mengisi bahan dan memakai bangunan. */
+  jangkauIsi: 4,
+  jangkauPakai: 2.2,
   /** Daerah muncul pemain yang harus tetap kosong. */
   muncul: { x: 0, z: 16, lebar: 6, dalam: 6 },
   /** Putaran bebas hiasan dibulatkan ke seperdua puluh empat lingkaran. */
