@@ -12,7 +12,7 @@ import type { NomorWilayah } from '../data/wilayah';
 import { bersihkanNama } from './teks';
 
 /** Dinaikkan kalau bentuk simpanan berubah. Simpanan lama diubah oleh `naikkanBentuk`. */
-export const BENTUK_SIMPANAN = 1;
+export const BENTUK_SIMPANAN = 2;
 
 export type IdPerlengkapan = IdSenjata | IdArmor;
 export interface CatatanArsip {
@@ -27,12 +27,14 @@ export interface DataAnggota {
   kostum: IdKostum | null;
 }
 
-/** Hasil sementara yang diselamatkan setiap dungeon selesai, untuk dipakai kalau room terputus sebelum tim pulang. */
+/** Yang diselamatkan kalau room terputus sebelum tim pulang. Ditulis saat berangkat dan setiap dungeon selesai. */
 export interface Perjalanan {
   hasil: Hasil;
   xp: number;
   jiwa: number;
   anggota: string[];
+  /** Bekal yang masih dibawa. */
+  bekal: IdBekal[];
 }
 
 /** Data tim yang tersimpan di server, selain potongan bangunannya. */
@@ -240,12 +242,18 @@ export const sudahNaik = (c: CatatanArsip | undefined): boolean => !!c && (c.lev
 // Pulang dari ekspedisi
 
 /** Memasukkan hasil ekspedisi. Produksi kebun dan kandang dihitung di sini, bukan menurut jam nyata. */
-export function terimaPulang(m: Markas, { hasil, xp, jiwa, anggota }: Perjalanan): { masuk: Hasil; panen: Hasil } {
+export function terimaPulang(m: Markas, { hasil, xp, jiwa, anggota, bekal }: Perjalanan): { masuk: Hasil; panen: Hasil } {
   const masuk = simpanBahan(m, hasil);
   m.jiwa = Math.min(SIMPAN.maksJiwa, m.jiwa + jiwa);
   terimaXp(m, xp, anggota);
+  kembalikanBekal(m, bekal);
   m.perjalanan = null;
-  return { masuk, panen: selesaiEkspedisi(m) };
+  // Ekspedisi yang terputus sebelum satu dungeon pun selesai tidak menghasilkan panen.
+  return { masuk, panen: xp ? selesaiEkspedisi(m) : {} };
+}
+
+export function kembalikanBekal(m: Markas, bekal: readonly (IdBekal | null)[]): void {
+  for (const id of bekal) if (id) m.bekal[id] = Math.min(SIMPAN.maksBekal, (m.bekal[id] ?? 0) + 1);
 }
 
 export function terimaXp(m: Markas, xp: number, anggota: readonly string[]): void {
@@ -306,12 +314,14 @@ export function periksaMarkas(data: unknown): string | null {
   if (m.perjalanan !== null) {
     const p = m.perjalanan;
     if (!objek(p) || !periksaHasil(p.hasil, KAPASITAS[3]) || !bulat(p.xp, 0, SIMPAN.maksXp) || !bulat(p.jiwa, 0, SIMPAN.maksJiwa)) return 'perjalanan';
-    if (!Array.isArray(p.anggota) || p.anggota.length > 4 || !p.anggota.every((n) => typeof n === 'string' && bersihkanNama(n) === n)) return 'perjalanan';
+    if (!Array.isArray(p.bekal) || p.bekal.length > SIMPAN.maksBekal || !p.bekal.every((b) => ID_BEKAL.includes(b))) return 'perjalanan';
+    if (!Array.isArray(p.anggota) || p.anggota.length > SIMPAN.maksAnggota || !p.anggota.every((n) => typeof n === 'string' && bersihkanNama(n) === n)) return 'perjalanan';
   }
   return null;
 }
 
-/** Tempat mengubah simpanan dari bentuk lama. Bentuk pertama belum punya pendahulu. */
+/** Mengubah simpanan dari bentuk lama. Bentuk 2 menambahkan bekal yang dibawa ke `perjalanan`. */
 export function naikkanBentuk(data: unknown): unknown {
-  return data;
+  if (!objek(data) || data.bentuk !== 1) return data;
+  return { ...data, bentuk: BENTUK_SIMPANAN, perjalanan: objek(data.perjalanan) ? { ...data.perjalanan, bekal: [] } : null };
 }

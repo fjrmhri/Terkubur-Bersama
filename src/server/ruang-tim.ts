@@ -117,7 +117,7 @@ export class RuangTim extends DurableObject<Env> {
       case 'simpan': {
         const kini = Date.now();
         const boleh = this.bermain && pilihHost(this.anggota()) === pengirim.id && kini - this.simpanLalu >= SIMPAN.jedaServerMs;
-        const hasil = boleh ? this.simpanan.simpan(pesan.markas, pesan.potongan, kini) : 'giliran';
+        const hasil = boleh ? this.simpanan.simpan(pesan.markas, pesan.potongan, kini, pengirim.id) : 'giliran';
         if (typeof hasil === 'number') this.simpanLalu = kini;
         this.kirim(ws, typeof hasil === 'number' ? { j: 'tersimpan', nomor: hasil } : { j: 'tolakSimpan', alasan: hasil });
         break;
@@ -131,7 +131,7 @@ export class RuangTim extends DurableObject<Env> {
   }
 
   override webSocketClose(ws: WebSocket): void {
-    this.siarkan({ j: 'anggota', anggota: this.anggota(ws) }, ws);
+    this.kabariPergi((ws.deserializeAttachment() as Tempelan | null)?.id, ws);
   }
 
   override webSocketError(ws: WebSocket): void {
@@ -147,9 +147,19 @@ export class RuangTim extends DurableObject<Env> {
   }
 
   private keluarkan(ws: WebSocket): void {
+    const id = this.tempelan(ws)?.id;
     ws.serializeAttachment(null);
     ws.close(TOLAK.hilang);
-    this.siarkan({ j: 'anggota', anggota: this.anggota() });
+    this.kabariPergi(id, ws);
+  }
+
+  /** Host yang menggantikan mendapat simpanan terbaru, kalau-kalau ia belum pernah menerima keadaan tim. */
+  private kabariPergi(id: number | undefined, pergi: WebSocket): void {
+    const anggota = this.anggota(pergi);
+    const host = pilihHost(anggota);
+    const pengganti = id !== undefined && host !== null && id < host ? this.cari(host) : undefined;
+    this.siarkan({ j: 'anggota', anggota }, pergi, pengganti);
+    if (pengganti) this.kirim(pengganti, { j: 'anggota', anggota, simpanan: this.simpanan.muat() });
   }
 
   private buangBasi(): void {
@@ -187,7 +197,7 @@ export class RuangTim extends DurableObject<Env> {
     }
   }
 
-  private siarkan(pesan: PesanDariServer, kecuali?: WebSocket): void {
-    for (const ws of this.ctx.getWebSockets()) if (ws !== kecuali && this.tempelan(ws)) this.kirim(ws, pesan);
+  private siarkan(pesan: PesanDariServer, ...kecuali: (WebSocket | undefined)[]): void {
+    for (const ws of this.ctx.getWebSockets()) if (!kecuali.includes(ws) && this.tempelan(ws)) this.kirim(ws, pesan);
   }
 }

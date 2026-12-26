@@ -34,13 +34,16 @@ export interface Simpanan {
   nomor: number;
   markas: Markas;
   potongan: PotonganRingkas[];
+  /** Host yang menyimpannya. */
+  pemegang: number;
 }
 
 export type PesanDariServer =
   | { j: 'masuk'; id: number; kode: string; anggota: Anggota[]; relay: ServerRelay[]; bermain: boolean; simpanan: Simpanan | null }
   | { j: 'tersimpan'; nomor: number }
   | { j: 'tolakSimpan'; alasan: string }
-  | { j: 'anggota'; anggota: Anggota[] }
+  /** `simpanan` hanya untuk host yang baru menggantikan. */
+  | { j: 'anggota'; anggota: Anggota[]; simpanan?: Simpanan | null }
   | { j: 'mulai' }
   | { j: 'sinyal'; dari: number; isi: Sinyal }
   | { j: 'chat'; dari: number; nama: string; teks: string };

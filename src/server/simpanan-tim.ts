@@ -21,6 +21,8 @@ interface BarisMarkas {
   /** Nomor baris potongan yang berlaku saat simpanan ini dibuat. */
   potongan: number;
   data: Markas;
+  /** Belum ada di simpanan lama. */
+  pemegang?: number;
 }
 
 interface BarisPotongan {
@@ -41,13 +43,13 @@ export class SimpananTim {
     for (const b of baris) {
       const markas = naikkanBentuk(b.data) as Markas;
       const potongan = this.potongan(b.potongan);
-      if (potongan && !periksaMarkas(markas) && !periksaPotongan(potongan.data, markas)) return { nomor: b.nomor, markas, potongan: potongan.data };
+      if (potongan && !periksaMarkas(markas) && !periksaPotongan(potongan.data, markas)) return { nomor: b.nomor, markas, potongan: potongan.data, pemegang: b.pemegang ?? 0 };
     }
     return null;
   }
 
   /** Mengembalikan nomor simpanan baru, atau alasan penolakan. */
-  simpan(markas: unknown, potongan: unknown, waktu: number): number | string {
+  simpan(markas: unknown, potongan: unknown, waktu: number, pemegang = 0): number | string {
     const alasan = periksaMarkas(markas);
     if (alasan) return alasan;
     const semua = this.semua();
@@ -64,7 +66,7 @@ export class SimpananTim {
       this.kv.put(`potongan:${nomorPotongan % SIMPAN.cadangan}`, { nomor: nomorPotongan, data: data as PotonganRingkas[] } satisfies BarisPotongan);
     }
     const nomor = (akhir?.nomor ?? 0) + 1;
-    this.kv.put(`markas:${nomor % SIMPAN.cadangan}`, { nomor, waktu, potongan: nomorPotongan, data: markas as Markas } satisfies BarisMarkas);
+    this.kv.put(`markas:${nomor % SIMPAN.cadangan}`, { nomor, waktu, potongan: nomorPotongan, data: markas as Markas, pemegang } satisfies BarisMarkas);
     return nomor;
   }
 

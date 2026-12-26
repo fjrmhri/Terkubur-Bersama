@@ -4,11 +4,13 @@ import type { Hasil } from '../data/bahan';
 import { SLOT_BEKAL, type IdBekal } from '../data/bekal';
 import type { IdGabungan } from '../data/gabungan';
 import type { IdKartu } from '../data/kartu';
+import { HANTU } from '../data/karakter';
 import type { IdSenjata, JenisStat, Rarity } from '../data/senjata';
 import type { Tanda } from '../data/tanda';
 import type { NomorWilayah } from '../data/wilayah';
 import { santaiKosong, type KeadaanSantai } from './santai';
 import type { Markas } from './simpanan';
+import type { Titik3 } from './suara';
 
 /** Satu senjata yang muncul di meja atau dipegang pemain. */
 export interface Senjata {
@@ -44,10 +46,29 @@ export interface Bawaan {
   bekal: (IdBekal | null)[];
   /** Penangkal yang sudah dipakai untuk dungeon ini. */
   penangkal: IdBekal[];
+  /** Sudah gugur dan melayang sampai menemukan altar kebangkitan. */
+  hantu: boolean;
+  /** Datang di tengah dungeon, jadi menonton dulu sampai Ruang Persenjataan berikutnya. */
+  terlambat: boolean;
+  /** Batas stamina yang hilang karena perjalanan panjang. */
+  lelah: number;
 }
 
+/** Bawaan pemain yang terputus, disimpan menurut nama sampai ekspedisi berakhir. */
+export interface Absen {
+  id: number;
+  bawaan: Bawaan;
+  /** Null berarti nyawanya tidak diketahui, jadi dianggap penuh. */
+  nyawa: number | null;
+  posisi: Titik3;
+  /** Nomor tempat saat terputus. */
+  ke: number;
+}
+
+export const adalahHantu = (b: Bawaan | undefined): boolean => !!b && (b.hantu || b.terlambat);
+
 export const bawaanKosong = (nama = '', slot = SLOT_BEKAL.awal): Bawaan => ({
-  nama, senjata: null, armor: null, kartu: [], pilihTanda: null, bekal: Array.from({ length: slot }, () => null), penangkal: [],
+  nama, senjata: null, armor: null, kartu: [], pilihTanda: null, bekal: Array.from({ length: slot }, () => null), penangkal: [], hantu: false, terlambat: false, lelah: 0,
 });
 
 /** Tempat yang sedang ditempati tim. Setiap klien membangunnya sendiri dari data ini. */
@@ -58,7 +79,8 @@ export interface Tempat {
 }
 
 export type Babak = 'dungeon' | 'kartu' | 'peta' | 'hasil';
-export type AkhirEkspedisi = 'pulang' | 'tamat';
+/** `putus` berarti yang tersisa hanya hantu karena teman yang masih hidup terputus. */
+export type AkhirEkspedisi = 'pulang' | 'tamat' | 'gugur' | 'putus';
 
 export const PULANG = -1;
 
@@ -90,6 +112,13 @@ export interface KeadaanEkspedisi {
   makan: number;
   /** Sisa kesempatan mengacak ulang meja. */
   lempar: number;
+  /** Sisa kesempatan bangkit untuk pemain solo. */
+  bangkit: number;
+  /** Gelombang monster yang sudah datang di area panen. */
+  gelombang: number;
+  absen: Record<string, Absen>;
+  /** Yang hilang karena seluruh tim gugur, untuk ditampilkan di layar hasil. */
+  hilang: { hasil: Hasil; jiwa: number; bawaan: Bawaan[] } | null;
   akhir: AkhirEkspedisi | null;
   /** Yang benar-benar masuk gudang dan hasil panen markas, diisi saat pulang. */
   masuk: Hasil;
@@ -98,7 +127,7 @@ export interface KeadaanEkspedisi {
 
 export const ekspedisiBaru = (wilayah: NomorWilayah, seed: number, ubah: Partial<KeadaanEkspedisi> = {}): KeadaanEkspedisi => ({
   wilayah, seed, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
-  batas: 0, makan: 0, lempar: 0, akhir: null, masuk: {}, panen: {}, ...ubah,
+  batas: 0, makan: 0, lempar: 0, bangkit: HANTU.bangkitSolo, gelombang: 0, absen: {}, hilang: null, akhir: null, masuk: {}, panen: {}, ...ubah,
 });
 
 /** Keadaan yang jarang berubah. Dikirim utuh ke semua pemain setiap kali berubah. */
@@ -118,6 +147,8 @@ export interface KeadaanTim {
   markas: Markas | null;
   /** Nomor simpanan terakhir yang diterima server. */
   simpanKe: number;
+  /** Host yang terakhir menjalankan tim ini. */
+  pemegang: number;
   /** Wilayah yang dipilih host di Meja Peta. */
   tujuan: NomorWilayah;
   santai: KeadaanSantai;
@@ -125,5 +156,5 @@ export interface KeadaanTim {
 
 export const timKosong = (): KeadaanTim => ({
   versi: 1, babak: 'dungeon', tempat: { ke: 0, jenis: 'uji' }, meja: [], pemain: {}, siap: [], objek: {}, ekspedisi: null, nomorBarang: 100,
-  markas: null, simpanKe: 0, tujuan: 1, santai: santaiKosong(),
+  markas: null, simpanKe: 0, pemegang: 0, tujuan: 1, santai: santaiKosong(),
 });

@@ -96,8 +96,8 @@ describe('level dan bangunan', () => {
     m.upgrade.tanganPengumpul = 2;
     const hasil = denganPengumpul(m, { bijih: 30 });
     expect(hasil).toEqual({ bijih: 33 });
-    m.perjalanan = { hasil, xp: 0, jiwa: 0, anggota: [] };
-    const { panen } = terimaPulang(m, { hasil, xp: 250, jiwa: 40, anggota: ['Sari', 'Budi'] });
+    m.perjalanan = { hasil, xp: 0, jiwa: 0, anggota: [], bekal: [] };
+    const { panen } = terimaPulang(m, { hasil, xp: 250, jiwa: 40, anggota: ['Sari', 'Budi'], bekal: [] });
     expect(panen).toEqual({ herbal: 8, makanan: 26, kulit: 18 });
     expect(m).toMatchObject({ jiwa: 40, ekspedisi: 1, perjalanan: null, bahan: { bijih: 33, kulit: 18 }, anggota: { Sari: { xp: 250 }, Budi: { xp: 250 } } });
   });
@@ -151,7 +151,7 @@ describe('pemeriksaan simpanan', () => {
   it('menerima markas baru dan markas yang sudah penuh', () => {
     expect(periksaMarkas(markasBaru())).toBeNull();
     expect(rusak(() => {})).toBeNull();
-    expect(rusak((m) => (m.perjalanan = { hasil: { kayu: 5 }, xp: 45, jiwa: 40, anggota: ['Sari'] }))).toBeNull();
+    expect(rusak((m) => (m.perjalanan = { hasil: { kayu: 5 }, xp: 45, jiwa: 40, anggota: ['Sari'], bekal: [] }))).toBeNull();
   });
 
   it.each<[string, (m: Markas) => void]>([
@@ -171,7 +171,7 @@ describe('pemeriksaan simpanan', () => {
     ['hadiah', (m) => (m.hiasan = ['panji', 'panji'])],
     ['anggota', (m) => (m.anggota['<b>x</b>'.repeat(4)] = { xp: 0, kostum: null })],
     ['anggota', (m) => (m.anggota.Sari!.kostum = 'algojo')],
-    ['perjalanan', (m) => (m.perjalanan = { hasil: { kayu: 99_999 }, xp: 0, jiwa: 0, anggota: [] })],
+    ['perjalanan', (m) => (m.perjalanan = { hasil: { kayu: 99_999 }, xp: 0, jiwa: 0, anggota: [], bekal: [] })],
     ['bentuk', (m) => (m.bentuk = 99)],
     ['bentuk', (m) => Object.assign(m, { curang: true })],
   ])('menolak %s yang tidak wajar', (alasan, ubah) => {

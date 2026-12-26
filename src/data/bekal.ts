@@ -41,6 +41,11 @@ export const ANGKA_BEKAL = {
   potionAmarah: { damage: 0.15, lama: 60 },
   potionSenyap: { suara: -0.5, lama: 45 },
   rotiAsap: 40,
+  kitReparasi: 20,
 };
+
+/** Potion yang efeknya bertahan sebentar. */
+export const RAMUAN = ['potionAmarah', 'potionSenyap'] as const satisfies readonly IdBekal[];
+export type Ramuan = (typeof RAMUAN)[number];
 /** Harga di Pedagang dibanding biaya resepnya. */
 export const PENGALI_PEDAGANG = 2;

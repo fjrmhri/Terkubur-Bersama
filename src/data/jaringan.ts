@@ -38,4 +38,4 @@ export const BATAS_TEKS = {
 };
 
 /** Dinaikkan setiap kali bentuk pesan atau aturan simulasi berubah. */
-export const VERSI_PERMAINAN = '7';
+export const VERSI_PERMAINAN = '8';

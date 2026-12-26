@@ -161,6 +161,7 @@ export function sifatPemain(tim: KeadaanTim, id: number): Sifat {
   const s = hitungSifat(b, {
     kartuTim: kartuTimAktif(tim), kartuMilik: kartuTimAktif(tim, id), lain, wilayah: tim.ekspedisi?.wilayah, level: levelAnggota(tim.markas, b.nama),
   });
+  s.staminaMaks -= b.lelah;
   if (anomali.includes('beku')) s.pulihStamina *= ANGKA_ANOMALI.beku.pulih;
   return s;
 }

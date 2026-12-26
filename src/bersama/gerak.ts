@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { BADAN, GERAK } from '../data/gerak';
+import { HANTU } from '../data/karakter';
 import { kotakPotongan, sudutPutar, type Potongan } from './bangun';
 import type { Ruangan } from './ruangan';
 import { SIFAT_BAWAAN, type SifatTubuh } from './sifat';
@@ -68,6 +69,8 @@ export class Fisika {
   private readonly hasil = new RAPIER.Vector3(0, 0, 0);
   private readonly pintu = new Map<number, { badan: RAPIER.Collider; y: number }>();
   private readonly potongan = new Map<number, RAPIER.Collider[]>();
+  /** Tepi seluruh ruangan, untuk hantu yang menembus dinding. */
+  readonly tepi: { x: [number, number]; z: [number, number] };
 
   static siapkan(): Promise<void> {
     return RAPIER.init();
@@ -76,6 +79,9 @@ export class Fisika {
   constructor(ruangan: Ruangan) {
     this.dunia = new RAPIER.World({ x: 0, y: 0, z: 0 });
     const s = ruangan.ukuran;
+    const batas = (sumbu: 'x' | 'z', sisi: 'lebar' | 'dalam'): [number, number] =>
+      ruangan.bagian.length ? [Math.min(...ruangan.bagian.map((b) => b[sumbu] - b[sisi] / 2)), Math.max(...ruangan.bagian.map((b) => b[sumbu] + b[sisi] / 2))] : [-s / 2, s / 2];
+    this.tepi = { x: batas('x', 'lebar'), z: batas('z', 'dalam') };
     this.dunia.createCollider(RAPIER.ColliderDesc.cuboid(s, 0.5, s).setTranslation(0, -0.5, 0));
     for (const b of ruangan.benda) {
       const h = b.tinggi / 2;
@@ -252,6 +258,23 @@ export function langkahGerak(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: nu
   b.menapak = g.menapak && b.vy <= 0;
   if (b.menapak) b.vy = 0;
   return b;
+}
+
+/** Hantu melayang ke arah yang dilihat dan menembus dinding, tetapi tidak keluar dari tempat ini. */
+export function langkahHantu(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: number): KeadaanGerak {
+  const laju = ((m.lari ? HANTU.lari : HANTU.jalan) * dt) / (Math.hypot(m.maju, m.samping) || 1);
+  const s = Math.sin(m.putar);
+  const c = Math.cos(m.putar);
+  const datar = m.maju * Math.cos(m.angguk);
+  const naik = m.maju * Math.sin(m.angguk) + (m.lompat ? 1 : 0) - (m.jongkok ? 1 : 0);
+  const batasi = (n: number, [min, maks]: readonly [number, number]) => Math.min(maks, Math.max(min, n));
+  return {
+    ...k,
+    x: batasi(k.x + (-s * datar + c * m.samping) * laju, fisika.tepi.x),
+    y: batasi(k.y + naik * laju, [0, HANTU.tinggiMaks]),
+    z: batasi(k.z + (-c * datar - s * m.samping) * laju, fisika.tepi.z),
+    vy: 0, jongkok: false, menapak: false, menahan: false, sisaHindar: 0, sisaDorong: 0, tarik: 0, sisaAncang: 0, sisaTangkis: 0,
+  };
 }
 
 export function dorong(k: KeadaanGerak, arahX: number, arahZ: number): void {

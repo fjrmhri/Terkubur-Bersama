@@ -36,9 +36,28 @@ export const BATAS_BUFF = {
   damage: 0.5,
   kurangDamage: 0.6,
   critical: 0.5,
+  /** Banyaknya buff sementara dari potion dan irama. */
+  sementara: 3,
 };
 
 export const CRITICAL = { peluang: 0.05, pengali: 1.5 };
 export const TITIK_LEMAH = { pengali: 1.5, /** Bagian atas tubuh monster yang dihitung kepala. */ tinggi: 0.78 };
-/** Lama pemain tergeletak sebelum bangkit di tempat muncul. */
+/** Lama pemain tergeletak sebelum bangkit di tempat muncul. Dipakai pemain solo dan ruangan uji. */
 export const JATUH = { lama: 5 };
+
+export const HANTU = {
+  /** Kecepatan terbang dalam meter per detik. */
+  jalan: 4.5,
+  lari: 8,
+  tinggiMaks: 4,
+  /** Jarak voice hantu terdengar oleh teman. */
+  suara: 5,
+  /** Bagian nyawa saat hidup kembali. */
+  nyawaBangkit: 0.5,
+  /** Berapa kali pemain solo bisa bangkit dalam satu ekspedisi. */
+  bangkitSolo: 1,
+  /** Jeda setelah pemain terakhir gugur sebelum ekspedisi berakhir. */
+  jedaKalah: 4,
+  /** Lama tim menunggu pemain terputus yang masih hidup kalau yang lain sudah gugur. */
+  tungguPutus: 30,
+};
