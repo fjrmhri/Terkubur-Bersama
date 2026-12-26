@@ -49,6 +49,7 @@ export class Penyangga {
     const f = Math.min(1 + MAKS_TERUSAN_MS / rentang, Math.max(0, (t - a.waktu) / rentang));
     return {
       waktu: t,
+      tempat: b.tempat,
       monster: b.monster.map((q) => {
         const p = a.monster.find((o) => o.id === q.id);
         return p ? { ...q, x: campur(p.x, q.x, f), z: campur(p.z, q.z, f), arah: campurSudut(p.arah, q.arah, f) } : q;

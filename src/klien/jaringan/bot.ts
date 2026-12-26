@@ -1,6 +1,9 @@
 import { MASUKAN_DIAM, tinggiMata, type Masukan } from '../../bersama/gerak';
 import type { Monster } from '../../bersama/monster';
 import { dataSenjata, DATA_JENIS, type JenisSenjata } from '../../data/senjata';
+import { diDalam, type Objek } from '../../bersama/ruangan';
+import { kartuTersedia } from '../../bersama/tawaran-kartu';
+import { cabangBerikut } from '../../bersama/tempat';
 import type { Simulasi } from './simulasi';
 
 const DEKAT: ReadonlySet<JenisSenjata> = new Set(['pedang', 'perisai', 'lonceng']);
@@ -20,8 +23,17 @@ export class Bot {
     const p = this.sim.pemain.get(this.id)!;
     const m: Masukan = { ...MASUKAN_DIAM, nomor: ++this.nomor, putar: p.terakhir.putar };
     const senjata = this.sim.tim.pemain[this.id]?.senjata;
-    const musuh = this.pilih();
-    if (!musuh || !senjata || p.sisaJatuh > 0) return m;
+    if (p.sisaJatuh > 0) return m;
+    if (this.sim.tim.babak !== 'dungeon') {
+      this.memilih();
+      return m;
+    }
+    if (!senjata) return this.ambilSenjata(m);
+    const musuh = this.sim.ekspedisi.tertidur ? null : this.pilih();
+    if (!musuh) {
+      this.jelajah(m);
+      return m;
+    }
     const jenis = dataSenjata(senjata.id).jenis;
     const data = DATA_JENIS[jenis];
     const { x, z } = p.gerak;
@@ -79,12 +91,68 @@ export class Bot {
     return true;
   }
 
+  private memilih(): void {
+    const { tim } = this.sim;
+    const kartu = tim.ekspedisi ? kartuTersedia(tim.ekspedisi, this.id) : [];
+    if (tim.babak === 'kartu' && kartu.length) this.sim.aksi(this.id, { a: 'kartu', id: kartu[Math.floor(this.acak() * kartu.length)]! });
+    if (tim.babak !== 'peta' || tim.ekspedisi!.suara[this.id] !== undefined) return;
+    const cabang = cabangBerikut(tim);
+    this.sim.aksi(this.id, { a: 'suara', ke: cabang[Math.floor(this.acak() * cabang.length)]!.nomor });
+  }
+
+  private ambilSenjata(m: Masukan): Masukan {
+    const meja = this.sim.ruangan.objek.find((o) => o.jenis === 'meja');
+    const isi = this.sim.tim.meja;
+    if (!meja || !isi.length) return m;
+    if (this.dekati(m, meja, 2.4)) this.sim.aksi(this.id, { a: 'ambil', n: isi[Math.floor(this.acak() * isi.length)]!.n });
+    return m;
+  }
+
+  /** Membuka pintu, mengambil semua isi dungeon, lalu keluar. */
+  private jelajah(m: Masukan): void {
+    const { sim } = this;
+    const { objek } = sim.tim;
+    const terkunci = this.terkunci;
+    const saya = sim.pemain.get(this.id)!;
+    if (saya.kerja) {
+      m.interaksi = true;
+      return;
+    }
+    const perlu = sim.ruangan.objek.filter((o) => {
+      if (o.jenis === 'pintu') return !!objek[o.id];
+      return (o.jenis === 'peti' || o.jenis === 'sumber') && !objek[o.id];
+    });
+    const jarak = (o: Objek) => Math.hypot(o.x - saya.gerak.x, o.z - saya.gerak.z);
+    // Pintu elite dibuka paling akhir, setelah ruangan lain kosong.
+    const urutan = (o: Objek) => jarak(o) + (o.jenis === 'pintu' && o.bagian ? 1000 : 0) + (terkunci.has(o.bagian) && o.jenis !== 'pintu' ? 2000 : 0);
+    const tuju = perlu.sort((a, b) => urutan(a) - urutan(b))[0] ?? sim.ruangan.objek.find((o) => o.jenis === 'gerbang');
+    if (!tuju || !this.dekati(m, tuju, 2.2)) return;
+    if (tuju.jenis === 'pintu' && tuju.bagian === 0 && sim.tim.siap.includes(this.id)) return;
+    m.interaksi = true;
+    sim.aksi(this.id, { a: 'pakai', id: tuju.id });
+  }
+
+  /** Ruangan yang pintunya masih tertutup. */
+  private get terkunci(): Set<number> {
+    return new Set(this.sim.ruangan.objek.filter((o) => o.jenis === 'pintu' && this.sim.tim.objek[o.id]).map((o) => o.bagian));
+  }
+
+  private dekati(m: Masukan, ke: { x: number; z: number }, jarak: number): boolean {
+    const { x, z } = this.sim.pemain.get(this.id)!.gerak;
+    if (Math.hypot(ke.x - x, ke.z - z) <= jarak) return true;
+    this.menuju(m, ke, { x, z });
+    m.lari = true;
+    return false;
+  }
+
   /** Musuh yang memburu didahulukan, lalu yang terdekat. */
   private pilih(): Monster | null {
     const { x, z } = this.sim.pemain.get(this.id)!.gerak;
     let terbaik: Monster | null = null;
     let nilai = Infinity;
+    const terkunci = this.terkunci;
     for (const m of this.sim.monster.values()) {
+      if (terkunci.has(m.bagian) && !diDalam(this.sim.ruangan.bagian[m.bagian]!, { x, z })) continue;
       const n = Math.hypot(m.x - x, m.z - z) - (m.sadar ? 6 : 0);
       if (n < nilai) {
         nilai = n;
@@ -104,7 +172,7 @@ export class Bot {
     return null;
   }
 
-  private menuju(m: Masukan, ke: Monster, dari: { x: number; z: number }): void {
+  private menuju(m: Masukan, ke: { x: number; z: number }, dari: { x: number; z: number }): void {
     if (this.umurJalur-- <= 0 || !this.jalur.length) {
       this.jalur = this.sim.cariJalan(dari, ke);
       this.umurJalur = 10;

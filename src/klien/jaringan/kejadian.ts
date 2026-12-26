@@ -17,4 +17,6 @@ export type Kejadian =
   | { j: 'peluru'; n: number; jenis: JenisPeluru; oleh: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; laju: number }
   | { j: 'habis'; n: number; x: number; y: number; z: number }
   | { j: 'area'; jenis: JenisArea; x: number; y: number; z: number; r: number; lama: number }
+  /** Pemberitahuan singkat untuk seluruh tim. */
+  | { j: 'kabar'; teks: string }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };

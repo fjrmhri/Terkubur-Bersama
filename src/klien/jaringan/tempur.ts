@@ -14,6 +14,13 @@ import type { PemainSimulasi, Simulasi } from './simulasi';
 const RADIAN = Math.PI / 180;
 const LAMA_BUNYI = 0.35;
 const RADIUS_API_LANTAI = 1.6;
+const LAMA_LAMBAT_TAHAN = 2;
+/** Setengah sudut di belakang monster yang dihitung sebagai serangan dari belakang. */
+const SUDUT_BELAKANG = 60 * RADIAN;
+
+export function dariBelakang(dari: Titik, m: Monster): boolean {
+  return selisihSudut(Math.atan2(m.x - dari.x, m.z - dari.z), m.arah + Math.PI) <= SUDUT_BELAKANG;
+}
 
 type JenisHantaman = 'tebas' | 'palu' | 'lonceng' | 'peluru' | 'jurus' | 'balasan' | 'pantul';
 
@@ -70,6 +77,11 @@ export class Tempur {
     for (const p of this.sim.pemain.values()) this.detakPemain(p, dt);
   }
 
+  kosongkan(): void {
+    this.peluru.clear();
+    this.area = [];
+  }
+
   laksanakan(p: PemainSimulasi, a: Aksi): void {
     const senjata = this.sim.tim.pemain[p.id]?.senjata;
     if (!senjata || !p.sifat.jenis) return;
@@ -103,11 +115,12 @@ export class Tempur {
     if (p.gerak.menahan && depan) {
       tahan = p.sifat.jenis === 'perisai' ? TAHAN.perisai : p.sifat.jenis === 'pedang' ? TAHAN.pedang : TAHAN.lain;
       pakaiStamina(p.gerak, STAMINA.tahan * p.sifat.biayaTahan);
+      if (dari && p.sifat.lambatTahan && p.sifat.jenis === 'perisai') dari.lambatkan(p.sifat.lambatTahan, LAMA_LAMBAT_TAHAN);
       if (dari && khas.pantulTahan) this.pukul(null, dari, { damage: damage * khas.pantulTahan, jenis: 'pantul' });
     }
     const teman = tahan ? 0 : this.dilindungiTeman(p, arahX, arahZ);
     const irama = p.irama.bertahan?.kuat ?? 0;
-    let sisa = damage * (1 - Math.max(tahan, teman)) * (1 - gabungKurang(irama));
+    let sisa = damage * (1 - Math.max(tahan, teman)) * (1 - gabungKurang(irama, p.sifat.kurang));
 
     if (p.perisai > 0) {
       const serap = Math.min(p.perisai, sisa);
@@ -132,6 +145,9 @@ export class Tempur {
     let critical = false;
     if (oleh && s) {
       buff += s.buffDamage + (oleh.irama.serang?.kuat ?? 0) + m.ditandai;
+      buff += h.jenis === 'jurus' || h.jenis === 'balasan' ? s.buffJurus : s.buffSerang;
+      if (h.titikLemah) buff += s.buffLemah;
+      if (s.buffBelakang && dariBelakang(oleh.gerak, m)) buff += s.buffBelakang;
       if (m.besar) buff += s.buffElite;
       if (s.khas.algojo && m.nyawa < m.nyawaMaks * s.khas.algojo.batasNyawa) buff += s.khas.algojo.damage;
       critical = this.sim.acak() < batasiCritical(s.critical);
@@ -147,7 +163,7 @@ export class Tempur {
 
   sembuhkan(p: PemainSimulasi, jumlah: number): number {
     if (p.sisaJatuh > 0) return 0;
-    const n = Math.min(jumlah, p.sifat.nyawaMaks - p.nyawa);
+    const n = Math.max(0, Math.min(jumlah * p.sifat.sembuhTerima, p.sifat.nyawaMaks - p.nyawa));
     p.nyawa += n;
     return n;
   }
@@ -164,6 +180,7 @@ export class Tempur {
     this.sim.monster.delete(m.id);
     this.sim.catat({ j: 'mati', m: m.id, x: m.x, z: m.z });
     if (oleh?.sifat.nyawaBunuh) this.sembuhkan(oleh, oleh.sifat.nyawaBunuh);
+    for (const t of this.sim.berdiri) if (t.sifat.nyawaMusuhMati) this.sembuhkan(t, t.sifat.nyawaMusuhMati);
   }
 
   private tangkis(p: PemainSimulasi, dari: Monster): void {
@@ -230,6 +247,8 @@ export class Tempur {
     const jenis = dataSenjata(s.id).jenis;
     const kali = damageSenjata(1, s.level, s.rarity);
     const { khas } = p.sifat;
+    // Jurus tidak pernah membunuh pemakainya sendiri.
+    if (p.sifat.bayarJurus) p.nyawa = Math.max(1, p.nyawa - p.sifat.bayarJurus);
     const { x, y, z } = p.gerak;
     switch (jenis) {
       case 'pedang':
@@ -268,7 +287,7 @@ export class Tempur {
       case 'buku': {
         const { nyawa, radius } = JURUS.doa;
         for (const t of this.temanDalam(p, radius)) {
-          let n = nyawa * kali;
+          let n = nyawa * kali * p.sifat.sembuhBeri;
           if (khas.sembuhKritis && t.nyawa < t.sifat.nyawaMaks * khas.sembuhKritis.batasNyawa) n *= 1 + khas.sembuhKritis.tambahan;
           this.sim.catat({ j: 'sembuh', id: t.id, jumlah: Math.round(this.sembuhkan(t, n)) });
         }
@@ -284,7 +303,7 @@ export class Tempur {
           for (const j of IRAMA) if (t.irama[j]?.oleh === p.id) delete t.irama[j];
           const lalu = t.irama[pilih];
           if (lalu && lalu.kuat > kuat) continue;
-          t.irama[pilih] = { sisa: lama, kuat, pulih: pilih === 'bertahan' ? (khas.iramaPulih ?? 0) : 0, oleh: p.id };
+          t.irama[pilih] = { sisa: lama * p.sifat.durasiIrama, kuat, pulih: pilih === 'bertahan' ? (khas.iramaPulih ?? 0) : 0, oleh: p.id };
         }
         this.sim.catat({ j: 'area', jenis: 'irama', x, y, z, r: radius, lama: 1 });
         break;
@@ -379,6 +398,7 @@ export class Tempur {
   }
 
   private detakPemain(p: PemainSimulasi, dt: number): void {
+    if (p.sifat.nyawaPerDetik) this.sembuhkan(p, p.sifat.nyawaPerDetik * dt);
     if (p.sisaPerisai > 0) p.sisaPerisai -= dt;
     else p.perisai = 0;
     for (const j of IRAMA) {

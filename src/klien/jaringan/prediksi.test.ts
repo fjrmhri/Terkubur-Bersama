@@ -51,7 +51,8 @@ describe('prediksi pemain', () => {
 describe('penyangga potret', () => {
   const potret = (waktu: number, x: number) => ({
     waktu,
-    monster: [{ id: 1, jenis: 'siTelinga' as const, keadaan: 'patroli' as const, x, z: 0, arah: 0, laju: 0, ancang: 0, gerakan: 0, nyawa: 1, nyawaMaks: 1, efek: 0 }],
+    tempat: 0,
+    monster: [{ id: 1, jenis: 'siTelinga' as const, keadaan: 'patroli' as const, x, z: 0, arah: 0, laju: 0, ancang: 0, gerakan: 0, nyawa: 1, nyawaMaks: 1, efek: 0, bagian: 0 }],
     pemain: [],
   });
 

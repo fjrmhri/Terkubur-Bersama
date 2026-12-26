@@ -59,10 +59,15 @@ export const RUANGAN_UJI: Ruangan = {
     { x: 3.4, z: 12.2 },
     { x: 0, z: 10.4 },
   ],
-  objek: [{ id: 1, jenis: 'meja', x: -4.8, y: 0.85, z: 12.9, putar: 0 }],
+  arahMuncul: 0,
+  wilayah: 1,
+  bagian: [],
+  lorong: [],
+  objek: [{ id: 1, jenis: 'meja', x: -4.8, y: 0.85, z: 12.9, putar: 0, bagian: 0 }],
   penghuni: [
     {
       jenis: 'siTelinga',
+      bagian: 0,
       patroli: [
         { x: -5.6, z: -9.9 },
         { x: 0.6, z: -8.6 },
@@ -72,10 +77,10 @@ export const RUANGAN_UJI: Ruangan = {
         { x: 0, z: -5.4 },
       ],
     },
-    { jenis: 'perayapAkar', patroli: [{ x: -8, z: 0 }, { x: -6, z: 4 }] },
-    { jenis: 'perayapAkar', patroli: [{ x: -7, z: 1.5 }, { x: -11, z: 2 }] },
-    { jenis: 'perayapAkar', patroli: [{ x: -9, z: 3 }, { x: -6, z: 1 }] },
-    { jenis: 'rusaTanpaKulit', patroli: [{ x: 10.5, z: 8 }, { x: 12, z: 5.5 }, { x: 6, z: 1 }] },
+    { jenis: 'perayapAkar', bagian: 0, patroli: [{ x: -8, z: 0 }, { x: -6, z: 4 }] },
+    { jenis: 'perayapAkar', bagian: 0, patroli: [{ x: -7, z: 1.5 }, { x: -11, z: 2 }] },
+    { jenis: 'perayapAkar', bagian: 0, patroli: [{ x: -9, z: 3 }, { x: -6, z: 1 }] },
+    { jenis: 'rusaTanpaKulit', bagian: 0, patroli: [{ x: 10.5, z: 8 }, { x: 12, z: 5.5 }, { x: 6, z: 1 }] },
   ],
   lilin: [
     { x: -6.4, y: 0, z: 6.9 },

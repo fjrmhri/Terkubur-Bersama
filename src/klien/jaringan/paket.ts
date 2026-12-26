@@ -7,7 +7,7 @@ import type { Potret, PotretMonster, PotretPemain } from './simulasi';
 const JENIS_MASUKAN = 1;
 const JENIS_POTRET = 2;
 const BYTE_MASUKAN = 17;
-const BYTE_KEPALA = 11;
+const BYTE_KEPALA = 12;
 const SKALA_VOLUME = 50;
 
 type Bentuk = 'u8' | 'u16' | 'i16' | 'u32' | 'f32';
@@ -23,13 +23,13 @@ const KOLOM_PEMAIN = [
   ['stamina', 'u16', 200], ['jedaStamina', 'u16', 1000], ['jedaSerang', 'u16', 1000], ['jedaJurus', 'u16', 1000],
   ['tarik', 'u16', 1000], ['sisaKombo', 'u16', 1000], ['sisaAncang', 'u16', 1000], ['sisaTangkis', 'u16', 1000],
   ['kombo', 'u8'], ['volume', 'u8', SKALA_VOLUME], ['jarakSuara', 'u8', 7],
-  ['nyawa', 'u16'], ['nyawaMaks', 'u16'], ['perisai', 'u16'], ['cepat', 'u8', 100], ['irama', 'u8'],
+  ['nyawa', 'u16'], ['nyawaMaks', 'u16'], ['perisai', 'u16'], ['cepat', 'u8', 100], ['irama', 'u8'], ['kerja', 'u8', 200],
 ] as const satisfies readonly Kolom<keyof PotretPemain>[];
 const BENDERA_PEMAIN = ['menapak', 'jongkok', 'menahan', 'lelah', 'serangLalu', 'jurusLalu', 'jatuh'] as const satisfies readonly (keyof PotretPemain)[];
 
 const KOLOM_MONSTER = [
   ['id', 'u16'], ['x', 'i16', 100], ['z', 'i16', 100], ['arah', 'i16', 10_000], ['laju', 'u8', 10], ['ancang', 'u8', 100],
-  ['gerakan', 'u8'], ['nyawa', 'u16'], ['nyawaMaks', 'u16'], ['efek', 'u16'],
+  ['gerakan', 'u8'], ['nyawa', 'u16'], ['nyawaMaks', 'u16'], ['efek', 'u16'], ['bagian', 'u8'],
 ] as const satisfies readonly Kolom<keyof PotretMonster>[];
 
 const panjang = (kolom: readonly Kolom<string>[]) => kolom.reduce((n, [, b]) => n + UKURAN[b], 0);
@@ -128,6 +128,7 @@ export function tulisPotret(p: Potret): ArrayBuffer {
   data.setFloat64(1, p.waktu);
   data.setUint8(9, p.pemain.length);
   data.setUint8(10, p.monster.length);
+  data.setUint8(11, p.tempat);
   let o = BYTE_KEPALA;
   for (const q of p.pemain) {
     o = tulis(data, o, KOLOM_PEMAIN, q as unknown as Record<string, unknown>);
@@ -163,5 +164,5 @@ export function bacaPotret(paket: ArrayBuffer): Potret | null {
     monster.push({ ...baca(data, o, KOLOM_MONSTER), jenis, keadaan } as unknown as PotretMonster);
     o += BYTE_MONSTER;
   }
-  return { waktu: data.getFloat64(1), monster, pemain };
+  return { waktu: data.getFloat64(1), tempat: data.getUint8(11), monster, pemain };
 }

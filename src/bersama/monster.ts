@@ -65,6 +65,8 @@ export class Monster {
   sisaTanda = 0;
   /** Pemain terakhir yang diburu, untuk tanda dari belakang dan pancingan. */
   sasaranId: number | null = null;
+  /** Ruangan yang dijaganya. */
+  bagian = 0;
 
   private kebalOleng = 0;
   private pemancing = 0;
@@ -123,6 +125,11 @@ export class Monster {
     this.arah = arah;
     if (keadaan === 'patroli' || keadaan === 'kembali') this.mulaiKembali();
     else this.mulaiMencari({ x: this.x, z: this.z });
+  }
+
+  /** Mendatangi sebuah titik, misalnya gelombang yang mencium keberadaan pemain. */
+  datangi(t: Titik): void {
+    this.mulaiMencari(t);
   }
 
   olengkan(paksa = false): boolean {

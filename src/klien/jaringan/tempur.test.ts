@@ -15,6 +15,8 @@ beforeAll(() => Fisika.siapkan());
 
 const senjata = (id: IdSenjata): Senjata => ({ n: 99, id, level: 1, rarity: 0, stat: [], tanda: 'api' });
 
+const LAPANG: Ruangan = { seed: 3, ukuran: 80, benda: [], objek: [], munculPemain: [{ x: 0, z: 0 }], arahMuncul: 0, lilin: [], penghuni: [], wilayah: 1, bagian: [], lorong: [] };
+
 /** Lapangan kosong. Pemain di tengah menghadap -z, monster berdiri diam di titik yang diminta. */
 class Arena {
   readonly sim: Simulasi;
@@ -23,14 +25,14 @@ class Arena {
   kejadian: Kejadian[] = [];
 
   constructor(pemain: Record<number, { di?: [number, number]; pakai?: IdSenjata }>, monster: [IdMonster, number, number][] = [], ruangan: Partial<Ruangan> = {}) {
-    const penghuni: Penghuni[] = monster.map(([jenis, x, z]) => ({ jenis, patroli: [{ x, z }] }));
-    const r: Ruangan = { seed: 3, ukuran: 80, benda: [], objek: [], munculPemain: [{ x: 0, z: 0 }], lilin: [], penghuni, ...ruangan };
+    const penghuni: Penghuni[] = monster.map(([jenis, x, z]) => ({ jenis, bagian: 0, patroli: [{ x, z }] }));
+    const r: Ruangan = { ...LAPANG, penghuni, ...ruangan };
     this.sim = new Simulasi(r, new Fisika(r));
     // Critical dimatikan supaya angkanya pasti.
     Object.assign(this.sim, { acak: () => 0.999 });
     for (const [id, p] of Object.entries(pemain)) {
       this.sim.tambah(Number(id), { x: p.di?.[0] ?? 0, y: 0, z: p.di?.[1] ?? 0 });
-      if (p.pakai) this.sim.aturBawaan(Number(id), { senjata: senjata(p.pakai) });
+      if (p.pakai) this.sim.aturBawaan(Number(id), { senjata: senjata(p.pakai), kartu: [] });
     }
   }
 
@@ -257,7 +259,7 @@ describe('menyelesaikan ruangan sendirian', () => {
     for (const biji of [1, 2, 3]) {
       const sim = new Simulasi(RUANGAN_UJI, new Fisika(RUANGAN_UJI));
       sim.tambah(1);
-      sim.aturBawaan(1, { senjata: senjata(id) });
+      sim.aturBawaan(1, { senjata: senjata(id), kartu: [] });
       const bot = new Bot(sim, 1, buatAcak(biji));
       let t = 0;
       for (; t < 20 * 240 && sim.monster.size; t++) {

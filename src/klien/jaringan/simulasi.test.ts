@@ -9,8 +9,8 @@ const KOSONG = MASUKAN_DIAM;
 
 /** Lantai kosong dengan monster yang berputar di dua titik di utara. */
 const LAPANG: Ruangan = {
-  seed: 1, ukuran: 60, benda: [], objek: [], munculPemain: [{ x: 0, z: 0 }], lilin: [],
-  penghuni: [{ jenis: 'siTelinga', patroli: [{ x: 0, z: -20 }, { x: 4, z: -20 }] }],
+  seed: 1, ukuran: 60, benda: [], objek: [], munculPemain: [{ x: 0, z: 0 }], arahMuncul: 0, lilin: [], wilayah: 1, bagian: [], lorong: [],
+  penghuni: [{ jenis: 'siTelinga', bagian: 0, patroli: [{ x: 0, z: -20 }, { x: 4, z: -20 }] }],
 };
 const dihuni = (jenis: 'rusaTanpaKulit' | 'perayapAkar'): Ruangan => ({ ...LAPANG, penghuni: [{ ...LAPANG.penghuni[0]!, jenis }] });
 const SENDIRI: Ruangan = { ...RUANGAN_UJI, penghuni: RUANGAN_UJI.penghuni.slice(0, 1) };

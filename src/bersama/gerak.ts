@@ -55,6 +55,8 @@ export function keadaanAwal(x: number, y: number, z: number): KeadaanGerak {
 
 const TANPA_PUTAR = { x: 0, y: 0, z: 0, w: 1 };
 const CELAH = 0.02;
+const TINGGI_PINTU = 4.4;
+const SEMBUNYI = 50;
 
 /** Dunia tabrakan statis yang dibangun dari data ruangan. */
 export class Fisika {
@@ -63,6 +65,7 @@ export class Fisika {
   private readonly berdiri: RAPIER.Collider;
   private readonly jongkok: RAPIER.Collider;
   private readonly hasil = new RAPIER.Vector3(0, 0, 0);
+  private readonly pintu = new Map<number, { badan: RAPIER.Collider; y: number }>();
 
   static siapkan(): Promise<void> {
     return RAPIER.init();
@@ -82,12 +85,34 @@ export class Fisika {
       bentuk.setTranslation(b.x, (b.dasar ?? 0) + h, b.z).setRotation({ x: 0, y: Math.sin(p), z: 0, w: Math.cos(p) });
       this.dunia.createCollider(bentuk);
     }
+    for (const o of ruangan.objek) {
+      if (o.jenis !== 'pintu') continue;
+      const p = o.putar / 2;
+      const badan = this.dunia.createCollider(
+        RAPIER.ColliderDesc.cuboid(o.lebar! / 2, TINGGI_PINTU / 2, 0.2).setTranslation(o.x, -SEMBUNYI, o.z).setRotation({ x: 0, y: Math.sin(p), z: 0, w: Math.cos(p) }),
+      );
+      this.pintu.set(o.id, { badan, y: TINGGI_PINTU / 2 });
+    }
     this.berdiri = this.buatBadan(BADAN.tinggiBerdiri);
     this.jongkok = this.buatBadan(BADAN.tinggiJongkok);
     this.pengendali = this.dunia.createCharacterController(CELAH);
     this.pengendali.enableAutostep(BADAN.tinggiLangkah, 0.15, false);
     this.pengendali.enableSnapToGround(0.2);
     this.dunia.step();
+  }
+
+  /** Melepas memori setelah tempat ini ditinggalkan. */
+  lepas(): void {
+    this.dunia.free();
+  }
+
+  /** Pintu yang terbuka dipindahkan ke bawah lantai. */
+  aturPintu(tertutup: (id: number) => boolean): void {
+    for (const [id, { badan, y }] of this.pintu) {
+      const t = badan.translation();
+      badan.setTranslation({ x: t.x, y: tertutup(id) ? y : -SEMBUNYI, z: t.z });
+    }
+    if (this.pintu.size) this.dunia.step();
   }
 
   private buatBadan(tinggi: number): RAPIER.Collider {

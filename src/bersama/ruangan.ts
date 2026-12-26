@@ -1,4 +1,6 @@
+import type { Bahan, Hasil } from '../data/bahan';
 import type { IdMonster } from '../data/monster';
+import type { NomorWilayah } from '../data/wilayah';
 
 export type JenisBenda =
   | 'dinding'
@@ -9,7 +11,10 @@ export type JenisBenda =
   | 'nisan'
   | 'batu'
   | 'balok'
-  | 'meja';
+  | 'meja'
+  | 'altar'
+  | 'gerobak'
+  | 'peti';
 
 export interface Benda {
   jenis: JenisBenda;
@@ -21,6 +26,10 @@ export interface Benda {
   tinggi: number;
   dasar?: number;
   putar?: number;
+  /** Tembok keliling, digambar lebih kasar daripada tembok di dalam ruangan. */
+  luar?: boolean;
+  /** Tembok setinggi dada untuk berlindung. */
+  rendah?: boolean;
 }
 
 export interface Titik {
@@ -31,14 +40,38 @@ export interface Titik {
 export interface Penghuni {
   jenis: IdMonster;
   patroli: Titik[];
+  /** Nomor bagian yang dijaganya. */
+  bagian: number;
 }
 
-/** Benda yang bisa dipakai dengan tombol E. */
+export type JenisObjek = 'meja' | 'pintu' | 'peti' | 'gerbang' | 'sumber' | 'altar' | 'pedagang';
+
+/** Benda yang bisa dipakai dengan tombol E. Keadaannya disimpan terpisah di keadaan tim. */
 export interface Objek extends Titik {
   id: number;
-  jenis: 'meja';
+  jenis: JenisObjek;
   y: number;
   putar: number;
+  bagian: number;
+  /** Lebar pintu. */
+  lebar?: number;
+  /** Isi peti atau titik panen. */
+  isi?: Hasil;
+  bahan?: Bahan;
+}
+
+export type JenisBagian = 'persenjataan' | 'umum' | 'panen' | 'altar' | 'pedagang' | 'bos';
+
+/** Satu ruangan persegi di dalam dungeon. Lorong tidak termasuk. */
+export interface Bagian extends Titik {
+  jenis: JenisBagian;
+  nama: string;
+  lebar: number;
+  dalam: number;
+  /** Titik di tengah pintu masuknya. */
+  masuk: Titik;
+  /** Titik jaga untuk monster dan gelombang. */
+  jaga: Titik[];
 }
 
 export interface Ruangan {
@@ -50,6 +83,20 @@ export interface Ruangan {
   penghuni: Penghuni[];
   /** Lilin penerang selain empat lilin makam. */
   lilin: { x: number; y: number; z: number }[];
+  wilayah: NomorWilayah;
+  bagian: Bagian[];
+  lorong: Lorong[];
+  /** Arah pandang pemain saat muncul. */
+  arahMuncul: number;
+}
+
+export interface Lorong extends Titik {
+  lebar: number;
+  dalam: number;
+}
+
+export function diDalam(b: Titik & { lebar: number; dalam: number }, p: Titik, tepi = 0): boolean {
+  return Math.abs(p.x - b.x) <= b.lebar / 2 + tepi && Math.abs(p.z - b.z) <= b.dalam / 2 + tepi;
 }
 
 const JARAK_LETAK = 0.52;

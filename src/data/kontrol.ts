@@ -14,6 +14,8 @@ export const TOMBOL = {
   interaksi: 'KeyE',
   bicara: 'KeyV',
   chat: 'KeyT',
+  tim: 'Tab',
+  peta: 'KeyM',
 };
 export type NamaTombol = keyof typeof TOMBOL;
 
@@ -29,9 +31,11 @@ export const KETERANGAN_TOMBOL: Record<NamaTombol, string> = {
   serang: 'Serangan dasar',
   tahan: 'Menahan serangan atau membidik',
   jurus: 'Jurus; tahan untuk memilih irama',
-  interaksi: 'Mengambil atau memakai',
+  interaksi: 'Mengambil, membuka, atau memakai',
   bicara: 'Tahan untuk bicara, di mode tekan',
   chat: 'Chat',
+  tim: 'Tahan untuk melihat tim, tanda, dan kartu',
+  peta: 'Peta cabang',
 };
 
 const NAMA_KODE: Record<string, string> = {

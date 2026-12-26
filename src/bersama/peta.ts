@@ -1,0 +1,93 @@
+import type { Hasil } from '../data/bahan';
+import {
+  BAHAN_PANEN, BAHAN_UTAMA, IMBALAN, JENIS_LOKASI, LOKASI, PENGALI_HASIL, PETA, SENJATA_PENDUKUNG, type JenisLokasi,
+} from '../data/lokasi';
+import { JENIS_SENJATA, type JenisSenjata } from '../data/senjata';
+import { WILAYAH, type NomorWilayah } from '../data/wilayah';
+import { ambilAcak, ambilBerbobot, buatAcak, bulatAcak, kocok, turunkanSeed, type Acak } from './acak';
+
+/** Satu lokasi di peta. Dungeon dibangun dari data yang sama, jadi isinya selalu sesuai peta. */
+export interface Simpul {
+  lapis: number;
+  nomor: number;
+  jenis: JenisLokasi;
+  seed: number;
+  level: number;
+  hasil: Hasil;
+  /** Jenis senjata yang ditawarkan di pintu masuk. */
+  senjata: JenisSenjata[];
+  /** Cabang yang bisa dipilih di lapis berikutnya. */
+  ke: number[];
+}
+
+export interface Peta {
+  wilayah: NomorWilayah;
+  seed: number;
+  /** Lapis pertama berisi satu dungeon, lapis terakhir berisi bos. */
+  lapis: Simpul[][];
+}
+
+export function hasilLokasi(jenis: JenisLokasi, wilayah: NomorWilayah): Hasil {
+  const kali = PENGALI_HASIL[wilayah];
+  const hasil: Hasil = {};
+  for (const [bahan, n] of Object.entries(LOKASI[jenis].hasil) as [keyof Hasil, number][]) {
+    const pengali = BAHAN_UTAMA.includes(bahan) ? kali.utama : BAHAN_PANEN.includes(bahan) ? kali.panen : 1;
+    hasil[bahan] = Math.round(n * pengali);
+  }
+  return hasil;
+}
+
+export const imbalanLokasi = (jenis: JenisLokasi, wilayah: NomorWilayah) => {
+  const dasar = jenis === 'bos' ? IMBALAN.bos : IMBALAN.lokasi;
+  return { xp: Math.round(dasar.xp * PENGALI_HASIL[wilayah].utama), jiwa: Math.round(dasar.jiwa * PENGALI_HASIL[wilayah].utama) };
+};
+
+function pilihSenjata(acak: Acak, lapis: number, jenis: JenisLokasi): JenisSenjata[] {
+  if (jenis === 'pedagang') return [...JENIS_SENJATA];
+  if (lapis > 1) return kocok(acak, JENIS_SENJATA).slice(0, bulatAcak(acak, PETA.jenisSenjata[0]!, PETA.jenisSenjata[1]!));
+  // Dungeon pertama menjamin satu senjata pendukung dan minimal satu penyerang.
+  const pendukung = ambilAcak(acak, SENJATA_PENDUKUNG);
+  const lain = kocok(acak, JENIS_SENJATA.filter((j) => !SENJATA_PENDUKUNG.includes(j as never)));
+  return kocok(acak, [pendukung, ...lain.slice(0, 2)]);
+}
+
+/**
+ * Lapis yang berisi altar. Setiap dua lapis berurutan selalu memuat salah satunya.
+ * Altar berada di tengah supaya bisa dicapai dari cabang mana pun.
+ */
+const POLA_ALTAR = [[2, 4], [3, 5], [3, 4]] as const;
+
+export function buatPeta(wilayah: NomorWilayah, seed: number): Peta {
+  const acak = buatAcak(turunkanSeed(seed, wilayah, 71));
+  const takhta = wilayah === 5;
+  const banyak = takhta ? PETA.lapisTakhta : PETA.lapis;
+  const altar = takhta ? [] : (ambilAcak(acak, POLA_ALTAR) as readonly number[]);
+  const [dari, sampai] = WILAYAH[wilayah].level;
+  const lapis: Simpul[][] = [];
+
+  const simpul = (l: number, nomor: number, jenis: JenisLokasi, ke: number[]): Simpul => ({
+    lapis: l, nomor, jenis, ke,
+    seed: turunkanSeed(seed, wilayah, l, nomor),
+    level: Math.round(dari + ((sampai - dari) * (l - 1)) / banyak),
+    hasil: hasilLokasi(jenis, wilayah),
+    senjata: pilihSenjata(acak, l, jenis),
+  });
+
+  for (let l = 1; l <= banyak; l++) {
+    if (l === 1 || takhta) {
+      lapis.push([simpul(l, 0, 'tempur', l === banyak || takhta ? [0] : [0, 1, 2])]);
+      continue;
+    }
+    const jenis: JenisLokasi[] = [];
+    if (altar.includes(l)) jenis[1] = 'altar';
+    for (let n = 0; n < PETA.lebar; n++) {
+      const boleh = JENIS_LOKASI.filter((j) => LOKASI[j].bobot > 0 && LOKASI[j].mulaiLapis <= l && !jenis.includes(j));
+      jenis[n] ??= ambilBerbobot(acak, boleh, (j) => LOKASI[j].bobot);
+    }
+    lapis.push(
+      jenis.map((j, n) => simpul(l, n, j, l === banyak ? [0] : [n - 1, n, n + 1].filter((k) => k >= 0 && k < PETA.lebar))),
+    );
+  }
+  lapis.push([simpul(banyak + 1, 0, 'bos', [])]);
+  return { wilayah, seed, lapis };
+}

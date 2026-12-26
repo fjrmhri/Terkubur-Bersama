@@ -1,6 +1,7 @@
-import { MASUKAN_DIAM, type Fisika, type Masukan } from '../../bersama/gerak';
+import { Fisika, MASUKAN_DIAM, type Masukan } from '../../bersama/gerak';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
-import { hitungSifat, SIFAT_BAWAAN } from '../../bersama/sifat';
+import { sifatPemain } from '../../bersama/sifat';
+import { bangunTempat } from '../../bersama/tempat';
 import type { Aksi } from '../../bersama/tubuh';
 import { bolehMulai, pilihHost, type Anggota, type PesanDariServer } from '../../bersama/pesan';
 import { peredamJarak, type Titik3 } from '../../bersama/suara';
@@ -14,7 +15,7 @@ import { Prediksi } from './prediksi';
 import { GagalMasuk, Sambungan } from './sambungan';
 import { Simulasi, type AksiTim, type Potret } from './simulasi';
 
-type PesanPenting = { j: 'turun'; posisi: Titik3 | null } | { j: 'tim'; tim: KeadaanTim } | { j: 'kejadian'; k: Kejadian[] } | { j: 'aksi'; aksi: AksiTim };
+type PesanPenting = { j: 'turun'; posisi: Titik3; tempat: number } | { j: 'tim'; tim: KeadaanTim } | { j: 'kejadian'; k: Kejadian[] } | { j: 'aksi'; aksi: AksiTim };
 type PerintahGerak = Omit<Masukan, 'nomor' | 'volume'>;
 
 export interface PenerimaSuara {
@@ -38,11 +39,15 @@ export class Sesi {
   /** Serangan dan jurus sendiri, tanpa menunggu host. */
   onAksi: (a: Aksi) => void = () => {};
   onTim: () => void = () => {};
+  /** Tim berpindah tempat. Ruangan yang baru sudah siap. */
+  onTempat: (ruangan: Ruangan) => void = () => {};
   /** Dipanggil saat sambungan ke server putus (true) dan pulih (false). */
   onTerputus: (putus: boolean) => void = () => {};
   onBerakhir: (alasan: string) => void = () => {};
   /** Host memulai permainan. */
   onMulai: () => void = () => {};
+  /** Tetap di ruangan uji, tanpa ekspedisi. Dipakai uji browser. */
+  ruanganUji = false;
   ambilMasukan: () => PerintahGerak = () => MASUKAN_DIAM;
   ambilVolume: () => number = () => 0;
 
@@ -53,6 +58,8 @@ export class Sesi {
   prediksi: Prediksi | null = null;
   simulasi: Simulasi | null = null;
   tim: KeadaanTim | null = null;
+  /** Nomor tempat yang sedang dibangun di perangkat ini. */
+  private tempatKe = 0;
   private jala!: Jala;
   private readonly penyangga = new Penyangga();
   private trek: MediaStreamTrack | null = null;
@@ -71,15 +78,15 @@ export class Sesi {
   private constructor(
     readonly kode: string,
     private readonly nama: string,
-    private readonly ruangan: Ruangan,
-    private readonly fisika: Fisika,
+    public ruangan: Ruangan,
+    private fisika: Fisika,
     private readonly suara: PenerimaSuara,
     private sambungan: Sambungan,
   ) {}
 
-  static async masuk(kode: string, nama: string, ruangan: Ruangan, fisika: Fisika, suara: PenerimaSuara): Promise<Sesi> {
+  static async masuk(kode: string, nama: string, ruangan: Ruangan, suara: PenerimaSuara): Promise<Sesi> {
     const { sambungan, masuk } = await Sambungan.buka(kode, nama);
-    const s = new Sesi(masuk.kode, nama, ruangan, fisika, suara, sambungan);
+    const s = new Sesi(masuk.kode, nama, ruangan, new Fisika(ruangan), suara, sambungan);
     s.mulai(sambungan, masuk);
     return s;
   }
@@ -118,8 +125,7 @@ export class Sesi {
   /** Masuk ke ruangan sebagai karakter. */
   turun(): void {
     if (this.prediksi) return;
-    const p = this.ruangan.munculPemain[this.tempatSaya] ?? this.ruangan.munculPemain[0]!;
-    this.prediksi = new Prediksi(this.fisika, { x: p.x, y: 0, z: p.z });
+    this.buatPrediksi();
     this.mintaTurun();
   }
 
@@ -247,7 +253,8 @@ export class Sesi {
     if (this.sayaHost) {
       const akhir = this.penyangga.terakhir;
       const potret = akhir && { ...akhir, pemain: akhir.pemain.filter((p) => id.includes(p.id)) };
-      this.simulasi = new Simulasi(this.ruangan, this.fisika, potret && this.tim && { potret, tim: this.tim });
+      const tim = this.tim && { ...this.tim, siap: this.tim.siap.filter((i) => id.includes(i)), pemain: Object.fromEntries(Object.entries(this.tim.pemain).filter(([i]) => id.includes(Number(i)))) };
+      this.simulasi = new Simulasi(this.ruangan, this.fisika, tim && { potret, tim });
       for (const p of potret?.pemain ?? []) this.terakhirDengar.set(p.id, performance.now());
       this.sebarkanTim(this.simulasi, true);
     } else {
@@ -260,8 +267,8 @@ export class Sesi {
     if (!this.prediksi || this.host === null) return;
     const { x, y, z } = this.prediksi.kini;
     this.turunLalu = performance.now();
-    if (this.simulasi) this.simulasi.tambah(this.id, { x, y, z });
-    else if (this.jala.siap(this.host)) this.jala.kirimPenting(this.host, { j: 'turun', posisi: { x, y, z } } satisfies PesanPenting);
+    if (this.simulasi) this.simulasi.tambah(this.id, { x, y, z }, this.tempatKe);
+    else if (this.jala.siap(this.host)) this.jala.kirimPenting(this.host, { j: 'turun', posisi: { x, y, z }, tempat: this.tempatKe } satisfies PesanPenting);
   }
 
   private langkahMasukan(prediksi: Prediksi): void {
@@ -281,7 +288,17 @@ export class Sesi {
     else if (this.host !== null) this.jala.kirimGerak(this.host, tulisMasukan(kirim));
   }
 
+  /** Host memulai ekspedisi baru setelah yang lama selesai. */
+  ulangi(): void {
+    if (this.simulasi?.tim.babak === 'hasil') this.berangkat(this.simulasi);
+  }
+
+  private berangkat(simulasi: Simulasi): void {
+    simulasi.mulaiEkspedisi(1, Math.floor(Math.random() * 2 ** 31), this.anggota.length);
+  }
+
   private langkahHost(simulasi: Simulasi, lewat: number, kini: number): void {
+    if (this.prediksi && !this.ruanganUji && simulasi.tim.tempat.jenis === 'uji') this.berangkat(simulasi);
     this.sisaSimulasi += lewat;
     while (this.sisaSimulasi >= LANGKAH_SIMULASI) {
       this.sisaSimulasi -= LANGKAH_SIMULASI;
@@ -317,6 +334,7 @@ export class Sesi {
 
   private terimaPotret(potret: Potret, kini: number): void {
     this.potretLalu = kini;
+    if (potret.tempat !== (this.tempatKe & 255)) return;
     if (!this.penyangga.tambah(potret, kini) || !this.prediksi) return;
     const saya = potret.pemain.find((p) => p.id === this.id);
     if (saya) this.prediksi.cocokkan(saya);
@@ -326,7 +344,7 @@ export class Sesi {
   private terimaPenting(dari: number, p: PesanPenting | null): void {
     if (p?.j === 'turun' && this.simulasi) {
       this.terakhirDengar.set(dari, performance.now());
-      this.simulasi.tambah(dari, p.posisi ?? undefined);
+      this.simulasi.tambah(dari, p.posisi, p.tempat);
     } else if (p?.j === 'aksi' && this.simulasi) this.simulasi.aksi(dari, p.aksi);
     else if (dari !== this.host || !p) return;
     else if (p.j === 'tim') this.terimaTim(p.tim);
@@ -342,9 +360,28 @@ export class Sesi {
 
   private terimaTim(tim: KeadaanTim): void {
     this.tim = tim;
-    const saya = tim.pemain[this.id];
-    if (this.prediksi) this.prediksi.sifat = saya ? hitungSifat(saya) : SIFAT_BAWAAN;
+    if (tim.tempat.ke !== this.tempatKe) this.pindah(tim);
+    else if (!this.simulasi) this.fisika.aturPintu((id) => !!tim.objek[id]);
+    if (this.prediksi) this.prediksi.sifat = sifatPemain(tim, this.id);
     this.onTim();
+  }
+
+  /** Setiap pemain membangun tempat yang sama dari seed, jadi yang dikirim hanya keadaannya. */
+  private pindah(tim: KeadaanTim): void {
+    const lama = this.fisika;
+    this.tempatKe = tim.tempat.ke;
+    this.ruangan = this.simulasi?.ruangan ?? bangunTempat(tim);
+    this.fisika = this.simulasi?.fisika ?? new Fisika(this.ruangan);
+    this.fisika.aturPintu((id) => !!tim.objek[id]);
+    this.penyangga.kosongkan();
+    if (this.prediksi) this.buatPrediksi();
+    lama.lepas();
+    this.onTempat(this.ruangan);
+  }
+
+  private buatPrediksi(): void {
+    const p = this.ruangan.munculPemain[this.tempatSaya] ?? this.ruangan.munculPemain[0]!;
+    this.prediksi = new Prediksi(this.fisika, { x: p.x, y: 0, z: p.z });
   }
 
   private siarkan(p: PesanPenting): void {
