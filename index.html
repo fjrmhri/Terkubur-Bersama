@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="rating" content="adult" />
+    <title>Terkubur Bersama</title>
+    <meta name="description" content="Game survival horror co-op untuk 1 sampai 4 pemain. Khusus usia 21 tahun ke atas." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314110F'/%3E%3Cpath d='M16 4c4 5 5 7 5 10a5 5 0 0 1-10 0c0-3 1-5 5-10z' fill='%23D9A441'/%3E%3Cpath d='M12 20h8v9h-8z' fill='%23E6DCC8'/%3E%3C/svg%3E" />
+    <script type="module" src="/src/klien/utama.ts"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <filter id="hangus" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="8" />
+        <feDisplacementMap in="SourceGraphic" scale="16" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+    <canvas id="kanvas"></canvas>
+    <div id="lapis"></div>
+    <noscript>Permainan ini membutuhkan JavaScript.</noscript>
+  </body>
+</html>
