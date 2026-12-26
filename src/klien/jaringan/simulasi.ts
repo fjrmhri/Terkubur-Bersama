@@ -3,26 +3,30 @@ import { caraGerak, Fisika, keadaanAwal, langkahGerak, MASUKAN_DIAM, tinggiMata,
 import { Monster, type KeadaanMonster, type LingkunganMonster } from '../../bersama/monster';
 import { Kisi } from '../../bersama/navigasi';
 import { tolakBekal } from '../../bersama/bekal';
-import { adalahArmor, bawaanAwal, bawaanKosong, timKosong, type Barang, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
+import { selesai, type Bangunan } from '../../bersama/bangun';
+import { adalahArmor, bawaanKosong, timKosong, type Barang, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { diDalam, type Ruangan, type Titik } from '../../bersama/ruangan';
 import { gabunganTersedia, maksGabungan, tandaTerbanyak, hitungTanda, kartuTimAktif } from '../../bersama/tanda';
 import { sifatPemain, SIFAT_BAWAAN, type Sifat } from '../../bersama/sifat';
+import { levelAnggota, slotBekal } from '../../bersama/simpanan';
 import { jarakDariVolume, jarakLangkah, type SumberSuara } from '../../bersama/suara';
 import { buatSenjata, senjataBerjenis } from '../../bersama/tawaran';
 import type { Aksi } from '../../bersama/tubuh';
 import { ANGKA_ANOMALI } from '../../data/anomali';
+import { ID_BEKAL, type IdBekal } from '../../data/bekal';
 import { DATA_DEBUFF, DEBUFF, type Debuff } from '../../data/debuff';
 import { ID_GABUNGAN, type IdGabungan } from '../../data/gabungan';
 import { BADAN } from '../../data/gerak';
 import { JARINGAN } from '../../data/jaringan';
-import { JATUH } from '../../data/karakter';
+import { JATUH, KARAKTER } from '../../data/karakter';
 import { PENGALI_NYAWA_PEMAIN, type IdMonster } from '../../data/monster';
 import { ID_KARTU, type IdKartu } from '../../data/kartu';
 import { IRAMA, JENIS_SENJATA, type Irama } from '../../data/senjata';
 import { TANDA, type Tanda } from '../../data/tanda';
-import type { NomorWilayah } from '../../data/wilayah';
+import { WILAYAH, type NomorWilayah } from '../../data/wilayah';
 import { PengaturEkspedisi } from './ekspedisi';
 import type { Kejadian } from './kejadian';
+import { PengaturMarkas, type AksiMarkas } from './markas';
 import { Pengaruh } from './pengaruh';
 import { Tempur } from './tempur';
 
@@ -93,7 +97,10 @@ export type AksiTim =
   | { a: 'gabungan'; id: IdGabungan }
   | { a: 'palsu' }
   | { a: 'kartu'; id: IdKartu }
-  | { a: 'suara'; ke: number };
+  | { a: 'suara'; ke: number }
+  | { a: 'lemparUlang' }
+  | { a: 'beli'; id: IdBekal }
+  | AksiMarkas;
 
 export interface PemainSimulasi {
   id: number;
@@ -121,7 +128,8 @@ export interface PemainSimulasi {
   jedaJerit: number;
   /** Sisa waktu sebelum bangkit, atau nol kalau hidup. */
   sisaJatuh: number;
-  kerja: { id: number; sisa: number; lama: number } | null;
+  /** Pekerjaan yang ditahan dengan E: memanen, atau mengisi rancangan di markas. */
+  kerja: { id: number; sisa: number; lama: number; potongan?: boolean } | null;
 }
 
 const DT_MASUKAN = 1 / JARINGAN.masukanPerDetik;
@@ -141,6 +149,9 @@ export class Simulasi {
   readonly tempur: Tempur;
   readonly pengaruh: Pengaruh;
   readonly ekspedisi: PengaturEkspedisi;
+  readonly markas: PengaturMarkas;
+  idHost = 0;
+  namaPemain: (id: number) => string = () => '';
   private monsterKe = 0;
   private kejadian: Kejadian[] = [];
   private readonly kisi = new Map<string, Kisi>();
@@ -149,7 +160,7 @@ export class Simulasi {
   constructor(
     public ruangan: Ruangan,
     public fisika: Fisika,
-    awal: { potret: Potret | null; tim: KeadaanTim } | null = null,
+    awal: { potret: Potret | null; tim: KeadaanTim; bangunan?: Bangunan | null } | null = null,
   ) {
     this.acak = buatAcak(awal ? ruangan.seed ^ Math.round(awal.potret?.waktu ?? 0) : ruangan.seed);
     this.lingkungan = {
@@ -161,8 +172,10 @@ export class Simulasi {
     this.tempur = new Tempur(this);
     this.pengaruh = new Pengaruh(this);
     this.ekspedisi = new PengaturEkspedisi(this);
+    this.markas = new PengaturMarkas(this);
     if (awal) {
       this.tim = structuredClone(awal.tim);
+      this.markas.lanjutkan(awal.bangunan ?? null);
       if (awal.potret) this.lanjutkan(awal.potret);
       else this.isiPenghuni();
       this.perbaruiPintu();
@@ -184,6 +197,8 @@ export class Simulasi {
   pindah(ruangan: Ruangan): void {
     this.ruangan = ruangan;
     this.fisika = new Fisika(ruangan);
+    if (ruangan.markas) this.fisika.pasangSemua([...this.markas.bangunan.semua.values()].filter(selesai));
+    this.markas.santai.kosongkan();
     this.kisi.clear();
     this.tempur.kosongkan();
     this.pengaruh.kosongkan();
@@ -193,10 +208,14 @@ export class Simulasi {
     for (const p of this.pemain.values()) {
       const t = ruangan.munculPemain[i++ % ruangan.munculPemain.length]!;
       Object.assign(p, { gerak: keadaanAwal(t.x, 0, t.z), kerja: null, irama: {}, debuff: {}, sisaSembunyi: 0, perisai: 0, jarakSuara: 0, sisaSuaraTempur: 0 });
-      p.gerak.stamina = p.sifat.staminaMaks;
+      p.sisaJatuh = 0;
     }
     this.perbaruiPintu();
     this.hitungSemua();
+    for (const p of this.pemain.values()) {
+      p.gerak.stamina = p.sifat.staminaMaks;
+      if (ruangan.markas) p.nyawa = p.sifat.nyawaMaks;
+    }
     this.sesuaikanNyawaMonster();
     this.tim.versi++;
   }
@@ -243,6 +262,11 @@ export class Simulasi {
     return [...this.pemain.values()].filter((p) => p.sisaJatuh <= 0);
   }
 
+  /** Pemberitahuan untuk satu pemain saja. */
+  kabari(id: number, teks: string): void {
+    this.catat({ j: 'kabar', teks, id });
+  }
+
   catat(k: Kejadian): void {
     this.kejadian.push(k);
   }
@@ -267,7 +291,8 @@ export class Simulasi {
       posisi.y < batas;
     const p = titik[this.pemain.size % titik.length]!;
     this.pasang(id, wajar ? keadaanAwal(posisi.x, posisi.y, posisi.z) : keadaanAwal(p.x, 0, p.z), MASUKAN_DIAM);
-    this.tim.pemain[id] ??= this.tim.ekspedisi ? bawaanAwal() : bawaanKosong();
+    this.tim.pemain[id] ??= bawaanKosong(this.namaPemain(id), slotBekal(this.tim.markas));
+    this.markas.pemainMasuk(this.tim.pemain[id]!.nama);
     this.hitungSemua();
     this.sesuaikanNyawaMonster();
     this.tim.versi++;
@@ -277,7 +302,8 @@ export class Simulasi {
     if (!this.pemain.delete(id)) return;
     // Perlengkapannya kembali ke meja supaya bisa dipakai teman.
     const b = this.tim.pemain[id];
-    if (b) this.kembalikan(b.senjata, b.armor);
+    this.markas.pemainKeluar(id);
+    if (b && !this.markas.aktif) this.kembalikan(b.senjata, b.armor);
     delete this.tim.pemain[id];
     this.hitungSemua();
     this.tim.siap = this.tim.siap.filter((i) => i !== id);
@@ -303,7 +329,10 @@ export class Simulasi {
     else if (a.a === 'suara' && Number.isInteger(a.ke)) this.ekspedisi.pilihCabang(id, a.ke);
     else if (a.a === 'tanda' && TANDA.includes(a.tanda)) this.pilihTanda(id, a.tanda);
     else if (a.a === 'gabungan' && ID_GABUNGAN.includes(a.id)) this.pilihGabungan(a.id);
+    if (this.markas.aktif) return this.markas.aksi(p, a as AksiMarkas);
     if (p.sisaJatuh > 0) return;
+    if (a.a === 'lemparUlang') return this.ekspedisi.lemparUlang(p);
+    if (a.a === 'beli' && ID_BEKAL.includes(a.id)) return this.ekspedisi.beli(p, a.id);
     if (a.a === 'ambil') this.ambil(p, a.n);
     else if (a.a === 'bekal') this.pakaiBekal(p, a.slot);
     else if (a.a === 'palsu') this.pengaruh.pasangSuaraPalsu(p, this.tempur.titikBidik(p, p.sifat.daya.suaraPalsu?.jarak ?? 0));
@@ -324,8 +353,10 @@ export class Simulasi {
     for (const p of this.pemain.values()) this.gerakkan(p);
     this.tempur.langkah(this.dt);
     this.ekspedisi.langkah(this.dt);
+    this.markas.langkah(this.dt);
     if (this.ekspedisi.tertidur) return;
     this.pengaruh.langkah(this.dt);
+    if (this.markas.aktif) return;
 
     const semua = this.berdiri;
     const sasaran = semua.map((p) => ({
@@ -341,17 +372,25 @@ export class Simulasi {
         const { x, y, z, jongkok } = korban.gerak;
         // Pukulan tidak menembus tembok dan pintu.
         if (this.fisika.terhalang({ x: m.x, y: m.data.tinggi * 0.7, z: m.z }, { x, y: y + tinggiMata(jongkok), z })) continue;
-        this.tempur.lukai(korban, m, s.gerakan.damage * ganas, s.gerakan.berat, s.arahX, s.arahZ, s.gerakan.debuff);
+        this.tempur.lukai(korban, m, s.gerakan.damage * ganas * this.kurangLevel(korban.id), s.gerakan.berat, s.arahX, s.arahZ, s.gerakan.debuff);
       }
     }
     this.pisahkanMonster();
+  }
+
+  /** Level di bawah saran wilayah membuat damage monster naik. */
+  private kurangLevel(id: number): number {
+    const { ekspedisi, markas, pemain } = this.tim;
+    if (!ekspedisi || !markas) return 1;
+    const kurang = Math.max(0, WILAYAH[ekspedisi.wilayah].level[0] - levelAnggota(markas, pemain[id]?.nama));
+    return 1 + Math.min(KARAKTER.kurangLevel.maks, kurang * KARAKTER.kurangLevel.perLevel);
   }
 
   potret(): Potret {
     return {
       waktu: this.waktu,
       tempat: this.tim.tempat.ke & 255,
-      monster: [...this.monster.values()].map((m) => ({
+      monster: [...this.monster.values()].filter((m) => !m.pemilik).map((m) => ({
         id: m.id,
         jenis: m.jenis,
         keadaan: m.keadaan,
@@ -495,7 +534,7 @@ export class Simulasi {
     }
   }
 
-  private dekat(p: PemainSimulasi, o: Titik, jarak = JARAK_PAKAI): boolean {
+  dekat(p: PemainSimulasi, o: Titik, jarak = JARAK_PAKAI): boolean {
     return Math.hypot(o.x - p.gerak.x, o.z - p.gerak.z) <= jarak;
   }
 
@@ -503,16 +542,17 @@ export class Simulasi {
   private kerjakan(p: PemainSimulasi): void {
     const k = p.kerja;
     if (!k) return;
-    const o = this.ruangan.objek.find((b) => b.id === k.id);
+    const o = k.potongan ? this.markas.bangunan.semua.get(k.id) : this.ruangan.objek.find((b) => b.id === k.id);
     const dilepas = !p.terakhir.interaksi && k.lama - k.sisa > JEDA_LEPAS;
-    if (!o || dilepas || !this.dekat(p, o) || p.sisaJatuh > 0 || p.gerak.sisaDorong > 0) {
+    if (!o || dilepas || (!k.potongan && !this.dekat(p, o)) || p.sisaJatuh > 0 || p.gerak.sisaDorong > 0) {
       p.kerja = null;
       return;
     }
     k.sisa -= this.dt;
     if (k.sisa > 0) return;
     p.kerja = null;
-    this.ekspedisi.selesaiKerja(k.id);
+    if (k.potongan) this.markas.selesaiIsi(p, k.id);
+    else this.ekspedisi.selesaiKerja(k.id);
   }
 
   private bangkitkan(p: PemainSimulasi): void {

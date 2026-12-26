@@ -9,7 +9,7 @@ import { WILAYAH, type NomorWilayah } from '../data/wilayah';
 import { buatAcak } from './acak';
 import { defArmor, durabilityMaks, kurangDariDef } from './armor';
 import { batasiCritical, damageAkhir, gabungKurang } from './damage';
-import { bawaanKosong, timKosong, type Armor, type Bawaan, type KeadaanTim, type Senjata } from './perlengkapan';
+import { bawaanKosong, ekspedisiBaru, timKosong, type Armor, type Bawaan, type KeadaanTim, type Senjata } from './perlengkapan';
 import { buatPeta } from './peta';
 import { hitungSifat } from './sifat';
 import { gabunganAktif, hitungTanda, tandaAktif } from './tanda';
@@ -126,7 +126,7 @@ describe('gabungan tim', () => {
     const t = tim(...(['api', 'es', 'darah', 'gema'] as const).map((n) => bawa({ kartu: kartuTanda(n).slice(0, 2) })));
     expect(gabunganAktif(t)).toHaveLength(2);
     const pilih: IdGabungan[] = ['jeritanBeku', 'denyutNadi'];
-    t.ekspedisi = { wilayah: 1, seed: 1, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: pilih, kartuTim: [], tawaran: {}, pilihan: {}, suara: {}, batas: 0, akhir: null };
+    t.ekspedisi = ekspedisiBaru(1, 1, { gabungan: pilih });
     expect(gabunganAktif(t)).toEqual(pilih);
   });
 

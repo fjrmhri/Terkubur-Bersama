@@ -1,3 +1,4 @@
+import { RUANGAN_MARKAS } from '../data/ruangan-markas';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { susunDungeon } from './dungeon';
 import type { KeadaanTim } from './perlengkapan';
@@ -27,6 +28,7 @@ export function cabangBerikut(tim: KeadaanTim): Simpul[] {
 
 export function bangunTempat(tim: KeadaanTim): Ruangan {
   const simpul = simpulKini(tim);
+  if (tim.tempat.jenis === 'markas') return RUANGAN_MARKAS;
   return tim.tempat.jenis === 'dungeon' && simpul ? susunDungeon(simpul, tim.ekspedisi!.wilayah) : RUANGAN_UJI;
 }
 

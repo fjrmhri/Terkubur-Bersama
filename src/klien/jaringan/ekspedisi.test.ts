@@ -8,7 +8,6 @@ import { tawarkanKartu } from '../../bersama/tawaran-kartu';
 import { buatPeta } from '../../bersama/peta';
 import { hitungSifat } from '../../bersama/sifat';
 import { BAHAN } from '../../data/bahan';
-import { BEKAL_AWAL } from '../../data/bekal';
 import { dataKartu, ID_KARTU, KARTU, type IdKartu } from '../../data/kartu';
 import { RUANGAN_UJI } from '../../data/ruangan-uji';
 import { dataSenjata, JENIS_SENJATA, type IdSenjata } from '../../data/senjata';
@@ -51,14 +50,6 @@ class Tim {
     return o.id;
   }
 }
-
-describe('bekal awal', () => {
-  it('dimiliki semua pemain, juga yang baru masuk setelah ekspedisi dimulai', () => {
-    const { sim } = new Tim(1, 5);
-    sim.tambah(2);
-    for (const id of [1, 2]) expect(sim.tim.pemain[id]!.bekal.filter((b) => b)).toEqual([...BEKAL_AWAL]);
-  });
-});
 
 describe('jalannya ekspedisi', () => {
   it('pintu Ruang Persenjataan terbuka setelah semua pemain memegang senjata dan siap', () => {

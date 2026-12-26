@@ -1,3 +1,6 @@
+import type { PotonganRingkas } from './bangun';
+import type { Markas } from './simpanan';
+
 export interface Anggota {
   /** Nomor urut masuk. Anggota dengan nomor terkecil menjadi host. */
   id: number;
@@ -22,10 +25,21 @@ export type PesanKeServer =
   | { j: 'chat'; teks: string }
   | { j: 'hilang'; id: number }
   | { j: 'siap'; siap: boolean }
-  | { j: 'mulai' };
+  | { j: 'mulai' }
+  /** Hanya dari host. Potongan disertakan kalau bangunannya berubah. */
+  | { j: 'simpan'; markas: Markas; potongan?: PotonganRingkas[] };
+
+/** Data tim yang dibaca dari server. */
+export interface Simpanan {
+  nomor: number;
+  markas: Markas;
+  potongan: PotonganRingkas[];
+}
 
 export type PesanDariServer =
-  | { j: 'masuk'; id: number; kode: string; anggota: Anggota[]; relay: ServerRelay[]; bermain: boolean }
+  | { j: 'masuk'; id: number; kode: string; anggota: Anggota[]; relay: ServerRelay[]; bermain: boolean; simpanan: Simpanan | null }
+  | { j: 'tersimpan'; nomor: number }
+  | { j: 'tolakSimpan'; alasan: string }
   | { j: 'anggota'; anggota: Anggota[] }
   | { j: 'mulai' }
   | { j: 'sinyal'; dari: number; isi: Sinyal }

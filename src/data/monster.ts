@@ -1,4 +1,5 @@
 import type { Debuff } from './debuff';
+import { DUEL } from './hadiah';
 
 export interface GerakanMonster {
   /** `pukul` mengenai satu sasaran di depan, `seruduk` menerjang lurus. */
@@ -61,6 +62,18 @@ export const MONSTER = {
     kecepatanPatroli: 1.4, kecepatanCuriga: 2.8, kecepatanKejar: 5,
     tinggiTelinga: 2, jariJari: 0.5, tinggi: 2.4,
     gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 1.8, ancang: 0.55, lama: 0, laju: 0, pulih: 0.6, jeda: 1.8, debuff: 'tuli' }],
+  },
+  /** Sasaran latihan di Arena Latihan. */
+  boneka: {
+    nama: 'Boneka jerami', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: DUEL.nyawaBoneka, ...INDRA,
+    kecepatanPatroli: 0, kecepatanCuriga: 0, kecepatanKejar: 0,
+    tinggiTelinga: 1.6, jariJari: 0.35, tinggi: 1.9, gerakan: [],
+  },
+  /** Wakil pemain lawan selama duel. Tidak pernah digambar. */
+  lawan: {
+    nama: 'Lawan', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 1, ...INDRA,
+    kecepatanPatroli: 0, kecepatanCuriga: 0, kecepatanKejar: 0,
+    tinggiTelinga: 1.6, jariJari: 0.3, tinggi: 1.8, gerakan: [],
   },
 } as const satisfies Record<string, DataMonster>;
 

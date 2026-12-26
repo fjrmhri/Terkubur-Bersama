@@ -1,12 +1,14 @@
 import type { IdAnomali } from '../data/anomali';
 import type { IdArmor } from '../data/armor';
 import type { Hasil } from '../data/bahan';
-import { BEKAL_AWAL, SLOT_BEKAL, type IdBekal } from '../data/bekal';
+import { SLOT_BEKAL, type IdBekal } from '../data/bekal';
 import type { IdGabungan } from '../data/gabungan';
 import type { IdKartu } from '../data/kartu';
 import type { IdSenjata, JenisStat, Rarity } from '../data/senjata';
 import type { Tanda } from '../data/tanda';
 import type { NomorWilayah } from '../data/wilayah';
+import { santaiKosong, type KeadaanSantai } from './santai';
+import type { Markas } from './simpanan';
 
 /** Satu senjata yang muncul di meja atau dipegang pemain. */
 export interface Senjata {
@@ -33,6 +35,7 @@ export type Barang = Senjata | Armor;
 export const adalahArmor = (b: Barang): b is Armor => 'sisa' in b;
 
 export interface Bawaan {
+  nama: string;
   senjata: Senjata | null;
   armor: Armor | null;
   kartu: IdKartu[];
@@ -43,22 +46,15 @@ export interface Bawaan {
   penangkal: IdBekal[];
 }
 
-export const bawaanKosong = (): Bawaan => ({
-  senjata: null, armor: null, kartu: [], pilihTanda: null, bekal: Array.from({ length: SLOT_BEKAL.awal }, () => null), penangkal: [],
+export const bawaanKosong = (nama = '', slot = SLOT_BEKAL.awal): Bawaan => ({
+  nama, senjata: null, armor: null, kartu: [], pilihTanda: null, bekal: Array.from({ length: slot }, () => null), penangkal: [],
 });
-
-/** Bawaan setiap pemain di awal ekspedisi, juga untuk yang baru bergabung di tengahnya. */
-export function bawaanAwal(): Bawaan {
-  const b = bawaanKosong();
-  BEKAL_AWAL.forEach((id, i) => (b.bekal[i] = id));
-  return b;
-}
 
 /** Tempat yang sedang ditempati tim. Setiap klien membangunnya sendiri dari data ini. */
 export interface Tempat {
   /** Bertambah setiap kali tim berpindah. */
   ke: number;
-  jenis: 'uji' | 'dungeon';
+  jenis: 'uji' | 'markas' | 'dungeon';
 }
 
 export type Babak = 'dungeon' | 'kartu' | 'peta' | 'hasil';
@@ -90,8 +86,20 @@ export interface KeadaanEkspedisi {
   suara: Record<number, number>;
   /** Batas waktu memilih menurut jam simulasi, dalam milidetik. */
   batas: number;
+  /** Tambahan nyawa dari makan bersama. */
+  makan: number;
+  /** Sisa kesempatan mengacak ulang meja. */
+  lempar: number;
   akhir: AkhirEkspedisi | null;
+  /** Yang benar-benar masuk gudang dan hasil panen markas, diisi saat pulang. */
+  masuk: Hasil;
+  panen: Hasil;
 }
+
+export const ekspedisiBaru = (wilayah: NomorWilayah, seed: number, ubah: Partial<KeadaanEkspedisi> = {}): KeadaanEkspedisi => ({
+  wilayah, seed, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
+  batas: 0, makan: 0, lempar: 0, akhir: null, masuk: {}, panen: {}, ...ubah,
+});
 
 /** Keadaan yang jarang berubah. Dikirim utuh ke semua pemain setiap kali berubah. */
 export interface KeadaanTim {
@@ -106,8 +114,16 @@ export interface KeadaanTim {
   objek: Record<number, 1>;
   ekspedisi: KeadaanEkspedisi | null;
   nomorBarang: number;
+  /** Data tim yang tersimpan online, atau null di ruangan uji. */
+  markas: Markas | null;
+  /** Nomor simpanan terakhir yang diterima server. */
+  simpanKe: number;
+  /** Wilayah yang dipilih host di Meja Peta. */
+  tujuan: NomorWilayah;
+  santai: KeadaanSantai;
 }
 
 export const timKosong = (): KeadaanTim => ({
   versi: 1, babak: 'dungeon', tempat: { ke: 0, jenis: 'uji' }, meja: [], pemain: {}, siap: [], objek: {}, ekspedisi: null, nomorBarang: 100,
+  markas: null, simpanKe: 0, tujuan: 1, santai: santaiKosong(),
 });

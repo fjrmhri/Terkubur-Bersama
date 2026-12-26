@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { BADAN, GERAK } from '../data/gerak';
+import { kotakPotongan, sudutPutar, type Potongan } from './bangun';
 import type { Ruangan } from './ruangan';
 import { SIFAT_BAWAAN, type SifatTubuh } from './sifat';
 import type { CaraGerak, Titik3 } from './suara';
@@ -66,6 +67,7 @@ export class Fisika {
   private readonly jongkok: RAPIER.Collider;
   private readonly hasil = new RAPIER.Vector3(0, 0, 0);
   private readonly pintu = new Map<number, { badan: RAPIER.Collider; y: number }>();
+  private readonly potongan = new Map<number, RAPIER.Collider[]>();
 
   static siapkan(): Promise<void> {
     return RAPIER.init();
@@ -113,6 +115,31 @@ export class Fisika {
       badan.setTranslation({ x: t.x, y: tertutup(id) ? y : -SEMBUNYI, z: t.z });
     }
     if (this.pintu.size) this.dunia.step();
+  }
+
+  /** Memasang tabrakan satu potongan markas, atau melepasnya kalau `p` kosong. */
+  aturPotongan(n: number, p: Potongan | null): void {
+    for (const c of this.potongan.get(n) ?? []) this.dunia.removeCollider(c, false);
+    this.potongan.delete(n);
+    if (p) this.potongan.set(n, this.pasangPotongan(p));
+    this.dunia.step();
+  }
+
+  private pasangPotongan(p: Potongan): RAPIER.Collider[] {
+    const s = sudutPutar(p.putar);
+    const rotasi = { x: 0, y: Math.sin(s / 2), z: 0, w: Math.cos(s / 2) };
+    return kotakPotongan(p.jenis).map((k) =>
+      this.dunia.createCollider(
+        RAPIER.ColliderDesc.cuboid(k.lebar / 2, k.tinggi / 2, k.dalam / 2)
+          .setTranslation(p.x + k.x * Math.cos(s) + k.z * Math.sin(s), p.y + k.y, p.z - k.x * Math.sin(s) + k.z * Math.cos(s))
+          .setRotation(rotasi),
+      ),
+    );
+  }
+
+  pasangSemua(potongan: Iterable<Potongan>): void {
+    for (const p of potongan) this.potongan.set(p.n, this.pasangPotongan(p));
+    this.dunia.step();
   }
 
   private buatBadan(tinggi: number): RAPIER.Collider {

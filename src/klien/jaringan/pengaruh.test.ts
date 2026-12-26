@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Fisika } from '../../bersama/gerak';
-import type { Armor, Bawaan, KeadaanEkspedisi } from '../../bersama/perlengkapan';
+import { ekspedisiBaru, type Armor, type Bawaan } from '../../bersama/perlengkapan';
 import type { Bagian } from '../../bersama/ruangan';
 import { batasPandang } from '../../bersama/sifat';
 import { ANOMALI, ID_ANOMALI, type IdAnomali } from '../../data/anomali';
@@ -29,9 +29,7 @@ function dungeon(anomali: IdAnomali[], bawaan: Partial<Bawaan> = {}, monster: [I
 }
 
 function aturDungeon(a: Arena, anomali: IdAnomali[], wilayah: NomorWilayah = 5): void {
-  const e: KeadaanEkspedisi = {
-    wilayah, seed: 1, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali, berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {}, batas: 0, akhir: null,
-  };
+  const e = ekspedisiBaru(wilayah, 1, { anomali });
   Object.assign(a.sim.tim, { babak: 'dungeon', ekspedisi: e });
   a.sim.hitungSemua();
 }

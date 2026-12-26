@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { bangunanAwal, tempelKisi, totalIsi } from '../bersama/bangun';
+import { markasBaru } from '../bersama/simpanan';
+import { SimpananTim, type Penyimpanan } from './simpanan-tim';
+
+class Palsu implements Penyimpanan {
+  readonly isi = new Map<string, string>();
+  tulis = 0;
+  get<T>(kunci: string): T | undefined {
+    const n = this.isi.get(kunci);
+    return n === undefined ? undefined : (JSON.parse(n) as T);
+  }
+  put(kunci: string, isi: unknown): void {
+    this.tulis++;
+    this.isi.set(kunci, JSON.stringify(isi));
+  }
+}
+
+let kv: Palsu;
+let s: SimpananTim;
+beforeEach(() => {
+  kv = new Palsu();
+  s = new SimpananTim(kv);
+});
+const markas = (kayu: number) => {
+  const m = markasBaru();
+  m.bahan.kayu = kayu;
+  return m;
+};
+const awal = bangunanAwal().ringkas();
+
+describe('simpanan tim', () => {
+  it('kosong untuk tim baru, lalu memuat simpanan terakhir', () => {
+    expect(s.muat()).toBeNull();
+    expect(s.simpan(markas(1), awal, 5)).toBe(1);
+    expect(s.simpan(markas(2), undefined, 6)).toBe(2);
+    expect(new SimpananTim(kv).muat()).toMatchObject({ nomor: 2, markas: { bahan: { kayu: 2 } }, potongan: awal });
+  });
+
+  it('menyimpan tiga cadangan, dan mundur ke yang masih utuh kalau yang terbaru rusak', () => {
+    s.simpan(markas(1), awal, 0);
+    for (let i = 2; i <= 7; i++) expect(s.simpan(markas(i), undefined, i)).toBe(i);
+    expect([...kv.isi.keys()].filter((k) => k.startsWith('markas:'))).toHaveLength(3);
+    kv.put('markas:1', { nomor: 7, waktu: 0, potongan: 1, data: { bahan: 'rusak' } });
+    expect(s.muat()).toMatchObject({ nomor: 6, markas: { bahan: { kayu: 6 } } });
+    kv.put('markas:0', { nomor: 6, waktu: 0, potongan: 99, data: markas(6) });
+    expect(s.muat()).toMatchObject({ nomor: 5 });
+  });
+
+  it('setiap cadangan memakai potongan yang berlaku saat itu', () => {
+    const b = bangunanAwal();
+    for (let i = 1; i <= 5; i++) {
+      b.pasang({ jenis: 'pagar', isi: 0, ...tempelKisi('pagar', { x: -10 + i * 2, z: -10.9 }, 0, 0) });
+      expect(s.simpan(markas(i), b.ringkas(), i)).toBe(i);
+    }
+    kv.put('markas:2', { nomor: 5, rusak: true, data: null, potongan: 5 });
+    expect(s.muat()!.potongan).toHaveLength(awal.length + 4);
+  });
+
+  it('menolak data yang tidak wajar tanpa menulis apa pun', () => {
+    s.simpan(markas(1), awal, 0);
+    const tulis = kv.tulis;
+    expect(s.simpan(markas(-5), undefined, 1)).toBe('bahan');
+    expect(s.simpan({ ...markas(5), jiwa: 1e12 }, undefined, 1)).toBe('jiwa');
+    expect(s.simpan('x', awal, 1)).toBe('bentuk');
+    expect(s.simpan(markas(5), [...awal, awal[0]], 1)).toBe('potongan bertumpuk');
+    // Bangunan yang tidak pernah berdiri tidak boleh punya tingkat.
+    const m = markas(5);
+    m.bangunan.gudang = 3;
+    expect(s.simpan(m, undefined, 1)).toBe('bangunan');
+    expect(kv.tulis).toBe(tulis);
+    expect(s.muat()!.nomor).toBe(1);
+  });
+
+  it('simpanan pertama wajib menyertakan potongan, dan 1.500 potongan masih muat dalam satu pesan', () => {
+    expect(s.simpan(markas(1), undefined, 0)).toBe('potongan');
+    const b = bangunanAwal();
+    for (let i = 0; b.semua.size < 1500; i++) b.pasang({ jenis: 'obor', isi: totalIsi('obor'), putar: 23, x: -26.95 + (i % 53), y: 9, z: -20.15 + Math.floor(i / 53) });
+    const pesan = JSON.stringify({ j: 'simpan', markas: markas(1), potongan: b.ringkas() });
+    expect(pesan.length).toBeLessThan(65_536);
+    expect(s.simpan(markas(1), b.ringkas(), 0)).toBe(1);
+  });
+});

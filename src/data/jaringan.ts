@@ -33,7 +33,9 @@ export const BATAS_TEKS = {
   nama: 16,
   chat: 200,
   pesanServer: 16_384,
+  /** Cukup untuk 1.500 potongan beserta data tim. */
+  pesanSimpan: 131_072,
 };
 
 /** Dinaikkan setiap kali bentuk pesan atau aturan simulasi berubah. */
-export const VERSI_PERMAINAN = '6';
+export const VERSI_PERMAINAN = '7';

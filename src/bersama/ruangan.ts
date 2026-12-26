@@ -14,7 +14,9 @@ export type JenisBenda =
   | 'meja'
   | 'altar'
   | 'gerobak'
-  | 'peti';
+  | 'peti'
+  /** Batas tempat yang tidak terlihat. */
+  | 'tepi';
 
 export interface Benda {
   jenis: JenisBenda;
@@ -88,6 +90,7 @@ export interface Ruangan {
   lorong: Lorong[];
   /** Arah pandang pemain saat muncul. */
   arahMuncul: number;
+  markas?: boolean;
 }
 
 export interface Lorong extends Titik {

@@ -4,6 +4,13 @@ export const KARAKTER = {
   stamina: 100,
   staminaPerLevel: 2,
   levelMaks: 20,
+  /** XP untuk naik dari level 1, dan tambahannya setiap level berikutnya. */
+  xpAwal: 100,
+  xpTambah: 40,
+  /** Batas stamina turun sebanyak ini setiap satu dungeon selesai. */
+  lelahPerDungeon: 5,
+  /** Damage monster naik sebanyak ini untuk setiap level di bawah saran. */
+  kurangLevel: { perLevel: 0.1, maks: 0.5 },
 };
 
 export const STAMINA = {

@@ -4,11 +4,13 @@ import { dataKartu, type IdKartu } from '../data/kartu';
 import { CRITICAL, KARAKTER } from '../data/karakter';
 import { DATA_JENIS, dataSenjata, type JenisSenjata, type JenisStat, type Khas } from '../data/senjata';
 import { EFEK_TANDA, PENGARUH_TANDA, type DayaTanda } from '../data/tanda';
+import { ANGKA_UPGRADE } from '../data/markas';
 import type { Ubahan } from '../data/ubahan';
 import { WILAYAH, type NomorWilayah } from '../data/wilayah';
 import { defArmor, ubahanArmor } from './armor';
 import { gabungKurang } from './damage';
 import { bawaanKosong, type Bawaan, type KeadaanTim } from './perlengkapan';
+import { levelAnggota } from './simpanan';
 import { gabunganAktif, kartuTimAktif, tandaAktif, type TandaAktif } from './tanda';
 
 /** Sifat yang memengaruhi gerak dan stamina. Dihitung sama di host dan di pemain. */
@@ -75,9 +77,10 @@ export interface PengaruhLuar {
   kartuMilik?: readonly IdKartu[];
   lain?: readonly Ubahan[];
   wilayah?: NomorWilayah;
+  level?: number;
 }
 
-export function hitungSifat(b: Bawaan, { kartuTim = [], kartuMilik = [], lain = [], wilayah }: PengaruhLuar = {}): Sifat {
+export function hitungSifat(b: Bawaan, { kartuTim = [], kartuMilik = [], lain = [], wilayah, level = 1 }: PengaruhLuar = {}): Sifat {
   const s = b.senjata;
   const jenis = s ? dataSenjata(s.id).jenis : null;
   const stat = (j: JenisStat) => s?.stat.filter((t) => t.jenis === j).reduce((n, t) => n + t.nilai, 0) ?? 0;
@@ -98,13 +101,13 @@ export function hitungSifat(b: Bawaan, { kartuTim = [], kartuMilik = [], lain = 
   return {
     jenis,
     kecepatan: ((jenis && DATA_JENIS[jenis].kecepatanGerak) || 1) * (1 + n('kecepatan')),
-    staminaMaks: Math.round(KARAKTER.stamina * (1 + n('stamina'))),
+    staminaMaks: Math.round((KARAKTER.stamina + KARAKTER.staminaPerLevel * (level - 1)) * (1 + n('stamina'))),
     pulihStamina: 1 + n('pulihStamina'),
     biayaSerang: 1 - stat('stamina') + n('biayaStamina'),
     biayaTahan: 1 + n('biayaTahan') + n('biayaStamina'),
     biayaGerak: 1 + n('biayaStamina'),
     cooldown: 1 - stat('cooldown') + n('cooldown'),
-    nyawaMaks: Math.round(KARAKTER.nyawa * (1 + n('nyawaMaks'))),
+    nyawaMaks: Math.round((KARAKTER.nyawa + KARAKTER.nyawaPerLevel * (level - 1)) * (1 + n('nyawaMaks'))),
     buffDamage: stat('damage') + n('damage'),
     buffSerang: n('damageSerang'),
     buffJurus: n('damageJurus'),
@@ -152,8 +155,11 @@ export function sifatPemain(tim: KeadaanTim, id: number): Sifat {
   const anomali = anomaliTerasa(tim, id);
   const lain: Ubahan[] = anomali.map((a) => dataAnomali(a).ubah);
   if (gabunganAktif(tim).includes('bisikan')) lain.push({ voice: ANGKA_GABUNGAN.bisikan.voice });
-  const s = hitungSifat(tim.pemain[id] ?? bawaanKosong(), {
-    kartuTim: kartuTimAktif(tim), kartuMilik: kartuTimAktif(tim, id), lain, wilayah: tim.ekspedisi?.wilayah,
+  const { upgrade } = tim.markas ?? {};
+  if (upgrade) lain.push({ nyawaMaks: upgrade.tubuhKuat * ANGKA_UPGRADE.nyawa + (tim.ekspedisi?.makan ?? 0), stamina: upgrade.napasPanjang * ANGKA_UPGRADE.stamina });
+  const b = tim.pemain[id] ?? bawaanKosong();
+  const s = hitungSifat(b, {
+    kartuTim: kartuTimAktif(tim), kartuMilik: kartuTimAktif(tim, id), lain, wilayah: tim.ekspedisi?.wilayah, level: levelAnggota(tim.markas, b.nama),
   });
   if (anomali.includes('beku')) s.pulihStamina *= ANGKA_ANOMALI.beku.pulih;
   return s;

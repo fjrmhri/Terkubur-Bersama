@@ -223,3 +223,10 @@ export function anakPanah(): BufferGeometry[] {
     olah(new BoxGeometry(0.004, 0.05, 0.1), { warna: 0xb8ad94, posisi: [0, 0, 0.29] }),
   ];
 }
+
+/** Kapak lempar. Ujungnya di arah -z, dan berputar di sumbu x. */
+export const kapakLempar = (): BufferGeometry[] => [
+  olah(new CylinderGeometry(0.015, 0.02, 0.42, 6), { warna: 0x5a4630, goyang: 0.003, posisi: [0, -0.08, 0] }),
+  olah(new BoxGeometry(0.03, 0.1, 0.12), { warna: 0x55524c, posisi: [0, 0.1, -0.03] }),
+  olah(new CylinderGeometry(0.1, 0.13, 0.022, 10, 1, false, Math.PI * 0.72, Math.PI * 0.56), { warna: 0xa8a59a, putar: [0, 0, Math.PI / 2], posisi: [0, 0.1, -0.03] }),
+];

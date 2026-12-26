@@ -11,6 +11,7 @@ import { AUS_ARMOR } from '../../data/armor';
 import type { Debuff } from '../../data/debuff';
 import { EFEK_MONSTER } from '../../data/efek';
 import { ANGKA_GABUNGAN } from '../../data/gabungan';
+import { DUEL } from '../../data/hadiah';
 import { JATUH, STAMINA, TAHAN, TITIK_LEMAH } from '../../data/karakter';
 import { DATA_JENIS, dataSenjata, EFEK_IRAMA, IRAMA, JURUS, URUTAN } from '../../data/senjata';
 import type { JenisArea, JenisPeluru } from './kejadian';
@@ -155,7 +156,7 @@ export class Tempur {
   }
 
   pukul(oleh: PemainSimulasi | null, m: Monster, h: Hantaman): number {
-    if (!m.hidup) return 0;
+    if (!m.hidup || (oleh && !this.lawan(oleh.id, m))) return 0;
     const s = oleh?.sifat;
     let buff = h.buff ?? 0;
     let critical = false;
@@ -176,7 +177,8 @@ export class Tempur {
       critical = this.sim.acak() < batasiCritical(s.critical) || (belakang && !m.sadar && !!s.daya.pastiCritical);
     }
     const damage = oleh ? damageAkhir({ damage: h.damage, buff, critical, titikLemah: !!h.titikLemah }) : h.damage;
-    m.nyawa -= damage;
+    if (m.pemilik) this.pukulPemain(oleh, m, damage * DUEL.damage);
+    else m.nyawa -= damage;
     const di = h.di ?? { x: m.x, y: m.data.tinggi * 0.6, z: m.z };
     this.sim.catat({ j: 'kena', m: m.id, oleh: oleh?.id ?? 0, jumlah: Math.round(damage), keras: critical || !!h.titikLemah, ...di });
     if (oleh) {
@@ -185,6 +187,20 @@ export class Tempur {
     }
     if (m.nyawa <= 0) this.matikan(m, oleh);
     return damage;
+  }
+
+  /** Serangan antar pemain di Arena Latihan. */
+  private pukulPemain(oleh: PemainSimulasi | null, m: Monster, damage: number): void {
+    const korban = this.sim.pemain.get(m.pemilik);
+    if (!korban) return;
+    const [dx, dz] = oleh ? [korban.gerak.x - oleh.gerak.x, korban.gerak.z - oleh.gerak.z] : [0, 1];
+    const d = Math.hypot(dx, dz) || 1;
+    this.lukai(korban, oleh && this.sim.markas.santai.duel.wakilDari(oleh.id), damage, false, dx / d, dz / d);
+  }
+
+  /** Monster selalu lawan. Wakil pemain hanya lawan bagi regu lain. */
+  private lawan(oleh: number, m: Monster): boolean {
+    return !m.pemilik || (this.sim.markas.santai.duel.d.babak === 'tanding' && !this.sim.markas.santai.duel.seregu(oleh, m.pemilik));
   }
 
   /** Efek tanda, senjata, dan gabungan yang menempel bersama satu hantaman. */
@@ -251,7 +267,7 @@ export class Tempur {
     p.irama = {};
     p.debuff = {};
     p.sisaSembunyi = 0;
-    p.sisaJatuh = JATUH.lama;
+    p.sisaJatuh = this.sim.markas.santai.duel.lamaJatuh ?? JATUH.lama;
     this.sim.catat({ j: 'jatuh', id: p.id });
   }
 
@@ -353,12 +369,12 @@ export class Tempur {
         const t = this.titikBidik(p, JURUS.ledakan.jangkauan);
         const r = JURUS.ledakan.radius * (1 + (daya.radiusLedakan ?? 0));
         this.sim.catat({ j: 'area', jenis: 'ledakan', ...t, r, lama: 0.6 });
-        const kena = this.dalamLingkaran(t, r);
+        const kena = this.dalamLingkaran(t, r, p.id);
         for (const m of kena) {
           this.pukul(p, m, { damage: JURUS.ledakan.damage * kali, jenis: 'jurus' });
           if (daya.lambatLedakan) this.lambatkan(p, m, daya.lambatLedakan);
         }
-        const lain = kena.length && daya.rambatLedakan ? this.dalamLingkaran(t, daya.rambatLedakan.jarak).find((m) => !kena.includes(m)) : undefined;
+        const lain = kena.length && daya.rambatLedakan ? this.dalamLingkaran(t, daya.rambatLedakan.jarak, p.id).find((m) => !kena.includes(m)) : undefined;
         if (lain) {
           this.sim.catat({ j: 'petir', dari: [t.x, t.y, t.z], ke: [lain.x, lain.data.tinggi * 0.6, lain.z] });
           this.pukul(p, lain, { damage: JURUS.ledakan.damage * kali * daya.rambatLedakan!.damage, jenis: 'jurus' });
@@ -381,7 +397,7 @@ export class Tempur {
       case 'perisai': {
         const { lama } = JURUS.pancingan;
         const radius = JURUS.pancingan.radius * (1 + (daya.radiusPancingan ?? 0));
-        for (const m of this.dalamLingkaran(p.gerak, radius)) m.pancing(p.id, lama);
+        for (const m of this.dalamLingkaran(p.gerak, radius, p.id)) m.pancing(p.id, lama);
         this.sim.catat({ j: 'area', jenis: 'pancingan', x, y, z, r: radius, lama: 0.8 });
         break;
       }
@@ -444,7 +460,7 @@ export class Tempur {
     const jauh = Math.min(q.sisa, q.laju * dt);
     const dinding = this.sim.fisika.sinar(q, q.arah, jauh);
     const batas = dinding ?? jauh;
-    const kena = this.monsterDiLintasan(q, q.arah, batas, q.radius).filter((k) => !q.kena.has(k.m.id));
+    const kena = this.monsterDiLintasan(q, q.arah, batas, q.radius, q.oleh).filter((k) => !q.kena.has(k.m.id));
     for (const k of kena) {
       q.kena.add(k.m.id);
       this.peluruKena(q, k.m, k.di);
@@ -466,11 +482,11 @@ export class Tempur {
     if (q.jenis === 'tanda') {
       this.tandai(m, JURUS.tandaScholar.damage, JURUS.tandaScholar.lama);
       if (khas.tandaMenyebar) {
-        for (const t of this.terdekat(m, khas.tandaMenyebar.jarak, khas.tandaMenyebar.target)) this.tandai(t, JURUS.tandaScholar.damage, JURUS.tandaScholar.lama);
+        for (const t of this.terdekat(m, khas.tandaMenyebar.jarak, khas.tandaMenyebar.target, q.oleh)) this.tandai(t, JURUS.tandaScholar.damage, JURUS.tandaScholar.lama);
       }
     } else if (q.jenis === 'panah' && q.penuh && khas.tandaiPenuh) this.tandai(m, khas.tandaiPenuh.damage, khas.tandaiPenuh.lama);
     if (q.jenis === 'bola' && khas.petir) {
-      for (const t of this.terdekat(m, khas.petir.jarak, khas.petir.target)) {
+      for (const t of this.terdekat(m, khas.petir.jarak, khas.petir.target, q.oleh)) {
         this.sim.catat({ j: 'petir', dari: [di.x, di.y, di.z], ke: [t.x, t.data.tinggi * 0.6, t.z] });
         this.pukul(oleh, t, { damage: q.damage * khas.petir.damage, jenis: 'peluru' });
       }
@@ -499,7 +515,7 @@ export class Tempur {
     if (a.sampaiPukul <= 0) {
       a.sampaiPukul += a.jeda;
       const oleh = this.sim.pemain.get(a.oleh) ?? null;
-      for (const m of this.dalamLingkaran(a, a.r)) {
+      for (const m of this.dalamLingkaran(a, a.r, a.oleh)) {
         if (a.jenis === 'api') this.bakar(m, a.damage, a.oleh);
         else this.pukul(oleh, m, { damage: a.damage, jenis: 'jurus' });
       }
@@ -561,7 +577,7 @@ export class Tempur {
 
   private dalamAyunan(p: PemainSimulasi, jangkauan: number, sudut: number): Monster[] {
     const mata = this.mata(p);
-    return this.dalamLingkaran(p.gerak, jangkauan).filter((m) => {
+    return this.dalamLingkaran(p.gerak, jangkauan, p.id).filter((m) => {
       const dx = m.x - p.gerak.x;
       const dz = m.z - p.gerak.z;
       const dekat = Math.hypot(dx, dz) < m.data.jariJari + 0.4;
@@ -571,20 +587,21 @@ export class Tempur {
   }
 
   /** Monster yang tepinya masuk ke lingkaran, dari yang terdekat. */
-  private dalamLingkaran(t: Titik, r: number): Monster[] {
+  private dalamLingkaran(t: Titik, r: number, oleh = 0): Monster[] {
     return [...this.sim.monster.values()]
+      .filter((m) => this.lawan(oleh, m))
       .map((m) => ({ m, d: Math.hypot(m.x - t.x, m.z - t.z) - m.data.jariJari }))
       .filter((k) => k.d <= r)
       .sort((a, b) => a.d - b.d)
       .map((k) => k.m);
   }
 
-  private terdekat(m: Monster, jarak: number, banyak: number): Monster[] {
-    return this.dalamLingkaran(m, jarak).filter((t) => t !== m).slice(0, banyak);
+  private terdekat(m: Monster, jarak: number, banyak: number, oleh: number): Monster[] {
+    return this.dalamLingkaran(m, jarak, oleh).filter((t) => t !== m).slice(0, banyak);
   }
 
   private temanDalam(p: PemainSimulasi, r: number): PemainSimulasi[] {
-    return this.sim.berdiri.filter((t) => Math.hypot(t.gerak.x - p.gerak.x, t.gerak.z - p.gerak.z) <= r);
+    return this.sim.berdiri.filter((t) => Math.hypot(t.gerak.x - p.gerak.x, t.gerak.z - p.gerak.z) <= r && this.sim.markas.santai.duel.seregu(p.id, t.id));
   }
 
   private bidikKepala(p: PemainSimulasi, m: Monster): boolean {
@@ -598,15 +615,16 @@ export class Tempur {
     const mata = this.mata(p);
     const arah = arahPandang(p);
     const batas = this.sim.fisika.sinar(mata, arah, jangkauan) ?? jangkauan;
-    const kena = this.monsterDiLintasan(mata, arah, batas, 0.4)[0];
+    const kena = this.monsterDiLintasan(mata, arah, batas, 0.4, p.id)[0];
     if (kena) return { x: kena.m.x, y: 0.3, z: kena.m.z };
     return { x: mata.x + arah.x * batas, y: Math.max(0.1, mata.y + arah.y * batas), z: mata.z + arah.z * batas };
   }
 
-  private monsterDiLintasan(dari: Titik3, arah: Titik3, jauh: number, radius: number): { m: Monster; t: number; di: Titik3 }[] {
+  private monsterDiLintasan(dari: Titik3, arah: Titik3, jauh: number, radius: number, oleh: number): { m: Monster; t: number; di: Titik3 }[] {
     const datar = arah.x * arah.x + arah.z * arah.z;
     const hasil: { m: Monster; t: number; di: Titik3 }[] = [];
     for (const m of this.sim.monster.values()) {
+      if (!this.lawan(oleh, m)) continue;
       const r = m.data.jariJari + radius;
       const t = datar < 1e-6 ? 0 : Math.min(jauh, Math.max(0, ((m.x - dari.x) * arah.x + (m.z - dari.z) * arah.z) / datar));
       const di = { x: dari.x + arah.x * t, y: dari.y + arah.y * t, z: dari.z + arah.z * t };

@@ -1,8 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import { bolehMulai, TOLAK, type Anggota, type PesanDariServer, type PesanKeServer } from '../bersama/pesan';
+import { bolehMulai, pilihHost, TOLAK, type Anggota, type PesanDariServer, type PesanKeServer } from '../bersama/pesan';
 import { bersihkanChat, bersihkanNama } from '../bersama/teks';
 import { BATAS_TEKS, JARINGAN, VERSI_PERMAINAN } from '../data/jaringan';
+import { SIMPAN } from '../data/markas';
 import { ambilRelay, SimpananRelay } from './relay';
+import { SimpananTim } from './simpanan-tim';
 
 interface Tempelan extends Anggota {
   masuk: number;
@@ -12,8 +14,12 @@ interface Tempelan extends Anggota {
 export class RuangTim extends DurableObject<Env> {
   private readonly relay = new SimpananRelay(() => ambilRelay(this.env));
 
+  private readonly simpanan: SimpananTim;
+  private simpanLalu = 0;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.simpanan = new SimpananTim(ctx.storage.kv);
     // Ping dijawab tanpa membangunkan objek, supaya jatah gratis tidak terpakai.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -59,20 +65,21 @@ export class RuangTim extends DurableObject<Env> {
     server.serializeAttachment({ id, nama, tempat, siap: bermain, masuk: Date.now() } satisfies Tempelan);
 
     const anggota = this.anggota();
-    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota, relay, bermain });
+    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota, relay, bermain, simpanan: this.simpanan.muat() });
     this.siarkan({ j: 'anggota', anggota }, server);
     return new Response(null, { status: 101, webSocket: klien });
   }
 
   override webSocketMessage(ws: WebSocket, isi: string | ArrayBuffer): void {
     const pengirim = this.tempelan(ws);
-    if (!pengirim || typeof isi !== 'string' || isi.length > BATAS_TEKS.pesanServer) return;
+    if (!pengirim || typeof isi !== 'string' || isi.length > BATAS_TEKS.pesanSimpan) return;
     let pesan: PesanKeServer | null;
     try {
       pesan = JSON.parse(isi) as PesanKeServer | null;
     } catch {
       return;
     }
+    if (pesan?.j !== 'simpan' && isi.length > BATAS_TEKS.pesanServer) return;
     switch (pesan?.j) {
       case 'sinyal': {
         const tujuan = this.cari(pesan.ke);
@@ -93,6 +100,14 @@ export class RuangTim extends DurableObject<Env> {
         this.aturBermain(true);
         this.siarkan({ j: 'mulai' });
         break;
+      case 'simpan': {
+        const kini = Date.now();
+        const boleh = this.bermain && pilihHost(this.anggota()) === pengirim.id && kini - this.simpanLalu >= SIMPAN.jedaServerMs;
+        const hasil = boleh ? this.simpanan.simpan(pesan.markas, pesan.potongan, kini) : 'giliran';
+        if (typeof hasil === 'number') this.simpanLalu = kini;
+        this.kirim(ws, typeof hasil === 'number' ? { j: 'tersimpan', nomor: hasil } : { j: 'tolakSimpan', alasan: hasil });
+        break;
+      }
       case 'hilang': {
         const target = this.cari(pesan.id);
         if (target && target !== ws && this.basi(target)) this.keluarkan(target);

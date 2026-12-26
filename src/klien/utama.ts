@@ -234,7 +234,7 @@ kendali.onAngka = (n) => {
   else sesi!.lakukan({ a: 'bekal', slot: n });
 };
 ekspedisi.onAksi = (a) => sesi?.lakukan(a);
-ekspedisi.onUlang = () => sesi?.ulangi();
+ekspedisi.onUlang = () => sesi?.kembaliKeMarkas();
 ekspedisi.onKeluar = keluar;
 ekspedisi.onChat = () => obrolan.buka();
 kendali.onBicara = (ditahan) => {

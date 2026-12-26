@@ -69,6 +69,8 @@ export class Monster {
   sasaranId: number | null = null;
   /** Ruangan yang dijaganya. */
   bagian = 0;
+  /** Pemain yang diwakilinya di Arena Latihan, atau nol untuk monster biasa. */
+  pemilik = 0;
 
   /** Pemain yang jejaknya sedang hilang, beserta sisa waktunya. */
   private readonly lupa = new Map<number, number>();
@@ -172,7 +174,7 @@ export class Monster {
   }
 
   langkah(dt: number, semua: readonly Sasaran[], bunyi: readonly SumberSuara[], dunia: LingkunganMonster): SeranganMonster[] {
-    this.kurangiEfek(dt);
+    this.redakan(dt);
     const diingat = (s: { id: number }) => !this.lupa.has(s.id);
     const sasaran = this.lupa.size ? semua.filter(diingat) : semua;
     const suara = this.lupa.size ? bunyi.filter(diingat) : bunyi;
@@ -191,7 +193,8 @@ export class Monster {
     return hasil;
   }
 
-  private kurangiEfek(dt: number): void {
+  /** Mengurangi sisa waktu semua efek yang menempel. */
+  redakan(dt: number): void {
     for (const k of ['sisaLambat', 'sisaBeku', 'sisaOleng', 'sisaTanda', 'kebalOleng', 'sisaPancing', 'sisaPulih', 'jedaDengar'] as const) {
       this[k] = Math.max(0, this[k] - dt);
     }

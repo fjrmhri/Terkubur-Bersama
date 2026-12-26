@@ -59,7 +59,15 @@ const JALUR_ANOMALI: Record<IdAnomali, string> = {
 };
 export const ikonAnomali = (a: IdAnomali) => svg(JALUR_ANOMALI[a], 'currentColor', dataAnomali(a).nama);
 
+const BOTOL = 'M9.5 1.5h5V7l4.6 10.2c1 2.4-.5 5.3-3.2 5.3H8.1c-2.7 0-4.2-2.9-3.2-5.3L9.5 7z';
 const JALUR_BEKAL: Record<IdBekal, string> = {
+  potionNyawa: `${BOTOL}M11 11.5V14H8.5v2H11v2.5h2V16h2.5v-2H13v-2.5z`,
+  potionSenyap: `${BOTOL}M8 14l8 0v2.2H8z`,
+  potionAmarah: `${BOTOL}M12.8 10.5l-4 6h2.7l-1 4 4.6-6h-2.8z`,
+  penawar: `${BOTOL}M12 11c2 2 3.2 3.2 3.2 5a3.2 3.2 0 0 1-6.4 0c0-1.8 1.2-3 3.2-5z`,
+  rotiAsap: 'M12 5c5.5 0 10 2.6 10 6 0 1.7-.9 2.9-2 3.6V19H4v-4.4c-1.1-.7-2-1.9-2-3.6 0-3.4 4.5-6 10-6zM8 9l-1.6 3 1.6.8L9.6 9.800zm4.5 0l-1.6 3 1.6.8 1.6-3zm4.5 0l-1.6 3 1.6.8 1.6-3z',
+  supTulang: 'M2 11h20c0 4.5-2.5 7.5-6 8.800V22H8v-2.200C4.5 18.5 2 15.5 2 11zM8 2c1.5 2-1 3.5 0 7H6.500C5 5.5 7.5 4.5 8 2zm5 0c1.5 2-1 3.5 0 7h-1.500C10 5.5 12.5 4.5 13 2zm5 0c1.5 2-1 3.5 0 7h-1.500C15 5.5 17.5 4.5 18 2z',
+  kitReparasi: 'M14.5 2a6 6 0 0 1 5.8 7.600L22 11.300l-3 3-1.7-1.700L8 22l-4-4 9.4-9.300A6 6 0 0 1 14.5 2zm0 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   obor: 'M12 1c2.5 3 4 4.7 4 7.2a4 4 0 0 1-8 0C8 5.7 9.5 4 12 1zM8.5 13h7l-1.2 3h-4.6zM10.5 17h3l-.6 6h-1.8z',
   masker: 'M4 7c4-2.5 12-2.5 16 0v5.5c0 4.5-4 7.5-8 7.5s-8-3-8-7.5zM7.5 11v1.5h9V11zm0 3.5V16h9v-1.5zM1.5 7.5L4 8v4L2.2 11zm21 0L20 8v4l1.8-1z',
   sepatuBot: 'M7 2h7.5v10.5l5.5 3c1 .6 1.5 1.5 1.5 3V20H7zM7 21h14.5v1.5H7z',

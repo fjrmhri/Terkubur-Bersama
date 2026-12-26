@@ -23,10 +23,12 @@ import {
 import type { JenisArea, JenisPeluru, Kejadian } from '../jaringan/kejadian';
 import { BAHAN_DASAR, gabungBersama, teksturPendar } from './bentuk';
 import type { SumberCahaya } from './rupa-ruangan';
-import { anakPanah } from './rupa-senjata';
+import { anakPanah, kapakLempar } from './rupa-senjata';
 
 const MAKS_PERCIKAN = 260;
-const WARNA_PELURU: Record<Exclude<JenisPeluru, 'panah'>, number> = { bola: 0xff9a4a, tanda: 0xb8e0a8, cahaya: 0xffe6a0 };
+/** Peluru dari kayu dan besi: tidak menyala dan memakai bentuk bersama. */
+const BENDA = (j: JenisPeluru): j is 'panah' | 'kapak' => j === 'panah' || j === 'kapak';
+const WARNA_PELURU: Record<Exclude<JenisPeluru, 'panah'>, number> = { bola: 0xff9a4a, tanda: 0xb8e0a8, cahaya: 0xffe6a0, kapak: 0x9a9488 };
 const WARNA_AREA: Record<JenisArea, number> = {
   api: 0xff7a2a, panah: 0xcbb98c, cahaya: 0xffdc8a, ledakan: 0xffa050, doa: 0xf0ce6a, irama: 0xc79a4a, pancingan: 0xd2473a, perisai: 0x9fd0b0,
   uap: 0xbccace, jeritan: 0x8fd0f0, umpan: 0xb08ae0,
@@ -110,7 +112,7 @@ export class Efek {
     else if (k.j === 'habis') {
       const p = this.peluru.get(k.n);
       if (!p) return;
-      this.semburkan(k.x, k.y, k.z, p.jenis === 'panah' ? 4 : 12, p.jenis === 'panah' ? 0x8a7a5c : WARNA_PELURU[p.jenis], 1.8, 0.02);
+      this.semburkan(k.x, k.y, k.z, BENDA(p.jenis) ? 4 : 12, BENDA(p.jenis) ? 0x8a7a5c : WARNA_PELURU[p.jenis], 1.8, 0.02);
       if (p.jenis === 'bola') this.nyalakan(k.x, k.y, k.z, 9, WARNA_PELURU.bola);
       this.buang(k.n);
     } else if (k.j === 'area') this.bentangkan(k);
@@ -124,7 +126,8 @@ export class Efek {
     for (const [n, p] of this.peluru) {
       p.umur += dt;
       p.rupa.position.addScaledVector(p.arah, p.laju * dt);
-      if (p.jenis !== 'panah') {
+      if (p.jenis === 'kapak') p.rupa.rotateX(-dt * 13);
+      if (!BENDA(p.jenis)) {
         p.rupa.scale.setScalar(1 + 0.15 * Math.sin(waktu * 30));
         if (p.jenis === 'bola' && Math.random() < dt * 40) this.semburkan(p.rupa.position.x, p.rupa.position.y, p.rupa.position.z, 1, 0xff7a2a, 0.5, 0.022, 0.4);
       }
@@ -209,8 +212,8 @@ export class Efek {
 
   private lepaskan(k: Extract<Kejadian, { j: 'peluru' }>): void {
     const rupa =
-      k.jenis === 'panah'
-        ? gabungBersama('peluru:panah', anakPanah, BAHAN_DASAR)
+      BENDA(k.jenis)
+        ? gabungBersama(`peluru:${k.jenis}`, k.jenis === 'panah' ? anakPanah : kapakLempar, BAHAN_DASAR)
         : new Mesh(new IcosahedronGeometry(k.jenis === 'bola' ? 0.11 : 0.07, 1), new MeshBasicMaterial({ color: WARNA_PELURU[k.jenis], fog: false }));
     const arah = new Vector3(k.dx, k.dy, k.dz);
     rupa.castShadow = false;
@@ -226,7 +229,7 @@ export class Efek {
     if (!p) return;
     this.peluru.delete(n);
     p.rupa.removeFromParent();
-    if (p.jenis === 'panah') return;
+    if (BENDA(p.jenis)) return;
     p.rupa.geometry.dispose();
     (p.rupa.material as MeshBasicMaterial).dispose();
   }
