@@ -30,6 +30,11 @@ const HUTAN: Tema = {
 
 export const TEMA: Record<NomorWilayah, Tema> = { 1: HUTAN, 2: HUTAN, 3: HUTAN, 4: HUTAN, 5: HUTAN };
 
+/** Tanah lapang yang aman di tengah hutan: kabutnya menjauh dan cahayanya hangat. */
+export const TEMA_MARKAS: Tema = {
+  ...HUTAN, kabut: 0x2a2a22, pekat: 0.026, langit: [0xa39782, 0x4a3d2a, 2.1], bulan: [0xdcc69c, 2.5], tanah: 0x3d3524, tumbuh: 0x55612f, lapisanKabut: 0x6d6650, rumput: 0x5d6632,
+};
+
 /** Perubahan suasana selama satu anomali. */
 export interface Suasana {
   warna: number;

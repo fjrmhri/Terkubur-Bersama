@@ -1,5 +1,6 @@
-import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type Mesh, type Vector3 } from 'three';
+import { BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry, type Mesh, type Vector3 } from 'three';
 import { BADAN } from '../../data/gerak';
+import { dataKostum, type DataKostum, type IdKostum } from '../../data/hadiah';
 import type { IdArmor } from '../../data/armor';
 import { DATA_JENIS, SENJATA, type IdSenjata } from '../../data/senjata';
 import { gabung, olah } from './bentuk';
@@ -40,6 +41,18 @@ function papanNama(nama: string, warna: string): Sprite {
   return papan;
 }
 
+/** Hiasan kostum di atas tudung. Titik nolnya di leher. */
+const HIASAN_KEPALA: Record<NonNullable<DataKostum['hiasan']>, (warna: number) => BufferGeometry[]> = {
+  mahkota: (warna) => [
+    olah(new CylinderGeometry(0.17, 0.155, 0.08, 9, 1, true), { warna, goyang: 0.008, posisi: [0, 0.33, 0.02] }),
+    ...Array.from({ length: 6 }, (_, i) => olah(new ConeGeometry(0.035, 0.13, 4), { warna, posisi: [Math.cos((i / 6) * Math.PI * 2) * 0.165, 0.42, 0.02 + Math.sin((i / 6) * Math.PI * 2) * 0.165] })),
+  ],
+  tanduk: () => [-1, 1].flatMap((s) => [[0.16, 0.42, 0.4, 0.45], [0.3, 0.6, 0.26, 0.9], [0.27, 0.62, 0.3, -0.05]].map(([x, y, l, m]) => olah(new CylinderGeometry(0.012, 0.024, l!, 5), { warna: 0x8a7a58, putar: [0, 0, -s * m!], posisi: [s * x!, y!, 0.04] }))),
+  topi: (warna) => [olah(new CylinderGeometry(0.36, 0.38, 0.03, 12), { warna, goyang: 0.02, posisi: [0, 0.29, 0.02] }), olah(new ConeGeometry(0.2, 0.22, 9), { warna, goyang: 0.015, posisi: [0, 0.4, 0.02] })],
+  bulu: (warna) => Array.from({ length: 11 }, (_, i) => olah(new ConeGeometry(0.045, 0.3, 4), { warna: i % 2 ? warna : 0x1b1e26, goyang: 0.01, putar: [0.9, ((i - 5) / 5) * 1.9, 0], posisi: [Math.sin(((i - 5) / 5) * 1.9) * 0.2, -0.02, Math.cos(((i - 5) / 5) * 1.9) * 0.2] })),
+  rantai: (warna) => Array.from({ length: 10 }, (_, i) => olah(new TorusGeometry(0.035, 0.012, 4, 7), { warna, putar: [i % 2 ? 1.2 : 0, 0, 0], posisi: [Math.sin((i / 10) * Math.PI * 2) * 0.24, -0.12 - Math.max(0, Math.cos((i / 10) * Math.PI * 2)) * 0.12, -Math.cos((i / 10) * Math.PI * 2) * 0.24] })),
+};
+
 /** Yang dibutuhkan untuk menggerakkan satu orang. Bagian tempur boleh kosong, misalnya di lobi. */
 export interface SikapPemain {
   x: number;
@@ -48,6 +61,8 @@ export interface SikapPemain {
   putar: number;
   angguk: number;
   jongkok: boolean;
+  /** Duduk di dekat api unggun. */
+  duduk?: boolean;
   tarik?: number;
   menahan?: boolean;
   sisaAncang?: number;
@@ -61,7 +76,10 @@ export interface SikapPemain {
 export class RupaPemain {
   readonly grup = new Group();
   private readonly badan = new Group();
-  private readonly jubah: Mesh;
+  private readonly warna: Color;
+  /** Jubah dan tudung, dibuat ulang saat kostumnya diganti. */
+  private pakaian: Mesh[] = [];
+  private idKostum: IdKostum | null = null;
   private readonly kepala = new Group();
   private readonly tangan = new Group();
   private readonly lenganKanan = new Group();
@@ -78,27 +96,14 @@ export class RupaPemain {
   private readonly papan: Sprite;
   private fase = 0;
   private rendah = 0;
+  private rendahDuduk = 0;
   private laju = 0;
   private lalu: { x: number; z: number } | null = null;
 
   constructor(warnaNama: string, nama: string, private readonly cahaya: PointLight | null) {
     // Cahaya lentera jingga memakan hijau dan biru. Diimbangi supaya warna pemain tetap bisa dibedakan.
-    const warna = new Color(warnaNama).multiply(new Color(0.3, 0.6, 1.7));
-    const profil = [[0.4, 0.12], [0.37, 0.35], [0.29, 0.75], [0.25, 1.05], [0.27, 1.25], [0.21, 1.4], [0.1, 1.48]].map(([r, y]) => new Vector2(r, y));
-    this.jubah = gabung([
-      olah(new LatheGeometry(profil, 9), { warna: KAIN, goyang: 0.035, ragam: 0.25 }),
-      olah(new LatheGeometry([[0.275, 0.92], [0.285, 0.99]].map(([r, y]) => new Vector2(r, y)), 9), { warna, goyang: 0.008 }),
-      olah(new BoxGeometry(0.09, 0.5, 0.03), { warna, goyang: 0.012, posisi: [0.1, 0.68, -0.3], putar: [-0.12, 0, 0.06] }),
-      // Kain kafan yang terseret di belakang.
-      olah(new BoxGeometry(0.5, 0.9, 0.05, 3, 4, 1), { warna: KAIN_GELAP, goyang: 0.05, posisi: [0, 0.72, 0.3], putar: [0.22, 0, 0] }),
-    ]);
-    const tudung = gabung([
-      olah(new IcosahedronGeometry(0.21, 1), { warna: KAIN, goyang: 0.02, skala: [0.95, 1.12, 1.1], posisi: [0, 0.12, 0.03] }),
-      olah(new TorusGeometry(0.135, 0.035, 5, 9), { warna, goyang: 0.008, skala: [1, 1.2, 1], posisi: [0, 0.1, -0.16], putar: [-0.12, 0, 0] }),
-      olah(new SphereGeometry(0.13, 7, 6), { warna: 0x050404, skala: [0.95, 1.15, 0.6], posisi: [0, 0.1, -0.15] }),
-      olah(new BoxGeometry(0.08, 0.05, 0.04), { warna: KULIT, goyang: 0.01, posisi: [0, 0.015, -0.2] }),
-    ]);
-    this.kepala.add(tudung);
+    this.warna = new Color(warnaNama).multiply(new Color(0.3, 0.6, 1.7));
+    this.kenakan(null);
     this.kepala.position.y = 1.46;
 
     const lengan = gabung([
@@ -123,7 +128,7 @@ export class RupaPemain {
       k.position.x = x;
       this.kaki.push(k);
     }
-    this.badan.add(this.jubah, this.kepala, this.tangan, this.lenganKanan);
+    this.badan.add(this.kepala, this.tangan, this.lenganKanan);
     this.papan = papanNama(nama, warnaNama);
     this.grup.add(this.badan, ...this.kaki, this.papan);
     if (cahaya) {
@@ -147,6 +152,43 @@ export class RupaPemain {
       }
     }
     this.lampu.position.set(this.senjata?.kiri ? -0.12 : 0, this.senjata?.kiri ? -0.5 : -0.42, this.senjata?.kiri ? 0.05 : -0.5);
+  }
+
+  aturKostum(id: IdKostum | null): void {
+    if (id !== this.idKostum) this.kenakan(id);
+  }
+
+  private kenakan(id: IdKostum | null): void {
+    this.idKostum = id;
+    for (const p of this.pakaian) {
+      p.removeFromParent();
+      p.geometry.dispose();
+    }
+    const { warna } = this;
+    const k = id && dataKostum(id);
+    const kain = k ? k.kain : KAIN;
+    const profil = [[0.4, 0.12], [0.37, 0.35], [0.29, 0.75], [0.25, 1.05], [0.27, 1.25], [0.21, 1.4], [0.1, 1.48]].map(([r, y]) => new Vector2(r, y));
+    const jubah = gabung([
+      olah(new LatheGeometry(profil, 9), { warna: kain, goyang: 0.035, ragam: 0.25 }),
+      olah(new LatheGeometry([[0.275, 0.92], [0.285, 0.99]].map(([r, y]) => new Vector2(r, y)), 9), { warna, goyang: 0.008 }),
+      olah(new BoxGeometry(0.09, 0.5, 0.03), { warna, goyang: 0.012, posisi: [0.1, 0.68, -0.3], putar: [-0.12, 0, 0.06] }),
+      // Kain kafan yang terseret di belakang.
+      olah(new BoxGeometry(0.5, 0.9, 0.05, 3, 4, 1), { warna: k ? k.kain : KAIN_GELAP, goyang: 0.05, posisi: [0, 0.72, 0.3], putar: [0.22, 0, 0] }),
+      ...(k ? [
+        olah(new LatheGeometry([[0.41, 0.13], [0.395, 0.22]].map(([r, y]) => new Vector2(r, y)), 9), { warna: k.pinggir, goyang: 0.02 }),
+        olah(new LatheGeometry([[0.285, 1.24], [0.215, 1.42]].map(([r, y]) => new Vector2(r, y)), 9), { warna: k.pinggir, goyang: 0.015 }),
+      ] : []),
+    ]);
+    const tudung = gabung([
+      olah(new IcosahedronGeometry(0.21, 1), { warna: kain, goyang: 0.02, skala: [0.95, 1.12, 1.1], posisi: [0, 0.12, 0.03] }),
+      olah(new TorusGeometry(0.135, 0.035, 5, 9), { warna, goyang: 0.008, skala: [1, 1.2, 1], posisi: [0, 0.1, -0.16], putar: [-0.12, 0, 0] }),
+      olah(new SphereGeometry(0.13, 7, 6), { warna: 0x050404, skala: [0.95, 1.15, 0.6], posisi: [0, 0.1, -0.15] }),
+      olah(new BoxGeometry(0.08, 0.05, 0.04), { warna: KULIT, goyang: 0.01, posisi: [0, 0.015, -0.2] }),
+      ...(k?.hiasan ? HIASAN_KEPALA[k.hiasan](k.pinggir) : []),
+    ]);
+    this.pakaian = [jubah, tudung];
+    this.badan.add(jubah);
+    this.kepala.add(tudung);
   }
 
   /** Armor yang hancur tidak terpasang lagi. */
@@ -177,10 +219,11 @@ export class RupaPemain {
     const ayun = Math.min(1, this.laju / 3.5);
     const s = Math.sin(this.fase);
     this.rendah += ((p.jongkok ? 1 : 0) - this.rendah) * Math.min(1, dt * 12);
-    const tinggi = 1 - this.rendah * (1 - BADAN.tinggiJongkok / BADAN.tinggiBerdiri);
+    this.rendahDuduk += ((p.duduk ? 1 : 0) - this.rendahDuduk) * Math.min(1, dt * 6);
+    const tinggi = 1 - this.rendah * (1 - BADAN.tinggiJongkok / BADAN.tinggiBerdiri) - this.rendahDuduk * 0.12;
     this.badan.scale.y = tinggi;
     this.badan.position.y = Math.abs(s) * 0.035 * ayun + Math.sin(waktu * 1.4) * 0.006;
-    this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25, 0, s * 0.03 * ayun);
+    this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25 * (1 - this.rendahDuduk), 0, s * 0.03 * ayun);
     this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7));
     this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun;
     this.gerakSenjata(p, dt, s, ayun);

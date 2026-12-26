@@ -12,7 +12,6 @@ import { RUANGAN_UJI } from '../../data/ruangan-uji';
 import { SimpananTim, type Penyimpanan } from '../../server/simpanan-tim';
 import type { Kejadian } from './kejadian';
 import { Penyimpan } from './penyimpan';
-import { SASARAN } from './santai';
 import { Simulasi, type AksiTim } from './simulasi';
 
 beforeAll(() => Fisika.siapkan());
@@ -71,6 +70,16 @@ describe('membuka markas', () => {
     expect(t.sim.monster.size).toBe(0);
     t.jalan(0.5);
     expect(t.sim.pemain.get(1)!.gerak.y).toBeCloseTo(0, 1);
+  });
+
+  it('simpanan pertama tim baru diterima server tanpa ada yang membangun', () => {
+    const isi = new Map<string, unknown>();
+    const server = new SimpananTim({ get: <T>(k: string) => isi.get(k) as T | undefined, put: (k, v) => isi.set(k, v) });
+    const hasil: (number | string)[] = [];
+    const t = new Markas3d(['Sari']);
+    const p = new Penyimpan(t.sim.markas, (k) => k.j === 'simpan' && hasil.push(server.simpan(k.markas, k.potongan, 0)));
+    p.sekarang(0);
+    expect(hasil).toEqual([1]);
   });
 
   it('hasil perjalanan yang terputus dimasukkan ke gudang', () => {
@@ -425,10 +434,10 @@ describe('lempar kapak dan memancing', () => {
     for (let i = 0; i < KAPAK.lemparan; i++) {
       t.jalan(1);
       const mata = sim.tempur.mata(p);
-      const jauh = mata.z - (-12 + SASARAN.z);
+      const jauh = mata.z - (-12 + KAPAK.sasaran.z);
       const jatuh = KAPAK.jatuh * (jauh / KAPAK.laju) ** 2 * 9.8 * 0.5;
       const g = goyangKapak(sim.waktu);
-      Object.assign(p.terakhir, { putar: -g.x, angguk: Math.atan2(SASARAN.y + jatuh - mata.y, jauh) - g.y });
+      Object.assign(p.terakhir, { putar: -g.x, angguk: Math.atan2(KAPAK.sasaran.y + jatuh - mata.y, jauh) - g.y });
       t.aksi(1, { a: 'kapak', lakukan: 'lempar' });
       t.jalan(0.8);
       expect(sim.tim.santai.kapak!.lemparan.at(-1)!.nilai).toBe(10);

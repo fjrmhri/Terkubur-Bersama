@@ -40,6 +40,10 @@ export interface KeadaanHud {
   /** Benda lain yang sedang dilihat. */
   petunjuk: Petunjuk | null;
   roda: { terbuka: boolean; irama: number };
+  /** Baris keadaan mini game atau duel. */
+  permainan: string;
+  /** Pergeseran titik bidik dari tengah layar, dalam piksel. */
+  bidik: { x: number; y: number };
 }
 
 interface BarisTeman {
@@ -79,16 +83,19 @@ export class LayarMain {
   private readonly tawaran = el('div', { class: 'tawaran', role: 'status' });
   private readonly roda = el('div', { class: 'roda' }, ...IRAMA.map((i) => el('div', { class: `irama ${i}` }, ikonIrama(i), el('span', {}, NAMA_IRAMA[i]))));
   private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
+  private readonly permainan = el('p', { class: 'permainan', role: 'status' });
   private readonly kabar = el('ul', { class: 'kabar', role: 'status' });
   private petunjukLalu = '';
   private readonly gugur = el('div', { class: 'gugur', role: 'status' });
   /** Browser hanya mengunci kursor setelah pemain mengeklik, jadi yang dimulai host perlu diajak dulu. */
-  private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() }, 'Permainan dimulai. Klik untuk bangun.');
+  private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() });
   private readonly menu: HTMLElement;
   private readonly tuts = el('dl', { class: 'tuts' });
   private readonly tempatMode = el('div');
   private readonly daftarBisu = el('ul', { class: 'anggota' });
   private tawaranKini: Barang | null = null;
+  /** Sisa Lempar Ulang yang bisa dipakai sekarang. */
+  private acakUlang = 0;
   private jenisSaya: JenisSenjata | null = null;
   private armorSaya: Armor | null = null;
   private armorTampil = '';
@@ -98,7 +105,7 @@ export class LayarMain {
   private waktu = 0;
   private sisaGugur = 0;
 
-  constructor(private readonly ekspedisi: LayarEkspedisi) {
+  constructor(private readonly ekspedisi: LayarEkspedisi, private readonly markas: HTMLElement, private readonly modeBangun: HTMLElement) {
     this.telinga.svg.classList.add('telinga');
     this.menu = el('div', { class: 'menu', role: 'dialog', 'aria-label': 'Menu' },
       el('div', { class: 'lembar' },
@@ -114,7 +121,7 @@ export class LayarMain {
     this.unsur = el('main', { class: 'layar main' },
       this.luka, this.bidik, this.teman,
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.kabar, this.roda, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.tempatObrolan, this.menu, this.ajakan,
+      this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.roda, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -135,8 +142,9 @@ export class LayarMain {
     this.ajakan.hidden = true;
   }
 
-  ajak(): void {
+  ajak(teks: string): void {
     this.menu.hidden = true;
+    this.ajakan.textContent = teks;
     this.ajakan.hidden = false;
   }
 
@@ -170,7 +178,9 @@ export class LayarMain {
     );
   }
 
-  aturTim(tim: KeadaanTim, idSaya: number): void {
+  aturTim(tim: KeadaanTim, idSaya: number, acakUlang: number): void {
+    this.acakUlang = acakUlang;
+    this.tawaranKini = null;
     const saya = tim.pemain[idSaya];
     const s = saya?.senjata;
     const sifat = sifatPemain(tim, idSaya);
@@ -258,9 +268,13 @@ export class LayarMain {
     if (k.tawaran !== this.tawaranKini) {
       this.tawaranKini = k.tawaran;
       this.tawaran.hidden = !k.tawaran;
-      if (k.tawaran) this.tawaran.replaceChildren(kartuBarang(k.tawaran, this.jenisSaya, el('p', { class: 'ajak-ambil' }, el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE')), 'Ambil')));
+      if (k.tawaran) this.tawaran.replaceChildren(kartuBarang(k.tawaran, this.jenisSaya, el('div', { class: 'ajak-ambil' }, el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE')), 'Ambil',
+        ...(this.acakUlang ? [el('kbd', {}, namaKode(this.tombol?.putar ?? 'KeyR')), `Acak ulang meja, sisa ${this.acakUlang}`] : []))));
     }
     this.tampilkanPetunjuk(k.petunjuk);
+    if (this.permainan.textContent !== k.permainan) this.permainan.textContent = k.permainan;
+    this.permainan.hidden = !k.permainan;
+    this.bidik.style.translate = k.bidik.x || k.bidik.y ? `${k.bidik.x}px ${k.bidik.y}px` : '';
     this.roda.hidden = !k.roda.terbuka;
     [...this.roda.children].forEach((u, i) => u.classList.toggle('dipilih', i === k.roda.irama));
 

@@ -98,6 +98,8 @@ export class PengaturMarkas {
     this.tim.markas = markas;
     this.bangunan = bangunan ?? bangunanAwal();
     this.semua = true;
+    // Server belum punya potongan milik tim baru, jadi simpanan pertama wajib menyertakannya.
+    if (!bangunan) this.tandai(false, true);
     this.tim.tujuan = markas.wilayah;
     if (markas.perjalanan) {
       const { masuk } = terimaPulang(markas, markas.perjalanan);

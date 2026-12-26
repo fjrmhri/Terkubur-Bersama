@@ -31,6 +31,8 @@ export function gambarPeta(tim: KeadaanTim): HTMLElement {
   const boleh = new Set(tim.babak === 'dungeon' ? [] : cabangBerikut(tim));
   const kolom = peta.lapis.length;
   const letak = (s: Simpul) => ({ x: ((s.lapis - 0.5) / kolom) * 100, y: peta.lapis[s.lapis - 1]!.length === 1 ? 50 : 17 + s.nomor * 33 });
+  /** Lapis terjauh yang terlihat, menurut tingkat Meja Peta. Cabang berikutnya selalu terlihat. */
+  const terlihat = e.lapis + Math.max(1, tim.markas?.bangunan.mejaPeta ?? kolom);
   const garis = document.createElementNS(NS, 'svg');
   garis.setAttribute('viewBox', '0 0 100 100');
   garis.setAttribute('preserveAspectRatio', 'none');
@@ -39,7 +41,11 @@ export function gambarPeta(tim: KeadaanTim): HTMLElement {
   const dilewati = (s: Simpul) => e.jalur[s.lapis - 1] === s.nomor && s.lapis <= e.lapis;
   for (const s of peta.lapis.flat()) {
     const a = letak(s);
-    for (const k of s.ke) {
+    if (s.lapis > terlihat) {
+      titik.push(el('span', { class: 'cap gelap', style: `left:${a.x}%;top:${a.y}%`, title: 'Belum terlihat. Tingkatkan Meja Peta.' }, '?'));
+      continue;
+    }
+    for (const k of s.lapis < terlihat ? s.ke : []) {
       const t = peta.lapis[s.lapis]![k]!;
       const b = letak(t);
       const g = document.createElementNS(NS, 'line');

@@ -17,6 +17,8 @@ export const TOMBOL = {
   chat: 'KeyT',
   tim: 'Tab',
   peta: 'KeyM',
+  bangun: 'KeyB',
+  putar: 'KeyR',
 };
 export type NamaTombol = keyof typeof TOMBOL;
 
@@ -38,6 +40,8 @@ export const KETERANGAN_TOMBOL: Record<NamaTombol, string> = {
   chat: 'Chat',
   tim: 'Tahan untuk melihat tim, tanda, dan kartu',
   peta: 'Peta cabang',
+  bangun: 'Mode bangun, di markas',
+  putar: 'Memutar potongan bangunan, atau mengacak ulang meja senjata',
 };
 
 const NAMA_KODE: Record<string, string> = {

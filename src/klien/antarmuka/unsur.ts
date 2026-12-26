@@ -12,3 +12,9 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, atribut: Atrib
   e.append(...isi.filter((i): i is Node | string => i !== null && i !== false));
   return e;
 }
+
+export const tombol = (teks: string | Node, klik: () => void, o: { bisa?: boolean; utama?: boolean; kecil?: boolean; dipilih?: boolean; id?: string } = {}): HTMLButtonElement =>
+  el('button', {
+    type: 'button', class: `tombol ${o.utama ? 'utama' : ''} ${o.kecil ? 'kecil' : ''} ${o.dipilih ? 'dipilih' : ''}`, disabled: o.bisa === false, click: klik,
+    ...(o.id ? { id: o.id } : {}), ...(o.dipilih === undefined ? {} : { 'aria-pressed': String(o.dipilih) }),
+  }, teks);

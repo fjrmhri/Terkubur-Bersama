@@ -10,6 +10,7 @@ import { NAMA_TANDA, WARNA_TANDA } from '../../data/tanda';
 import { WILAYAH } from '../../data/wilayah';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import type { AksiTim } from '../jaringan/simulasi';
+import { teksBahan } from './biaya';
 import { ikonTanda } from './ikon';
 import { PanelTim } from './panel-tim';
 import { gambarPeta, isiCabang } from './peta';
@@ -174,13 +175,14 @@ export class LayarEkspedisi {
       el('h2', {}, JUDUL_AKHIR[e.akhir ?? 'pulang']),
       el('p', { class: 'redup' }, `${WILAYAH[e.wilayah].nama}, ${e.lapis} dungeon selesai`),
       el('dl', { class: 'angka' },
-        ...bahan.flatMap((b) => [el('dt', {}, NAMA_BAHAN[b]), el('dd', {}, String(e.hasil[b]))]),
+        ...bahan.flatMap((b) => [el('dt', {}, NAMA_BAHAN[b]), el('dd', {}, String(e.hasil[b]), (e.masuk[b] ?? 0) < e.hasil[b]! && el('small', { class: 'redup' }, ` masuk ${e.masuk[b] ?? 0}, gudang penuh`))]),
         el('dt', {}, 'XP'), el('dd', {}, String(e.xp)),
         el('dt', {}, 'Jiwa'), el('dd', {}, String(e.jiwa)),
       ),
+      BAHAN.some((b) => e.panen[b]) && el('p', {}, `Kebun dan kandang menghasilkan ${teksBahan(e.panen)}.`),
       host
-        ? el('button', { type: 'button', class: 'tombol utama', id: 'ulang', click: () => this.onUlang() }, 'Mulai ekspedisi baru')
-        : el('p', { class: 'redup', role: 'status' }, 'Menunggu host memulai ekspedisi baru.'),
+        ? el('button', { type: 'button', class: 'tombol utama', id: 'ulang', click: () => this.onUlang() }, 'Kembali ke markas')
+        : el('p', { class: 'redup', role: 'status' }, 'Menunggu host kembali ke markas.'),
       el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
     );
   }

@@ -33,7 +33,7 @@ import { RARITY, SENJATA } from '../../data/senjata';
 import { gabung, olah, warnaiTitik } from './bentuk';
 import { armorDiMeja } from './rupa-armor';
 import { buatSenjata3d } from './rupa-senjata';
-import { TEMA, type Tema } from './tema';
+import { TEMA, TEMA_MARKAS, type Tema } from './tema';
 
 /** Tema ruangan yang sedang dibangun. */
 let T: Tema = TEMA[1];
@@ -419,12 +419,12 @@ interface Kelompok {
   nyala: InstancedMesh | null;
 }
 
-const LIDAH_API = (() => {
+export const LIDAH_API = (() => {
   const warna = (g: BufferGeometry, w: number) => olah(g, { warna: w, ragam: 0 });
   const g = gabung([warna(new ConeGeometry(0.035, 0.15, 5).translate(0, 0.06, 0), 0xffa53a), warna(new ConeGeometry(0.02, 0.1, 5).translate(0, 0.045, 0.012), 0xfff0c0)]).geometry;
   return g;
 })();
-const BAHAN_API = new MeshBasicMaterial({ vertexColors: true, fog: false });
+export const BAHAN_API = new MeshBasicMaterial({ vertexColors: true, fog: false });
 const JARAK_TAMPIL = 34;
 
 const jarakPersegi = (l: Persegi, x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x - l.x) - l.lebar / 2), Math.max(0, Math.abs(z - l.z) - l.dalam / 2));
@@ -443,7 +443,7 @@ export class RupaRuangan {
   private readonly kabut: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
 
   constructor(private readonly ruangan: Ruangan) {
-    T = this.tema = TEMA[ruangan.wilayah];
+    T = this.tema = ruangan.markas ? TEMA_MARKAS : TEMA[ruangan.wilayah];
     const a = buatAcak(ruangan.seed);
     const { bagian, lorong, ukuran } = ruangan;
     const tempat: Persegi[] = bagian.length ? [...bagian, ...lorong] : [{ x: 0, z: 0, lebar: ukuran + 2, dalam: ukuran + 2 }];
@@ -469,7 +469,7 @@ export class RupaRuangan {
       }
     }
     if (bagian.length) this.hiasDungeon(a);
-    else this.hiasRuanganUji(a);
+    else if (!ruangan.markas) this.hiasRuanganUji(a);
     for (const l of ruangan.lilin) this.pasangLilin(l, a);
 
     const tekstur = teksturKabut(a);
@@ -477,7 +477,7 @@ export class RupaRuangan {
       const { tempat: t, grup, potongan, api } = k;
       const l = { ...t, lebar: t.lebar + (i < bagian.length ? 1.2 : 0), dalam: t.dalam + (i < bagian.length ? 1.2 : 0) };
       if (potongan.length) grup.add(gabung(potongan));
-      const dasar = gabung([lantai(l), ...(bagian.length ? [] : jalanMakam(a))]);
+      const dasar = gabung([lantai(l), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a))]);
       dasar.castShadow = false;
       grup.add(dasar);
       if (this.tema.rumput !== null) grup.add(rumput(t, ruangan.benda.filter((b) => jarakPersegi(t, b.x, b.z) < 1), this.tema.rumput, a));

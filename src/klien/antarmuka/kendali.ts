@@ -26,10 +26,13 @@ export class Kendali {
   onAngka: (n: number) => void = () => {};
   onPalsu: () => void = () => {};
   onKunci: (terkunci: boolean) => void = () => {};
+  /** Diberi kesempatan menangani tombol lebih dulu, misalnya oleh mode bangun. */
+  tangkap: (kode: string) => boolean = () => false;
+  onGulir: (arah: number) => void = () => {};
   /** Dipakai uji browser, karena kursor tidak selalu bisa dikunci di sana. */
   paksaAktif = false;
   private readonly ditahan = new Set<string>();
-  private jongkok = false;
+  jongkok = false;
   private mauHindar = false;
   private jurusSejak = 0;
   private denyutJurus = 0;
@@ -47,6 +50,9 @@ export class Kendali {
       if (this.aktif && !this.paksaAktif) this.tekan(`Mouse${e.button}`);
     });
     addEventListener('mouseup', (e) => this.lepas(`Mouse${e.button}`));
+    addEventListener('wheel', (e) => {
+      if (this.aktif && e.deltaY) this.onGulir(Math.sign(e.deltaY));
+    }, { passive: true });
     addEventListener('contextmenu', (e) => {
       if (this.aktif) e.preventDefault();
     });
@@ -138,6 +144,7 @@ export class Kendali {
   }
 
   private tekan(kode: string): void {
+    if (this.tangkap(kode)) return;
     this.ditahan.add(kode);
     const t = this.tombol;
     const angka = /^Digit(\d)$/.exec(kode);

@@ -20,8 +20,7 @@ export type AksiSantai =
 
 const JEDA_BOT = 1.1;
 const NAMA_BOT = 'Penjaga kedai';
-/** Letak sasaran di papan, dari titik tengah potongannya. */
-export const SASARAN = { y: 1.45, z: -2.64, tepi: 0.85, garis: 1 };
+const SASARAN = KAPAK.sasaran;
 
 /** Kedai, lempar kapak, memancing, dan arena, semuanya dihitung host. */
 export class PengaturSantai {
@@ -249,7 +248,6 @@ export class PengaturSantai {
     delete this.s.pancing[id];
     this.berubah();
   }
-
 
   kosongkan(): void {
     this.terbang = null;

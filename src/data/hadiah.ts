@@ -32,6 +32,8 @@ export const KAPAK = {
   cincin: [{ r: 0.09, nilai: 10 }, { r: 0.22, nilai: 6 }, { r: 0.38, nilai: 3 }, { r: 0.55, nilai: 1 }],
   /** Nilai yang dianggap menang dari lima lemparan. */
   menang: 24,
+  /** Tengah sasaran, setengah lebar papannya, dan garis lempar, dihitung dari tengah potongannya. */
+  sasaran: { y: 1.45, z: -2.64, tepi: 0.85, garis: 1 },
   goyang: 0.03,
   jeda: 0.9,
   laju: 14,

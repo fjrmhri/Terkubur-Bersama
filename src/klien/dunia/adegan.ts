@@ -23,6 +23,7 @@ import { anomaliTerasa, batasPandang, sifatPemain } from '../../bersama/sifat';
 import { gabunganAktif } from '../../bersama/tanda';
 import type { Aksi } from '../../bersama/tubuh';
 import type { IdGabungan } from '../../data/gabungan';
+import type { IdKostum } from '../../data/hadiah';
 import { dataMonster } from '../../data/monster';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import type { Kejadian } from '../jaringan/kejadian';
@@ -32,6 +33,7 @@ import { buatRupaMonster, type RupaMonster } from './rupa-monster';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { KumpulanLampu } from './lampu';
+import { RupaMarkas } from './rupa-markas';
 import { RupaSemuaObjek } from './rupa-objek';
 import { RupaRuangan, type SumberCahaya } from './rupa-ruangan';
 import { RupaTangan, type KeadaanTangan } from './rupa-tangan';
@@ -69,6 +71,8 @@ export class Adegan {
   private readonly adegan = new Scene();
   private rupaRuangan!: RupaRuangan;
   private rupaObjek!: RupaSemuaObjek;
+  /** Hanya ada selama tim berada di markas. */
+  markas: RupaMarkas | null = null;
   private readonly lampu = new KumpulanLampu();
   private readonly langit = new HemisphereLight();
   private readonly kabut = new FogExp2(0);
@@ -129,6 +133,8 @@ export class Adegan {
   pasang(ruangan: Ruangan): void {
     this.rupaRuangan?.lepas();
     this.rupaObjek?.lepas();
+    this.markas?.lepas();
+    this.markas = null;
     this.bersihkan();
     this.lampu.kosongkan();
     this.ruangan = ruangan;
@@ -145,6 +151,7 @@ export class Adegan {
     this.bulan.color.set(tema.bulan[0]);
     this.bulan.intensity = tema.bulan[1];
     this.adegan.add(this.rupaRuangan.grup, this.rupaObjek.grup);
+    if (ruangan.markas) this.adegan.add((this.markas = new RupaMarkas()).grup);
   }
 
   /** Guncangan singkat saat terpukul. */
@@ -166,6 +173,8 @@ export class Adegan {
   aturTim(tim: KeadaanTim, idSaya: number): void {
     this.rupaRuangan.aturMeja(this.ruangan.objek.find((o) => o.jenis === 'meja'), tim.meja);
     this.rupaObjek.atur(tim, !this.tim);
+    if (tim.markas) this.markas?.aturTingkat(tim.markas.bangunan);
+    this.markas?.aturSantai(tim.santai);
     this.tangan.aturSenjata(tim.pemain[idSaya]?.senjata?.id ?? null);
     this.gabungan = new Set(gabunganAktif(tim));
     const { pandang } = sifatPemain(tim, idSaya);
@@ -262,13 +271,20 @@ export class Adegan {
     for (const p of teman) {
       const rupa = this.pemain.get(p.id);
       rupa?.aturSenjata(this.tim?.pemain[p.id]?.senjata?.id ?? null);
+      rupa?.aturKostum(this.kostum(p.id));
       rupa?.aturArmor(p.armor > 0 ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
-      rupa?.gerak(p, this.waktu, dt, this.kamera.position, 1, batas);
+      rupa?.gerak(p.jongkok && this.markas?.dekatApi(p) ? { ...p, duduk: true } : p, this.waktu, dt, this.kamera.position, 1, batas);
     }
+    this.markas?.gerak(this.waktu, dunia?.pemain ?? []);
     this.gerakMonster(dt, dunia);
     this.efek.gerak(dt, this.waktu);
     this.gerakKamera(dt, saya, milik?.terang ?? 0);
     this.gambar(dt);
+  }
+
+  private kostum(id: number): IdKostum | null {
+    const nama = this.tim?.pemain[id]?.nama;
+    return (nama && this.tim?.markas?.anggota[nama]?.kostum) || null;
   }
 
   private gerakMonster(dt: number, dunia: Potret | null): void {
@@ -376,7 +392,7 @@ export class Adegan {
     const { x, z } = this.kamera.position;
     this.rupaRuangan.gerak(this.waktu, x, z);
     this.rupaObjek.gerak(dt, this.waktu, x, z);
-    this.lampu.gerak(this.waktu, dt, this.kamera.position, [...this.rupaRuangan.sumber, ...this.rupaObjek.sumber, ...this.efek.sumber, ...this.obor.values()]);
+    this.lampu.gerak(this.waktu, dt, this.kamera.position, [...this.rupaRuangan.sumber, ...this.rupaObjek.sumber, ...(this.markas?.sumber ?? []), ...this.efek.sumber, ...this.obor.values()]);
     this.geserBulan();
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
