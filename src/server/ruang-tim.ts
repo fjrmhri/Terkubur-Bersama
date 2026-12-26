@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { TOLAK, type Anggota, type PesanDariServer, type PesanKeServer } from '../bersama/pesan';
+import { bolehMulai, TOLAK, type Anggota, type PesanDariServer, type PesanKeServer } from '../bersama/pesan';
 import { bersihkanChat, bersihkanNama } from '../bersama/teks';
 import { BATAS_TEKS, JARINGAN, VERSI_PERMAINAN } from '../data/jaringan';
 import { ambilRelay, SimpananRelay } from './relay';
@@ -48,15 +48,18 @@ export class RuangTim extends DurableObject<Env> {
     const terpakai = new Set(this.anggota().map((a) => a.tempat));
     if (terpakai.size >= JARINGAN.maksPemain) return tolak(TOLAK.penuh);
 
+    // Room yang kosong kembali ke lobi, kecuali yang datang adalah pemain yang menyambung ulang di tengah permainan.
+    const bermain = url.searchParams.get('bermain') === '1' || (terpakai.size > 0 && this.bermain);
+    this.aturBermain(bermain);
     const id = (this.ctx.storage.kv.get<number>('urutan') ?? 0) + 1;
     this.ctx.storage.kv.put('urutan', id);
     let tempat = 0;
     while (terpakai.has(tempat)) tempat++;
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id, nama, tempat, masuk: Date.now() } satisfies Tempelan);
+    server.serializeAttachment({ id, nama, tempat, siap: bermain, masuk: Date.now() } satisfies Tempelan);
 
     const anggota = this.anggota();
-    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota, relay });
+    this.kirim(server, { j: 'masuk', id, kode: url.searchParams.get('kode') ?? '', anggota, relay, bermain });
     this.siarkan({ j: 'anggota', anggota }, server);
     return new Response(null, { status: 101, webSocket: klien });
   }
@@ -81,6 +84,15 @@ export class RuangTim extends DurableObject<Env> {
         if (teks) this.siarkan({ j: 'chat', dari: pengirim.id, nama: pengirim.nama, teks });
         break;
       }
+      case 'siap':
+        ws.serializeAttachment({ ...pengirim, siap: pesan.siap === true } satisfies Tempelan);
+        this.siarkan({ j: 'anggota', anggota: this.anggota() });
+        break;
+      case 'mulai':
+        if (this.bermain || !bolehMulai(this.anggota(), pengirim.id)) break;
+        this.aturBermain(true);
+        this.siarkan({ j: 'mulai' });
+        break;
       case 'hilang': {
         const target = this.cari(pesan.id);
         if (target && target !== ws && this.basi(target)) this.keluarkan(target);
@@ -95,6 +107,14 @@ export class RuangTim extends DurableObject<Env> {
 
   override webSocketError(ws: WebSocket): void {
     this.webSocketClose(ws);
+  }
+
+  private get bermain(): boolean {
+    return this.ctx.storage.kv.get('bermain') === true;
+  }
+
+  private aturBermain(bermain: boolean): void {
+    if (bermain !== this.bermain) this.ctx.storage.kv.put('bermain', bermain);
   }
 
   private keluarkan(ws: WebSocket): void {
@@ -122,7 +142,7 @@ export class RuangTim extends DurableObject<Env> {
       .filter((ws) => ws !== kecuali)
       .map((ws) => this.tempelan(ws))
       .filter((t) => t !== null)
-      .map(({ id, nama, tempat }) => ({ id, nama, tempat }))
+      .map(({ id, nama, tempat, siap }) => ({ id, nama, tempat, siap }))
       .sort((a, b) => a.id - b.id);
   }
 

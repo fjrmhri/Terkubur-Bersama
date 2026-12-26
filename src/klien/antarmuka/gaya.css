@@ -124,6 +124,7 @@ input[type='checkbox'], input[type='radio'] { width: 1.15rem; height: 1.15rem; m
 .anggota .nama { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .api { width: 0.62rem; height: 0.95rem; flex: none; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: var(--warna, var(--besi)); }
 .bicara .api { box-shadow: 0 0 12px 3px var(--warna); transform: scaleY(1.25); }
+.tanda-siap { color: var(--emas); font-weight: 700; }
 .telinga-lobi { display: flex; align-items: center; gap: 1rem; min-height: 5.6rem; }
 .telinga-lobi svg { width: 5rem; height: 5rem; flex: none; }
 
@@ -146,6 +147,8 @@ input[type='checkbox'], input[type='radio'] { width: 1.15rem; height: 1.15rem; m
 .main .obrolan:not(.mengetik) form { display: none; }
 .luka { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgb(122 28 16 / 0.75) 100%); }
 .pemberitahuan { position: absolute; left: 50%; top: 1.25rem; transform: translateX(-50%); padding: 0.5rem 1.1rem; background: rgb(20 17 15 / 0.92); border: 1px solid var(--karat); max-width: 34rem; text-align: center; }
+
+.ajakan { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; border: 0; background: rgb(10 8 7 / 0.55); font-family: var(--judul); font-size: 2rem; pointer-events: auto; }
 
 .menu { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(10 8 7 / 0.55); pointer-events: auto; overflow: auto; padding: 1rem; }
 .menu .lembar { width: min(46rem, 100%); grid-template-columns: 1fr 1fr; column-gap: 2.4rem; }

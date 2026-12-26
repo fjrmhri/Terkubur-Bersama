@@ -1,5 +1,6 @@
 import type { Anggota } from '../../bersama/pesan';
 import { hitungKalibrasi, jarakDariVolume, type HasilKalibrasi } from '../../bersama/suara';
+import { pilihHost } from '../../bersama/pesan';
 import { JARINGAN } from '../../data/jaringan';
 import { KALIBRASI } from '../../data/suara';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
@@ -14,13 +15,24 @@ export function pilihanMode(nama: string, mode: ModeBicara, saatGanti: (m: ModeB
   return el('div', { class: 'bidang', role: 'radiogroup', 'aria-label': 'Mode bicara' }, satu('terus', 'Bicara terus'), satu('tekan', 'Tahan V untuk bicara'));
 }
 
+export interface KeadaanLobi {
+  anggota: readonly Anggota[];
+  id: number;
+  /** Permainan sudah dimulai, jadi pemain yang terlambat bisa langsung menyusul. */
+  bermain: boolean;
+  bolehMulai: boolean;
+  status: (id: number) => StatusTeman;
+}
+
 /** Lobi: kode tim, daftar anggota, chat, kalibrasi mikrofon, dan mode bicara. */
 export class LayarLobi {
   readonly unsur: HTMLElement;
   onNyalakan: () => Promise<Mikrofon> = () => Promise.reject(new Error('Mikrofon belum siap'));
   onKalibrasi: (h: HasilKalibrasi) => void = () => {};
   onMode: (m: ModeBicara) => void = () => {};
+  /** Host memulai permainan, atau pemain terlambat menyusul. */
   onTurun: () => void = () => {};
+  onSiap: (siap: boolean) => void = () => {};
   onKeluar: () => void = () => {};
   readonly tempatObrolan = el('div');
   private readonly kode = el('span', { class: 'kode-tim', id: 'kode-tim' });
@@ -30,6 +42,10 @@ export class LayarLobi {
   private readonly keterangan = el('p', { class: 'redup' });
   private readonly tombolMik = el('button', { type: 'button', class: 'tombol', id: 'mikrofon', click: () => void this.tekanMikrofon() }, 'Nyalakan mikrofon');
   private readonly tempatMode = el('div');
+  private readonly tombolTurun = el('button', { type: 'button', class: 'tombol utama', id: 'turun', click: () => this.onTurun() });
+  private readonly tombolSiap = el('button', { type: 'button', class: 'tombol utama', id: 'siap', click: () => this.onSiap(!this.siap) });
+  private readonly alasan = el('p', { class: 'redup', role: 'status' });
+  private siap = false;
   private mik: Mikrofon | null = null;
   private sibuk = false;
 
@@ -49,7 +65,9 @@ export class LayarLobi {
         this.tombolMik,
         this.tempatMode,
         el('p', { class: 'redup' }, 'Pakai headset supaya suara permainan tidak masuk ke mikrofon.'),
-        el('button', { type: 'button', class: 'tombol utama', id: 'turun', click: () => this.onTurun() }, 'Masuk ke makam'),
+        this.alasan,
+        this.tombolTurun,
+        this.tombolSiap,
         el('button', { type: 'button', class: 'tombol kecil', click: () => this.onKeluar() }, 'Keluar dari tim'),
       ),
     );
@@ -66,7 +84,22 @@ export class LayarLobi {
     } else this.siapKalibrasi(terkalibrasi);
   }
 
-  perbaruiAnggota(anggota: readonly Anggota[], idSaya: number, host: number | null, status: (id: number) => StatusTeman): void {
+  perbarui({ anggota, id: idSaya, bermain, bolehMulai, status }: KeadaanLobi): void {
+    const host = pilihHost(anggota);
+    const sayaHost = host === idSaya;
+    const belum = anggota.filter((a) => !a.siap && a.id !== host);
+    this.siap = anggota.find((a) => a.id === idSaya)?.siap ?? false;
+    this.tombolTurun.hidden = !bermain && !sayaHost;
+    this.tombolTurun.disabled = !bermain && !bolehMulai;
+    this.tombolTurun.textContent = bermain ? 'Susul teman ke dalam' : 'Mulai permainan';
+    this.tombolSiap.hidden = bermain || sayaHost;
+    this.tombolSiap.classList.toggle('utama', !this.siap);
+    this.tombolSiap.textContent = this.siap ? 'Batal siap' : 'Siap';
+    this.alasan.textContent = bermain
+      ? 'Permainan sudah dimulai.'
+      : sayaHost
+        ? belum.length ? `Menunggu ${belum.map((a) => a.nama).join(', ')} siap.` : ''
+        : this.siap ? 'Menunggu host memulai permainan.' : 'Tekan Siap supaya host bisa memulai.';
     const kosong = JARINGAN.maksPemain - anggota.length;
     this.daftar.replaceChildren(
       ...anggota.map((a) =>
@@ -74,6 +107,7 @@ export class LayarLobi {
           el('span', { class: 'api' }),
           el('span', { class: 'nama' }, a.nama),
           el('span', { class: 'redup' }, [a.id === idSaya && 'kamu', a.id === host && 'host', a.id !== idSaya && status(a.id) === 'menyambung' && 'menyambung…'].filter(Boolean).join(', ')),
+          !bermain && a.id !== host && el('span', { class: a.siap ? 'tanda-siap' : 'redup' }, a.siap ? 'siap' : 'belum siap'),
           a.id !== idSaya && status(a.id) === 'gagal' && el('span', { class: 'salah' }, 'tidak tersambung'),
         ),
       ),

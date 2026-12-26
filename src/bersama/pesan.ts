@@ -4,6 +4,8 @@ export interface Anggota {
   nama: string;
   /** Tempat 0 sampai 3 yang menentukan warna. */
   tempat: number;
+  /** Sudah menekan tombol siap di lobi. */
+  siap: boolean;
 }
 
 export type Sinyal = { sdp: { type: 'offer' | 'answer'; sdp: string } } | { ice: unknown } | { ulang: true };
@@ -18,11 +20,14 @@ export interface ServerRelay {
 export type PesanKeServer =
   | { j: 'sinyal'; ke: number; isi: Sinyal }
   | { j: 'chat'; teks: string }
-  | { j: 'hilang'; id: number };
+  | { j: 'hilang'; id: number }
+  | { j: 'siap'; siap: boolean }
+  | { j: 'mulai' };
 
 export type PesanDariServer =
-  | { j: 'masuk'; id: number; kode: string; anggota: Anggota[]; relay: ServerRelay[] }
+  | { j: 'masuk'; id: number; kode: string; anggota: Anggota[]; relay: ServerRelay[]; bermain: boolean }
   | { j: 'anggota'; anggota: Anggota[] }
+  | { j: 'mulai' }
   | { j: 'sinyal'; dari: number; isi: Sinyal }
   | { j: 'chat'; dari: number; nama: string; teks: string };
 
@@ -43,6 +48,11 @@ export const ALASAN_TOLAK: Record<number, string> = {
   [TOLAK.nama]: 'Nama tidak boleh kosong.',
   [TOLAK.dibatasi]: 'Terlalu banyak kode salah. Tunggu satu menit, lalu coba lagi.',
 };
+
+/** Host hanya bisa memulai setelah semua anggota lain siap. */
+export function bolehMulai(anggota: readonly Anggota[], id: number): boolean {
+  return pilihHost(anggota) === id && anggota.every((a) => a.siap || a.id === id);
+}
 
 export function pilihHost(anggota: readonly Anggota[]): number | null {
   return anggota.length ? Math.min(...anggota.map((a) => a.id)) : null;

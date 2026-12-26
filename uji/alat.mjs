@@ -86,9 +86,16 @@ export async function gabung(tab, kode) {
 
 export const keadaan = (tab) => tab.evaluate(() => window.uji.keadaan());
 
-/** Masuk ke ruangan dan memastikan papan ketik aktif walau kursor tidak bisa dikunci. */
-export async function turun(tab) {
-  await tab.click('#turun');
+/** Semua anggota menekan siap, lalu host memulai permainan untuk semua tab. */
+export async function mulai(host, ...lain) {
+  for (const t of lain) await t.click('#siap');
+  await host.locator('#turun:enabled').click();
+  for (const t of [host, ...lain]) await aktifkan(t);
+}
+
+/** Memastikan pemain sudah masuk dan papan ketiknya aktif, walau kursor tidak bisa dikunci. */
+export async function aktifkan(tab) {
+  await tab.waitForFunction(() => window.uji.sesi?.prediksi);
   await tab.evaluate(() => {
     window.uji.kendali.paksaAktif = true;
     window.uji.kendali.onKunci(true);

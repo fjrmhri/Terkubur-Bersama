@@ -774,6 +774,7 @@ Gaya visualnya low-poly gelap dengan kabut tebal, dan rasa takut dibangun lewat 
 - **Warna** dibedakan per wilayah: hijau busuk, biru keruh, putih kebiruan, dan abu kemerahan.
 - **Markas** memakai cahaya hangat, supaya terasa kontras dengan dungeon.
 - **Gore** terbatas pada bercak darah, luka monster, dan bagian tubuh monster yang terlepas. Ada pilihan untuk mematikannya.
+- **Nama pemain** melayang di atas kepala teman, memudar menurut jarak, dan tertutup dinding.
 - **Batas usia** ditampilkan di halaman awal: pemain menyatakan berusia 21 tahun ke atas dan melihat peringatan konten.
 - **Audio** memakai suara lingkungan tiga dimensi, sehingga arah monster bisa ditebak dari suaranya.
 
@@ -815,7 +816,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Layar | Tampilan |
 | --- | --- |
 | Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk |
-| Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon |
+| Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon; setiap pemain menekan Siap, lalu host memulai |
 | Meja Peta | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
 | Meja senjata | Senjata tergeletak sebagai benda tiga dimensi; mendekat menampilkan level, rarity, stat, dan tanda |
 | Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai rantai untuk kartu tim |

@@ -1,5 +1,5 @@
 import type { Fisika, Masukan } from '../../bersama/gerak';
-import { pilihHost, type Anggota, type PesanDariServer } from '../../bersama/pesan';
+import { bolehMulai, pilihHost, type Anggota, type PesanDariServer } from '../../bersama/pesan';
 import { peredamJarak, type Titik3 } from '../../bersama/suara';
 import { JARINGAN } from '../../data/jaringan';
 import type { Ruangan } from '../../data/ruangan-uji';
@@ -34,6 +34,8 @@ export class Sesi {
   /** Dipanggil saat sambungan ke server putus (true) dan pulih (false). */
   onTerputus: (putus: boolean) => void = () => {};
   onBerakhir: (alasan: string) => void = () => {};
+  /** Host memulai permainan. */
+  onMulai: () => void = () => {};
   ambilMasukan: () => PerintahGerak = () => ({
     maju: 0, samping: 0, lari: false, jongkok: false, lompat: false, hindar: false, putar: 0, angguk: 0,
   });
@@ -41,6 +43,8 @@ export class Sesi {
 
   anggota: Anggota[] = [];
   id = 0;
+  /** Permainan di room ini sudah dimulai host. */
+  bermain = false;
   prediksi: Prediksi | null = null;
   simulasi: Simulasi | null = null;
   private jala!: Jala;
@@ -113,6 +117,18 @@ export class Sesi {
     this.mintaTurun();
   }
 
+  aturSiap(siap: boolean): void {
+    this.sambungan.kirim({ j: 'siap', siap });
+  }
+
+  get bolehMulai(): boolean {
+    return !this.bermain && bolehMulai(this.anggota, this.id);
+  }
+
+  mulaiPermainan(): void {
+    this.sambungan.kirim({ j: 'mulai' });
+  }
+
   kirimChat(teks: string): void {
     this.sambungan.kirim({ j: 'chat', teks });
   }
@@ -149,6 +165,7 @@ export class Sesi {
   private mulai(sambungan: Sambungan, masuk: Extract<PesanDariServer, { j: 'masuk' }>): void {
     this.sambungan = sambungan;
     this.id = masuk.id;
+    this.bermain = masuk.bermain;
     this.jala = new Jala(masuk.id, masuk.relay, (ke, isi) => this.sambungan.kirim({ j: 'sinyal', ke, isi }));
     this.jala.pasangMikrofon(this.trek);
     this.jala.onGerak = (dari, paket) => this.terimaGerak(dari, paket);
@@ -173,7 +190,7 @@ export class Sesi {
     let gagal = new GagalMasuk(0);
     while (!this.selesai && performance.now() < batas) {
       try {
-        const { sambungan, masuk } = await Sambungan.buka(this.kode, this.nama);
+        const { sambungan, masuk } = await Sambungan.buka(this.kode, this.nama, !!this.prediksi);
         if (this.selesai) sambungan.tutup();
         else {
           this.mulai(sambungan, masuk);
@@ -193,7 +210,10 @@ export class Sesi {
 
   private terimaServer(p: PesanDariServer): void {
     if (p.j === 'anggota') this.gantiAnggota(p.anggota);
-    else if (p.j === 'sinyal') void this.jala.terimaSinyal(p.dari, p.isi);
+    else if (p.j === 'mulai') {
+      this.bermain = true;
+      this.onMulai();
+    } else if (p.j === 'sinyal') void this.jala.terimaSinyal(p.dari, p.isi);
     else if (p.j === 'chat') this.onChat(p.nama, p.teks, p.dari);
   }
 

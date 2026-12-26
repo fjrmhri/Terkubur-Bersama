@@ -44,8 +44,8 @@ function tampilkan(layar: { unsur: HTMLElement; tempatObrolan?: HTMLElement }): 
 
 function perbaruiAnggota(): void {
   if (!sesi) return;
-  const { anggota, id, host } = sesi;
-  lobi.perbaruiAnggota(anggota, id, host, (i) => sesi!.statusTeman(i));
+  const { anggota, id, bermain, bolehMulai } = sesi;
+  lobi.perbarui({ anggota, id, bermain, bolehMulai, status: (i) => sesi!.statusTeman(i) });
   main.perbaruiAnggota(anggota, id, (i) => voice.apakahBisu(i));
   adegan.aturLilin(anggota.length);
   const baru = new Map(anggota.map((a) => [a.id, a.nama]));
@@ -84,12 +84,22 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     keluar();
     judul.tampilkanSalah(alasan);
   };
+  s.onMulai = () => void turun();
   s.ambilMasukan = () => kendali.ambil();
   s.ambilVolume = () => mik?.volume() ?? 0;
   if (mik) s.pasangMikrofon(mik.trek);
   lobi.siapkan(s.kode, setelan.mode, mik, !!setelan.kalibrasi);
   perbaruiAnggota();
   tampilkan(lobi);
+}
+
+/** Memasuki dunia. Tanpa klik yang baru, kursor tidak bisa dikunci, jadi pemain diajak mengeklik dulu. */
+async function turun(): Promise<void> {
+  sesi?.turun();
+  main.aturMode(setelan.mode);
+  main.aturMenu(false);
+  tampilkan(main);
+  if (!(await kendali.kunci()) && !kendali.aktif) main.ajak();
 }
 
 function keluar(): void {
@@ -122,12 +132,10 @@ lobi.onKalibrasi = (hasil) => {
 };
 lobi.onMode = aturMode;
 lobi.onKeluar = keluar;
+lobi.onSiap = (siap) => sesi?.aturSiap(siap);
 lobi.onTurun = () => {
-  sesi?.turun();
-  main.aturMode(setelan.mode);
-  main.aturMenu(!kendali.aktif);
-  tampilkan(main);
-  void kendali.kunci();
+  if (sesi?.bermain) void turun();
+  else sesi?.mulaiPermainan();
 };
 main.onMode = aturMode;
 main.onKeluar = keluar;

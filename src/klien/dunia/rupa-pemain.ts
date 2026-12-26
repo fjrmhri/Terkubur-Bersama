@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, TorusGeometry, Vector2, type Mesh } from 'three';
+import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type Mesh, type Vector3 } from 'three';
 import { BADAN } from '../../data/gerak';
 import { gabung, olah } from './bentuk';
 import { lentera, type Api } from './rupa-ruangan';
@@ -10,6 +10,31 @@ const KAIN = 0x2b2723;
 const KAIN_GELAP = 0x191613;
 const KULIT = 0x8f8069;
 
+const TINGGI_NAMA = 0.17;
+const JARAK_NAMA = { penuh: 9, hilang: 18 };
+
+/** Nama melayang di atas kepala. Tertutup dinding, supaya tidak membocorkan posisi teman. */
+function papanNama(nama: string, warna: string): Sprite {
+  const kanvas = document.createElement('canvas');
+  const c = kanvas.getContext('2d')!;
+  const huruf = '700 44px "Alegreya Sans", sans-serif';
+  c.font = huruf;
+  kanvas.width = Math.ceil(c.measureText(nama).width) + 24;
+  kanvas.height = 60;
+  c.font = huruf;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  c.lineWidth = 9;
+  c.strokeStyle = 'rgba(10,8,7,0.85)';
+  c.strokeText(nama, kanvas.width / 2, 31);
+  c.fillStyle = warna;
+  c.fillText(nama, kanvas.width / 2, 31);
+  const papan = new Sprite(new SpriteMaterial({ map: new CanvasTexture(kanvas), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  papan.scale.set((TINGGI_NAMA * kanvas.width) / kanvas.height, TINGGI_NAMA, 1);
+  return papan;
+}
+
 /** Orang terkutuk berjubah dengan lentera di tangan kanan. Menghadap ke -z. */
 export class RupaPemain {
   readonly grup = new Group();
@@ -19,12 +44,13 @@ export class RupaPemain {
   private readonly tangan = new Group();
   private readonly kaki: Mesh[] = [];
   private readonly api: Api;
+  private readonly papan: Sprite;
   private fase = 0;
   private rendah = 0;
   private laju = 0;
   private lalu: { x: number; z: number } | null = null;
 
-  constructor(warnaNama: string, private readonly cahaya: PointLight | null) {
+  constructor(warnaNama: string, nama: string, private readonly cahaya: PointLight | null) {
     // Cahaya lentera jingga memakan hijau dan biru. Diimbangi supaya warna pemain tetap bisa dibedakan.
     const warna = new Color(warnaNama).multiply(new Color(0.3, 0.6, 1.7));
     const profil = [[0.4, 0.12], [0.37, 0.35], [0.29, 0.75], [0.25, 1.05], [0.27, 1.25], [0.21, 1.4], [0.1, 1.48]].map(([r, y]) => new Vector2(r, y));
@@ -63,7 +89,8 @@ export class RupaPemain {
       this.kaki.push(k);
     }
     this.badan.add(this.jubah, this.kepala, this.tangan, kiri);
-    this.grup.add(this.badan, ...this.kaki);
+    this.papan = papanNama(nama, warnaNama);
+    this.grup.add(this.badan, ...this.kaki, this.papan);
     if (cahaya) {
       cahaya.position.set(0.25, 1.05, -0.62);
       this.grup.add(cahaya);
@@ -71,7 +98,7 @@ export class RupaPemain {
   }
 
   /** `kuat` adalah terang lentera, 0 sampai 1. */
-  gerak(p: { x: number; y: number; z: number; putar: number; angguk: number; jongkok: boolean }, waktu: number, dt: number, kuat = 1): void {
+  gerak(p: { x: number; y: number; z: number; putar: number; angguk: number; jongkok: boolean }, waktu: number, dt: number, mata: Vector3, kuat = 1): void {
     if (this.lalu && dt > 0) {
       const v = Math.hypot(p.x - this.lalu.x, p.z - this.lalu.z) / dt;
       this.laju += (Math.min(v, 8) - this.laju) * Math.min(1, dt * 10);
@@ -94,6 +121,9 @@ export class RupaPemain {
       k.position.z = f * 0.28 * ayun;
       k.position.y = Math.max(0, Math.cos(this.fase + i * Math.PI)) * 0.12 * ayun;
     });
+    this.papan.position.y = 1.86 * tinggi + 0.2;
+    const jarak = mata.distanceTo(this.grup.position);
+    this.papan.material.opacity = Math.min(1, Math.max(0, (JARAK_NAMA.hilang - jarak) / (JARAK_NAMA.hilang - JARAK_NAMA.penuh)));
     this.api.gerak(waktu, kuat);
     if (this.cahaya) {
       this.cahaya.position.y = 1.05 * tinggi;
@@ -106,6 +136,8 @@ export class RupaPemain {
       this.cahaya.intensity = 0;
       this.cahaya.removeFromParent();
     }
+    this.papan.material.map?.dispose();
+    this.papan.material.dispose();
     this.grup.removeFromParent();
     this.grup.traverse((o) => (o as Mesh).geometry?.dispose());
   }

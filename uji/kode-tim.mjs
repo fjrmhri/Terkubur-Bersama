@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ALAMAT, nyalakanServer, tunggu } from './alat.mjs';
 
 /** Menyambung ke room. Hasilnya pesan pertama dari server atau kode penutupan. */
-function sambung(kode, { nama = 'Uji', versi = '2' } = {}) {
+function sambung(kode, { nama = 'Uji', versi = '3' } = {}) {
   const url = new URL('/api/sambung', ALAMAT.replace('http', 'ws'));
   url.search = new URLSearchParams({ kode, nama, versi }).toString();
   return new Promise((selesai) => {
@@ -38,10 +38,25 @@ try {
   assert.equal([...pesan.teks].length, 200);
   console.log('LOLOS  chat sampai, dibersihkan, dan dipotong 200 karakter');
 
+  const mulai = [];
+  for (const [i, a] of anggota.entries()) a.ws.onmessage = (e) => JSON.parse(e.data).j === 'mulai' && mulai.push(i);
+  const kirim = (i, isi) => anggota[i].ws.send(JSON.stringify(isi));
+  kirim(0, { j: 'mulai' });
+  for (const i of [1, 2, 3]) kirim(i, { j: 'siap', siap: true });
+  kirim(1, { j: 'mulai' });
+  await tunggu(300);
+  assert.deepEqual(mulai, []);
+  kirim(0, { j: 'mulai' });
+  await tunggu(300);
+  assert.deepEqual(mulai.sort(), [0, 1, 2, 3]);
+  assert.equal(anggota[0].pesan.bermain, false);
+  console.log('LOLOS  permainan hanya dimulai oleh host, dan hanya setelah semua anggota siap');
+
   anggota[3].ws.close();
   await tunggu(300);
   const ganti = await sambung(kode, { nama: 'Pengganti' });
   assert.equal(ganti.pesan.anggota.length, 4);
+  assert.equal(ganti.pesan.bermain, true);
   assert.equal((await sambung(kode, { versi: '0' })).tutup, 4400);
   assert.equal((await sambung(kode, { nama: '  \u200b ' })).tutup, 4422);
   console.log('LOLOS  tempat kosong bisa diisi lagi, versi beda dan nama kosong ditolak');

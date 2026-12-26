@@ -1,7 +1,7 @@
 // Empat tab di satu mesin: sinkron posisi, voice menurut jarak, monster, dan pemain yang pergi.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, keadaan, nyalakanServer, sampai, tunggu, turun } from './alat.mjs';
+import { bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, keadaan, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
 
 const NAMA = ['Raka', 'Sinta', 'Bima', 'Laras'];
 const jarak = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -52,7 +52,7 @@ try {
   const kode = await buatTim(tab[0]);
   for (const t of tab.slice(1)) {
     await gabung(t, kode);
-    await t.waitForSelector('#turun');
+    await t.waitForSelector('#siap');
   }
 
   // Kalibrasi memakai mikrofon tiruan Chrome yang berbunyi setiap detik.
@@ -63,7 +63,15 @@ try {
   await sinta.getByText('Kalibrasi ulang').waitFor({ timeout: 12_000 });
   lolos('mikrofon tiruan menyala dan terkalibrasi di lobi');
 
-  for (const t of tab) await turun(t);
+  assert.ok(await tab[0].isDisabled('#turun'));
+  assert.ok(!(await sinta.isVisible('#turun')));
+  await sinta.click('#siap');
+  await tab[0].getByText('Menunggu Bima, Laras siap.').waitFor();
+  await sinta.click('#siap');
+  await tab[0].getByText('Menunggu Sinta, Bima, Laras siap.').waitFor();
+  await tab[0].screenshot({ path: `${FOLDER_GAMBAR}/lobi-siap.png` });
+  await mulai(...tab);
+  lolos('tombol siap bisa dibatalkan, dan hanya host yang bisa memulai setelah semua siap');
   await sampai('semua melihat empat pemain', async () => (await Promise.all(tab.map(keadaan))).every((k) => k.dunia?.pemain.length === 4));
   const id = (await Promise.all(tab.map(keadaan))).map((k) => k.id);
 
@@ -108,8 +116,8 @@ try {
   await pindahMonster(tab[0], 0, -5.4);
   await tunggu(500);
   for (let i = 0; i < 12; i++) {
-    const { monster } = (await keadaan(tab[2])).dunia;
-    assert.ok(['kembali', 'patroli'].includes(monster.keadaan), `monster ${monster.keadaan}`);
+    const { monster, pemain } = (await keadaan(tab[2])).dunia;
+    assert.ok(['kembali', 'patroli'].includes(monster.keadaan), `putaran ${i}: ${JSON.stringify({ monster, pemain: pemain.map(({ id, x, z, jongkok, jarakSuara, volume }) => ({ id, x, z, jongkok, jarakSuara, volume })) })}`);
     await tunggu(500);
   }
   lolos('monster tetap berpatroli selama 6 detik di dekat empat pemain yang diam dan jongkok');

@@ -32,6 +32,8 @@ export class LayarMain {
   private readonly barisTeman = new Map<number, HTMLElement>();
   private readonly mik = el('p', { class: 'mik' });
   private readonly luka = el('div', { class: 'luka' });
+  /** Browser hanya mengunci kursor setelah pemain mengeklik, jadi yang dimulai host perlu diajak dulu. */
+  private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() }, 'Permainan dimulai. Klik untuk bangun.');
   private readonly menu: HTMLElement;
   private readonly tempatMode = el('div');
   private readonly daftarBisu = el('ul', { class: 'anggota' });
@@ -49,11 +51,18 @@ export class LayarMain {
         ),
       ),
     );
-    this.unsur = el('main', { class: 'layar main' }, this.luka, el('div', { class: 'bidik' }), this.teman, this.telinga.svg, this.mik, this.tempatObrolan, this.menu);
+    this.unsur = el('main', { class: 'layar main' }, this.luka, el('div', { class: 'bidik' }), this.teman, this.telinga.svg, this.mik, this.tempatObrolan, this.menu, this.ajakan);
+    this.ajakan.hidden = true;
   }
 
   aturMenu(terbuka: boolean): void {
     this.menu.hidden = !terbuka;
+    this.ajakan.hidden = true;
+  }
+
+  ajak(): void {
+    this.menu.hidden = true;
+    this.ajakan.hidden = false;
   }
 
   aturMode(mode: ModeBicara): void {

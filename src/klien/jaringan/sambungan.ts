@@ -34,10 +34,10 @@ export class Sambungan {
     ws.addEventListener('close', () => this.akhiri());
   }
 
-  static buka(kode: string, nama: string): Promise<{ sambungan: Sambungan; masuk: PesanMasuk }> {
+  static buka(kode: string, nama: string, bermain = false): Promise<{ sambungan: Sambungan; masuk: PesanMasuk }> {
     const url = new URL('/api/sambung', ALAMAT_SERVER);
     url.protocol = url.protocol.replace('http', 'ws');
-    url.search = new URLSearchParams({ kode, nama, versi: VERSI_PERMAINAN }).toString();
+    url.search = new URLSearchParams({ kode, nama, versi: VERSI_PERMAINAN, ...(bermain && { bermain: '1' }) }).toString();
     return new Promise((selesai, gagal) => {
       const ws = new WebSocket(url);
       const sambungan = new Sambungan(ws);

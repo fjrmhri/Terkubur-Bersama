@@ -114,11 +114,11 @@ export class Adegan {
     this.tangan.visible = false;
     this.cahayaSaya.intensity = 0;
     this.monster.grup.visible = false;
-    this.selaraskan(anggota.map((a) => a.id), (id) => anggota.find((a) => a.id === id)!.tempat);
+    this.selaraskan(anggota.map((a) => a.id), anggota);
     const berdiri = [[-2.1, -0.9], [-0.2, -2.3], [-1.75, 0.9], [1.9, -0.9]] as const;
     for (const a of anggota) {
       const [x, z] = berdiri[a.tempat] ?? berdiri[0];
-      this.pemain.get(a.id)?.gerak({ x, y: TINGGI_UNDAKAN, z, putar: Math.atan2(x, z), angguk: -0.35, jongkok: false }, this.waktu, dt, 0.35);
+      this.pemain.get(a.id)?.gerak({ x, y: TINGGI_UNDAKAN, z, putar: Math.atan2(x, z), angguk: -0.35, jongkok: false }, this.waktu, dt, this.kamera.position, 0.35);
     }
     const s = Math.sin(this.waktu * 0.09) * 0.32;
     this.kamera.position.set(Math.sin(s + 0.62) * 5.1, 1.75 + Math.sin(this.waktu * 0.21) * 0.07, Math.cos(s + 0.62) * 5.1);
@@ -133,8 +133,8 @@ export class Adegan {
     this.waktu += dt;
     if (this.kamera.view) this.kamera.clearViewOffset();
     const teman = dunia?.pemain.filter((p) => p.id !== idSaya) ?? [];
-    this.selaraskan(teman.map((p) => p.id), (id) => anggota.find((a) => a.id === id)?.tempat ?? 0);
-    for (const p of teman) this.pemain.get(p.id)?.gerak(p, this.waktu, dt);
+    this.selaraskan(teman.map((p) => p.id), anggota);
+    for (const p of teman) this.pemain.get(p.id)?.gerak(p, this.waktu, dt, this.kamera.position);
     this.monster.grup.visible = !!dunia;
     if (dunia) this.monster.gerak(dunia.monster, this.lantai(dunia.monster.x, dunia.monster.z), this.waktu, dt);
     this.gerakKamera(dt, saya);
@@ -159,7 +159,7 @@ export class Adegan {
     this.cahayaSaya.intensity = 10 * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
   }
 
-  private selaraskan(id: number[], tempat: (id: number) => number): void {
+  private selaraskan(id: number[], anggota: readonly Anggota[]): void {
     for (const [i, r] of this.pemain) {
       if (id.includes(i)) continue;
       r.lepas();
@@ -167,8 +167,9 @@ export class Adegan {
     }
     for (const i of id) {
       if (this.pemain.has(i)) continue;
-      const n = tempat(i) % WARNA_PEMAIN.length;
-      const r = new RupaPemain(WARNA_PEMAIN[n]!, this.cahayaPemain[n]!);
+      const a = anggota.find((b) => b.id === i);
+      const n = (a?.tempat ?? 0) % WARNA_PEMAIN.length;
+      const r = new RupaPemain(WARNA_PEMAIN[n]!, a?.nama ?? '', this.cahayaPemain[n]!);
       this.pemain.set(i, r);
       this.adegan.add(r.grup);
     }

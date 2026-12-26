@@ -40,7 +40,8 @@ Hal yang tidak dijawab `docs/desain.md`, beserta pilihan paling sederhana yang d
 
 | Hal | ASUMSI |
 | --- | --- |
-| Masuk ruangan | Setiap pemain masuk sendiri dari lobi, tanpa menunggu host menekan tombol. |
+| Mulai permainan | Permintaan pemilik: setiap pemain menekan Siap, dan hanya host yang bisa memulai setelah semua siap. Pemain yang datang setelah dimulai bisa menyusul sendiri. |
+| Nama di atas kepala | Permintaan pemilik. Terlihat penuh sampai 9 m, hilang di 18 m, dan tertutup dinding supaya tidak membocorkan posisi. |
 | Penentuan host | Anggota yang paling lama berada di room. |
 | Host keluar | Anggota tertua berikutnya melanjutkan dari keadaan terakhir yang diterimanya. Salinan berkala dan undian ulang dikerjakan di tahap 6. |
 | Pemain hilang | Dilaporkan ke server setelah 7 detik tanpa data, dan dihapus paling lambat 10 detik. |
