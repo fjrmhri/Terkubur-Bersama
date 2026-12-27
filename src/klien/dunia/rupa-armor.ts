@@ -77,8 +77,11 @@ const HIASAN: Record<IdArmor, (c: Corak) => BufferGeometry[]> = {
   ],
 };
 
+/** Dada manusia lebih lebar daripada tebalnya, jadi bentuk bundarnya dipipihkan. */
+const PIPIH = [0.78, 1, 0.6] as const;
+
 /** Armor yang menempel di badan pemain. */
-export const buatArmor3d = (id: IdArmor): Mesh => gabungBersama(`armor:${id}`, () => [...DASAR[ARMOR[id].kelas](CORAK[id]), ...HIASAN[id](CORAK[id])]);
+export const buatArmor3d = (id: IdArmor): Mesh => gabungBersama(`armor:${id}`, () => [...DASAR[ARMOR[id].kelas](CORAK[id]), ...HIASAN[id](CORAK[id])].map((g) => g.scale(...PIPIH)));
 
 const SKALA_MEJA = 0.52;
 

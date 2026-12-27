@@ -72,6 +72,8 @@ try {
   // Gelap Total: jarak pandang 3 meter tanpa obor, 10 meter dengan obor.
   await raka.evaluate(() => { const k = window.uji.sesi.simulasi; k.tim.ekspedisi.anomali = ['gelapTotal']; k.tim.versi++; k.hitungSemua(); });
   await sinta.locator('.anomali .kena', { hasText: 'Gelap Total' }).waitFor();
+  // Ikonnya tetap terlihat walau kartu barang sedang tampil.
+  assert.ok(await sinta.locator('.anomali .kena .ikon').isVisible());
   await sampai('gelap', async () => Math.abs((await pandang(sinta)) - 3) < 0.2);
   await sinta.screenshot({ path: `${FOLDER_GAMBAR}/gelap-total.png` });
   await sinta.keyboard.press('2');

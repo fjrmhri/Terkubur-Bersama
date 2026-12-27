@@ -280,7 +280,10 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 
 /* Pilihan kartu, cabang, dan hasil */
 .pilihan-tim { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.2rem; overflow: auto; background: rgb(10 8 7 / 0.86); pointer-events: auto; }
-.main:has(.tawaran:not([hidden])) .anomali,
+/* Di atas kartu barang, anomali tersisa ikonnya saja. */
+.main:has(.tawaran:not([hidden])) .anomali { display: flex; }
+.main:has(.tawaran:not([hidden])) .anomali li > span { display: none; }
+.main:has(.anomali li) .tawaran { top: max(3.9rem, calc(50% - 19.5rem)); }
 .main:has(:is(.panel-tim, .peta-kini):not([hidden])) :is(.tawaran, .petunjuk-baru, .petunjuk, .kabar) { visibility: hidden; }
 .main:has(.pilihan-tim:not([hidden])) :is(.bidik, .tim, .tengah-bawah, .mik, .senjata, .tawaran, .petunjuk, .bekal, .anomali, .pengaruh) { visibility: hidden; }
 .babak { display: grid; gap: 1rem; width: min(74rem, 100%); }
@@ -512,6 +515,7 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 /* Panel FPS berada di pojok kanan atas, jadi yang lain memberi tempat. */
 .ada-fps .anomali { top: 3.6rem; }
 .ada-fps .tawaran { top: max(3.4rem, calc(50% - 19.5rem)); }
+.ada-fps .main:has(.anomali li) .tawaran { top: max(6.2rem, calc(50% - 19.5rem)); }
 .ada-fps .pilihan-tim:not([hidden]) { padding-top: 2.4rem; }
 .ada-fps:has(.pilihan-tim:not([hidden])) .panel-fps > span { display: none; }
 /* Di jendela sempit, keterangannya turun ke bawah bilah nyawa bos. */

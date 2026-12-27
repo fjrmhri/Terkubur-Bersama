@@ -1,13 +1,16 @@
-import { BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, MeshLambertMaterial, PointLight, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, type BufferGeometry, type Mesh, type Vector3 } from 'three';
+import { CanvasTexture, Color, Group, Matrix4, MeshLambertMaterial, PointLight, Sprite, SpriteMaterial, Vector3, type BufferGeometry, type Material, type Mesh } from 'three';
 import { BADAN } from '../../data/gerak';
-import { dataKostum, type DataKostum, type IdKostum } from '../../data/hadiah';
+import type { IdKostum } from '../../data/hadiah';
 import type { IdArmor } from '../../data/armor';
 import { ATURAN_ISYARAT, type Isyarat } from '../../data/isyarat';
-import { DATA_JENIS, SENJATA, type IdSenjata } from '../../data/senjata';
+import { DATA_JENIS, SENJATA, type IdSenjata, type JenisSenjata } from '../../data/senjata';
 import { JALUR_ISYARAT } from '../antarmuka/ikon';
-import { BAHAN_DASAR, gabung, olah } from './bentuk';
+import { BAHAN_DASAR, gabung, gabungBersama, warnaiTitik } from './bentuk';
 import { buatArmor3d } from './rupa-armor';
-import { lentera, type Api } from './rupa-ruangan';
+import { GANTUNG, lentera, lenteraJauh } from './lentera';
+import { BAHU, buatPakaian, LEHER, type Pakaian } from './pakaian';
+import type { Api } from './rupa-ruangan';
+import { BAHAN_TUBUH, betis, GENGGAMAN, KAKI, lenganBawah, halus, paha, pindah, selongsong, tangan, telapakKaki, TITIK_SENJATA, wajah, WARNA_TUBUH, type Rinci, type SikapTangan } from './tubuh-manusia';
 import { lapisi, PancaranTanda, PitaJejak } from './efek-tanda';
 import type { KumpulanPendar } from './pendar';
 import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
@@ -16,11 +19,22 @@ import type { Tanda } from '../../data/tanda';
 /** Warna kain dan nama menurut tempat 0 sampai 3. */
 export const WARNA_PEMAIN = ['#D9A441', '#6AA5CC', '#D0654C', '#93B058'] as const;
 
-const BAHAN_HANTU = new MeshLambertMaterial({ color: 0x9fc3d6, emissive: 0x2c4a5c, flatShading: true, transparent: true, opacity: 0.42, depthWrite: false });
-const KAIN = 0x2b2723;
-const KAIN_GELAP = 0x191613;
-const KULIT = 0x8f8069;
+const BAHAN_HANTU = new MeshLambertMaterial({ color: 0x9fc3d6, emissive: 0x2c4a5c, transparent: true, opacity: 0.42, depthWrite: false });
+const BAHAN_BADAN: ReadonlySet<Material> = new Set([BAHAN_DASAR, BAHAN_TUBUH, BAHAN_HANTU]);
 
+/** Batas memakai bentuk ringkas, dalam meter. Selisihnya mencegah bentuknya berganti-ganti di tepi batas. */
+const JARAK_RINGKAS = { mulai: 9, selesai: 8 };
+/** Bagian badan yang sama untuk semua orang, dalam dua kerincian. */
+const bagian = (nama: string, buat: (tingkat: Rinci) => BufferGeometry[]): [Mesh, BufferGeometry] => [
+  gabungBersama(`orang:${nama}`, () => buat(1), BAHAN_TUBUH),
+  gabungBersama(`orang:${nama}:jauh`, () => buat(0), BAHAN_TUBUH).geometry,
+];
+
+/** Sedekat ini dengan api lentera, kulitnya akan memutih kalau tidak digelapkan. */
+const redupkan = (g: BufferGeometry[], kali: number): BufferGeometry[] => g.map((b) => warnaiTitik(b, (_, w) => w.multiplyScalar(kali)));
+
+const NOL = new Vector3();
+const SAMPAI = new Vector3();
 const TINGGI_NAMA = 0.17;
 const JARAK_NAMA = { hilang: 18 };
 export const JANGKAU_LENTERA = 11;
@@ -130,16 +144,23 @@ const LENGAN_ISYARAT: Record<Isyarat, (t: number) => [angkat: number, samping: n
   kumpul: (t) => [2.95 + Math.cos(t * 6) * 0.2, Math.sin(t * 6) * 0.35],
 };
 
-/** Hiasan kostum di atas tudung. Titik nolnya di leher. */
-const HIASAN_KEPALA: Record<NonNullable<DataKostum['hiasan']>, (warna: number) => BufferGeometry[]> = {
-  mahkota: (warna) => [
-    olah(new CylinderGeometry(0.17, 0.155, 0.08, 9, 1, true), { warna, goyang: 0.008, posisi: [0, 0.33, 0.02] }),
-    ...Array.from({ length: 6 }, (_, i) => olah(new ConeGeometry(0.035, 0.13, 4), { warna, posisi: [Math.cos((i / 6) * Math.PI * 2) * 0.165, 0.42, 0.02 + Math.sin((i / 6) * Math.PI * 2) * 0.165] })),
-  ],
-  tanduk: () => [-1, 1].flatMap((s) => [[0.16, 0.42, 0.4, 0.45], [0.3, 0.6, 0.26, 0.9], [0.27, 0.62, 0.3, -0.05]].map(([x, y, l, m]) => olah(new CylinderGeometry(0.012, 0.024, l!, 5), { warna: 0x8a7a58, putar: [0, 0, -s * m!], posisi: [s * x!, y!, 0.04] }))),
-  topi: (warna) => [olah(new CylinderGeometry(0.36, 0.38, 0.03, 12), { warna, goyang: 0.02, posisi: [0, 0.29, 0.02] }), olah(new ConeGeometry(0.2, 0.22, 9), { warna, goyang: 0.015, posisi: [0, 0.4, 0.02] })],
-  bulu: (warna) => Array.from({ length: 11 }, (_, i) => olah(new ConeGeometry(0.045, 0.3, 4), { warna: i % 2 ? warna : 0x1b1e26, goyang: 0.01, putar: [0.9, ((i - 5) / 5) * 1.9, 0], posisi: [Math.sin(((i - 5) / 5) * 1.9) * 0.2, -0.02, Math.cos(((i - 5) / 5) * 1.9) * 0.2] })),
-  rantai: (warna) => Array.from({ length: 10 }, (_, i) => olah(new TorusGeometry(0.035, 0.012, 4, 7), { warna, putar: [i % 2 ? 1.2 : 0, 0, 0], posisi: [Math.sin((i / 10) * Math.PI * 2) * 0.24, -0.12 - Math.max(0, Math.cos((i / 10) * Math.PI * 2)) * 0.12, -Math.cos((i / 10) * Math.PI * 2) * 0.24] })),
+const LENGAN = { atas: 0.29, bawah: 0.26, bahu: 0.18 };
+/** Tekukan siku saat diam menurut senjatanya, dalam radian. */
+const TEKUK_SIKU: Record<JenisSenjata, number> = { pedang: 0.7, perisai: 0.7, busur: 0.7, mage: 1.35, scholar: 1.35, lonceng: 1.2, buku: 2.2 };
+/** Letak pergelangan dari titik pegang senjata. */
+const PERGELANGAN = { kepal: GENGGAMAN.clone().negate(), sangga: new Vector3(0.012, -0.235, 0) };
+/** Lengan kiri terulur ke depan memegang lentera: letak siku, pergelangan, dan gagangnya dari bahu. */
+const KIRI = { siku: new Vector3(-0.07, -0.235, -0.1), gagang: new Vector3(0, -0.17, -0.42), tunduk: 0.35 };
+/** Letak lentera di ikat pinggang saat tangan kirinya memegang perisai. */
+const LENTERA_PINGGANG = new Vector3(-0.05, -0.34, 0.03);
+/** Badan tidak sebundar jubah lama, jadi perisainya ikut merapat. */
+const PERISAI_KIRI = { tahan: -0.55, biasa: -0.45 };
+
+/** Lengan baju dari bahu ke siku. */
+const lenganAtas = (bahu: Vector3, siku: Vector3, tingkat: Rinci) => {
+  const di = (t: number, r: number) => [bahu.x + (siku.x - bahu.x) * t, bahu.y + (siku.y - bahu.y) * t, bahu.z + (siku.z - bahu.z) * t, r, r] as const;
+  if (!tingkat) return [halus(selongsong([di(0.05, 0.055), di(0.5, 0.06), di(1.06, 0.056)], { sisi: 5 }), { warna: WARNA_TUBUH.baju })];
+  return [halus(selongsong([di(-0.02, 0.04), di(0.14, 0.062), di(0.5, 0.06), di(0.9, 0.058), di(1.06, 0.052), di(1.16, 0.03)], { sisi: 8, tutup: 'ujung', lipat: (i, s) => 1 + Math.sin(s * 3 + i * 1.7) * 0.045 }), { warna: WARNA_TUBUH.baju, ragam: 0.12 }, 0.8)];
 };
 
 /** Yang dibutuhkan untuk menggerakkan satu orang. Bagian tempur boleh kosong, misalnya di lobi. */
@@ -176,11 +197,20 @@ export class RupaPemain {
   private readonly warna: Color;
   /** Jubah dan tudung, dibuat ulang saat kostumnya diganti. */
   private pakaian: Mesh[] = [];
+  private mantel: Mesh | null = null;
   private idKostum: IdKostum | null = null;
   private readonly kepala = new Group();
   private readonly tangan = new Group();
   private readonly lenganKanan = new Group();
-  private readonly lampu: Group;
+  private readonly siku = new Group();
+  /** Telapak kanan bersama senjatanya. Titik nolnya di gagang. */
+  private readonly telapak = new Group();
+  private jari: Mesh | null = null;
+  private sikapTangan: SikapTangan | null = null;
+  /** Putaran lengan kanan yang sudah dihaluskan. */
+  private readonly sendi = { x: 0, y: 0, z: 0, siku: 0.3, pegang: -Math.PI / 2, puntir: 0 };
+  /** Lentera beserta gagangnya, tergantung lurus ke bawah. */
+  private readonly lampu = new Group();
   private senjata: Senjata3d | null = null;
   private tanda: Tanda | null = null;
   private pancaran: PancaranTanda | null = null;
@@ -193,7 +223,14 @@ export class RupaPemain {
   private arahAyun = 1;
   private rebah = 0;
   private hantu = false;
-  private readonly kaki: Mesh[] = [];
+  /** Bagian yang diganti bentuk ringkasnya saat jauh dari kamera. */
+  private readonly berlapis = new Map<Mesh, readonly [dekat: BufferGeometry, jauh: BufferGeometry]>();
+  private jauh = false;
+  private readonly tungkai = new Group();
+  private readonly kaki: { paha: Mesh; betis: Mesh; telapak: Mesh }[] = [];
+  private arahLangkah = 0;
+  private arahFase = 1;
+  private readonly lenganKiri: Mesh;
   private readonly api: Api;
   private readonly papan: Sprite;
   private readonly tandaIsyarat = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false }));
@@ -213,37 +250,55 @@ export class RupaPemain {
     // Cahaya lentera jingga memakan hijau dan biru. Diimbangi supaya warna pemain tetap bisa dibedakan.
     this.warna = new Color(warnaNama).multiply(new Color(0.3, 0.6, 1.7));
     this.kenakan(null);
-    this.kepala.position.y = 1.46;
+    this.kepala.position.y = LEHER;
+    this.kepala.add(this.lapisi(...bagian('wajah', (t) => redupkan(wajah(t), 0.55))));
 
-    const lengan = gabung([
-      olah(new CylinderGeometry(0.1, 0.06, 0.5, 6), { warna: KAIN, goyang: 0.015, putar: [1.25, 0, 0], posisi: [0, 0, -0.22] }),
-      olah(new BoxGeometry(0.07, 0.08, 0.1), { warna: KULIT, goyang: 0.01, posisi: [0, -0.08, -0.48] }),
-    ]);
-    // Bahunya di titik nol, lengannya menggantung ke bawah.
-    const kanan = gabung([
-      olah(new CylinderGeometry(0.1, 0.07, 0.55, 6), { warna: KAIN, goyang: 0.015, posisi: [0, -0.24, 0] }),
-      olah(new BoxGeometry(0.07, 0.1, 0.08), { warna: KULIT, goyang: 0.012, posisi: [0, -0.54, 0] }),
-    ]);
-    this.lenganKanan.add(kanan);
-    this.lenganKanan.position.set(0.26, 1.3, 0);
-    const { grup: lampu, api } = lentera();
+    // Punggung tangan kiri menghadap ke atas, dan ibu jarinya ke kanan.
+    const letak = new Matrix4().makeRotationX(KIRI.tunduk).setPosition(KIRI.gagang)
+      .multiply(new Matrix4().makeBasis(new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)))
+      .multiply(new Matrix4().makeTranslation(-GENGGAMAN.x, -GENGGAMAN.y, -GENGGAMAN.z));
+    this.lenganKiri = this.lapisi(...bagian('lengan-kiri', (tingkat) => [
+      ...lenganAtas(NOL, KIRI.siku, tingkat),
+      ...redupkan(lenganBawah(new Vector3().applyMatrix4(letak), KIRI.siku, [1, 0, 0], tingkat), 0.7),
+      ...redupkan(tangan('kepal', tingkat).map((g) => pindah(g, letak)), 0.36),
+    ]));
+    const { grup: lampu, rangka, api } = lentera();
+    this.lapisi(rangka, gabungBersama('lentera:jauh', lenteraJauh).geometry);
     this.api = api;
-    this.lampu = lampu;
-    lampu.position.set(0, -0.42, -0.5);
-    this.tangan.add(lengan, lampu);
-    this.tangan.position.set(-0.25, 1.22, 0);
-    for (const x of [-0.12, 0.12]) {
-      const k = gabung([olah(new BoxGeometry(0.12, 0.14, 0.28), { warna: KAIN_GELAP, goyang: 0.015, posisi: [0, 0.07, -0.05] })]);
-      k.position.x = x;
-      this.kaki.push(k);
+    lampu.position.y = -GANTUNG;
+    this.lampu.add(lampu);
+    this.lampu.position.copy(KIRI.gagang);
+    this.tangan.add(this.lenganKiri, this.lampu);
+    this.tangan.position.set(-LENGAN.bahu, BAHU - 0.015, 0);
+
+    // Bahunya di titik nol, lengannya menggantung ke bawah.
+    this.lenganKanan.add(this.lapisi(...bagian('lengan', (t) => lenganAtas(NOL, new Vector3(0, -LENGAN.atas, 0), t))), this.siku);
+    this.siku.position.y = -LENGAN.atas;
+    this.siku.add(this.lapisi(...bagian('siku', (t) => lenganBawah(new Vector3(0, -LENGAN.bawah, 0), NOL, [1, 0, 0], t))), this.telapak);
+    this.lenganKanan.position.set(LENGAN.bahu, BAHU - 0.015, 0);
+    this.aturTelapak('lemas');
+    for (const x of [-KAKI.jarak, KAKI.jarak]) {
+      const p = this.lapisi(...bagian('paha', paha));
+      const b = this.lapisi(...bagian('betis', betis));
+      p.position.x = x;
+      b.position.y = -KAKI.paha;
+      const t = this.lapisi(...bagian('telapak-kaki', telapakKaki));
+      t.position.y = -KAKI.betis;
+      b.add(t);
+      p.add(b);
+      this.tungkai.add(p);
+      this.kaki.push({ paha: p, betis: b, telapak: t });
     }
+    // Bayangan bagian kecil tidak terbaca di tanah.
+    const berbayang = new Set([...this.pakaian, ...this.kaki.flatMap((k) => [k.paha, k.betis])]);
+    for (const m of this.berlapis.keys()) m.castShadow = berbayang.has(m);
     this.badan.add(this.kepala, this.tangan, this.lenganKanan);
     this.papan = papanNama(nama, warnaNama);
     this.tandaIsyarat.visible = false;
     this.tandaIsyarat.scale.setScalar(0.34);
     this.tandaBicara.visible = this.ucapan.visible = false;
     this.tandaBicara.scale.setScalar(0.24);
-    this.grup.add(this.badan, ...this.kaki, this.papan, this.tandaIsyarat, this.tandaBicara, this.ucapan);
+    this.grup.add(this.badan, this.tungkai, this.papan, this.tandaIsyarat, this.tandaBicara, this.ucapan);
     this.pasangCahaya(cahaya);
   }
 
@@ -256,7 +311,6 @@ export class RupaPemain {
     }
     this.cahaya = cahaya;
     if (!cahaya) return;
-    cahaya.position.set(-0.25, 1.05, -0.62);
     this.grup.add(cahaya);
   }
 
@@ -270,10 +324,10 @@ export class RupaPemain {
     this.senjata?.kiri?.removeFromParent();
     this.senjata = id ? buatSenjata3d(id) : null;
     if (this.senjata) {
-      this.senjata.utama.position.set(0, -0.56, 0);
-      this.lenganKanan.add(this.senjata.utama);
+      this.telapak.add(this.senjata.utama);
+      this.senjata.utama.position.copy(TITIK_SENJATA[SENJATA[id!].jenis] ?? NOL);
       if (this.senjata.kiri) {
-        this.senjata.kiri.position.set(0, -0.12, -0.42);
+        this.senjata.kiri.position.set(0, -0.26, PERISAI_KIRI.biasa);
         this.tangan.add(this.senjata.kiri);
       }
       if (tanda) {
@@ -284,7 +338,8 @@ export class RupaPemain {
         this.pita = new PitaJejak(tanda, jenis);
       }
     }
-    this.lampu.position.set(this.senjata?.kiri ? -0.12 : 0, this.senjata?.kiri ? -0.5 : -0.42, this.senjata?.kiri ? 0.05 : -0.5);
+    this.aturTelapak(!id ? 'lemas' : SENJATA[id].jenis === 'buku' ? 'sangga' : 'kepal');
+    this.lampu.position.copy(this.senjata?.kiri ? LENTERA_PINGGANG : KIRI.gagang);
   }
 
   aturKostum(id: IdKostum | null): void {
@@ -293,35 +348,50 @@ export class RupaPemain {
 
   private kenakan(id: IdKostum | null): void {
     this.idKostum = id;
+    this.lepasPakaian();
+    const [dekat, jauh] = ([1, 0] as const).map((t) => buatPakaian(id, this.warna, t)) as [Pakaian, Pakaian];
+    const [b, m, t] = (['badan', 'mantel', 'tudung'] as const).map((n) => this.lapisi(gabung(dekat[n], BAHAN_TUBUH), gabung(jauh[n], BAHAN_TUBUH).geometry)) as [Mesh, Mesh, Mesh];
+    m.position.y = BAHU;
+    this.pakaian = [b, m, t];
+    this.mantel = m;
+    this.badan.add(b, m);
+    this.kepala.add(t);
+  }
+
+  private lepasPakaian(): void {
     for (const p of this.pakaian) {
       p.removeFromParent();
-      p.geometry.dispose();
+      for (const g of this.berlapis.get(p)!) g.dispose();
+      this.berlapis.delete(p);
     }
-    const { warna } = this;
-    const k = id && dataKostum(id);
-    const kain = k ? k.kain : KAIN;
-    const profil = [[0.4, 0.12], [0.37, 0.35], [0.29, 0.75], [0.25, 1.05], [0.27, 1.25], [0.21, 1.4], [0.1, 1.48]].map(([r, y]) => new Vector2(r, y));
-    const jubah = gabung([
-      olah(new LatheGeometry(profil, 9), { warna: kain, goyang: 0.035, ragam: 0.25 }),
-      olah(new LatheGeometry([[0.275, 0.92], [0.285, 0.99]].map(([r, y]) => new Vector2(r, y)), 9), { warna, goyang: 0.008 }),
-      olah(new BoxGeometry(0.09, 0.5, 0.03), { warna, goyang: 0.012, posisi: [0.1, 0.68, -0.3], putar: [-0.12, 0, 0.06] }),
-      // Kain kafan yang terseret di belakang.
-      olah(new BoxGeometry(0.5, 0.9, 0.05, 3, 4, 1), { warna: k ? k.kain : KAIN_GELAP, goyang: 0.05, posisi: [0, 0.72, 0.3], putar: [0.22, 0, 0] }),
-      ...(k ? [
-        olah(new LatheGeometry([[0.41, 0.13], [0.395, 0.22]].map(([r, y]) => new Vector2(r, y)), 9), { warna: k.pinggir, goyang: 0.02 }),
-        olah(new LatheGeometry([[0.285, 1.24], [0.215, 1.42]].map(([r, y]) => new Vector2(r, y)), 9), { warna: k.pinggir, goyang: 0.015 }),
-      ] : []),
-    ]);
-    const tudung = gabung([
-      olah(new IcosahedronGeometry(0.21, 1), { warna: kain, goyang: 0.02, skala: [0.95, 1.12, 1.1], posisi: [0, 0.12, 0.03] }),
-      olah(new TorusGeometry(0.135, 0.035, 5, 9), { warna, goyang: 0.008, skala: [1, 1.2, 1], posisi: [0, 0.1, -0.16], putar: [-0.12, 0, 0] }),
-      olah(new SphereGeometry(0.13, 7, 6), { warna: 0x050404, skala: [0.95, 1.15, 0.6], posisi: [0, 0.1, -0.15] }),
-      olah(new BoxGeometry(0.08, 0.05, 0.04), { warna: KULIT, goyang: 0.01, posisi: [0, 0.015, -0.2] }),
-      ...(k?.hiasan ? HIASAN_KEPALA[k.hiasan](k.pinggir) : []),
-    ]);
-    this.pakaian = [jubah, tudung];
-    this.badan.add(jubah);
-    this.kepala.add(tudung);
+  }
+
+  private lapisi(m: Mesh, jauh: BufferGeometry): Mesh {
+    this.berlapis.set(m, [m.geometry, jauh]);
+    if (this.jauh) m.geometry = jauh;
+    return m;
+  }
+
+  private aturJauh(jauh: boolean): void {
+    if (jauh === this.jauh) return;
+    this.jauh = jauh;
+    for (const [m, [a, b]] of this.berlapis) m.geometry = jauh ? b : a;
+  }
+
+  private aturTelapak(sikap: SikapTangan): void {
+    if (sikap === this.sikapTangan) return;
+    this.sikapTangan = sikap;
+    if (this.jari) {
+      this.jari.removeFromParent();
+      this.berlapis.delete(this.jari);
+    }
+    // Buku ditahan dengan jari tegak di belakang sampulnya.
+    const letak = sikap === 'sangga'
+      ? new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(1, 0, 0), new Vector3(0, -1, 0)).setPosition(PERGELANGAN.sangga)
+      : new Matrix4().makeTranslation(-GENGGAMAN.x, -GENGGAMAN.y, -GENGGAMAN.z);
+    this.jari = this.lapisi(...bagian(`telapak:${sikap}`, (t) => redupkan(tangan(sikap, t).map((g) => pindah(g, letak)), 0.6)));
+    this.jari.castShadow = false;
+    this.telapak.add(this.jari);
   }
 
   /** Armor yang hancur tidak terpasang lagi. */
@@ -370,36 +440,50 @@ export class RupaPemain {
   /** `kuat` adalah terang lentera, 0 sampai 1, dan `pandang` batas jarak pandang dalam meter. */
   gerak(p: SikapPemain, waktu: number, dt: number, mata: Vector3, kuat = 1, pandang = Infinity): void {
     if (this.lalu && dt > 0) {
-      const v = Math.hypot(p.x - this.lalu.x, p.z - this.lalu.z) / dt;
+      const [dx, dz] = [p.x - this.lalu.x, p.z - this.lalu.z];
+      const v = Math.hypot(dx, dz) / dt;
       this.laju += (Math.min(v, 8) - this.laju) * Math.min(1, dt * 10);
+      // Kakinya mengikuti arah jalan. Saat mundur, langkahnya yang dibalik.
+      const sudut = v > 0.4 ? Math.atan2(-dx, -dz) - p.putar : 0;
+      const maju = Math.cos(sudut) >= -0.2;
+      this.arahFase = maju ? 1 : -1;
+      const samping = Math.atan2(Math.sin(sudut) * this.arahFase, Math.abs(Math.cos(sudut)));
+      this.arahLangkah += (Math.max(-0.8, Math.min(0.8, samping)) - this.arahLangkah) * Math.min(1, dt * 9);
     }
     this.lalu = { x: p.x, z: p.z };
     if (!!p.hantu !== this.hantu) this.aturHantu(!!p.hantu);
     this.grup.position.set(p.x, p.y, p.z);
     this.grup.rotation.y = p.putar;
-    this.fase += dt * (2.5 + this.laju * 1.9);
+    this.fase += dt * (2.5 + this.laju * 1.9) * this.arahFase;
     const ayun = Math.min(1, this.laju / 3.5);
     const s = Math.sin(this.fase);
     this.rendah += ((p.jongkok ? 1 : 0) - this.rendah) * Math.min(1, dt * 12);
     this.rendahDuduk += ((p.duduk ? 1 : 0) - this.rendahDuduk) * Math.min(1, dt * 6);
     const tinggi = 1 - this.rendah * (1 - BADAN.tinggiJongkok / BADAN.tinggiBerdiri) - this.rendahDuduk * 0.12;
-    this.badan.scale.y = tinggi;
-    this.badan.position.y = this.hantu ? 0.2 + Math.sin(waktu * 1.4) * 0.08 : Math.abs(s) * 0.035 * ayun + Math.sin(waktu * 1.4) * 0.006;
-    this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25 * (1 - this.rendahDuduk), 0, s * 0.03 * ayun);
-    this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7));
+    const jongkok = this.rendah * (1 - this.rendahDuduk);
+    const condong = 0.03 + 0.1 * ayun + jongkok * 0.62 + this.rendahDuduk * 0.1;
+    const pinggul = this.hantu
+      ? KAKI.pinggul + 0.14 + Math.sin(waktu * 1.4) * 0.08
+      : KAKI.pinggul - 0.015 - ayun * 0.035 - jongkok * 0.46 - this.rendahDuduk * 0.6 + Math.abs(Math.cos(this.fase)) * 0.035 * ayun;
+    // Badan berputar di pinggul, dan saat jongkok pinggulnya mundur supaya tetap seimbang.
+    this.badan.rotation.set(-condong, s * 0.07 * ayun, s * 0.025 * ayun);
+    this.badan.position.set(0, pinggul - KAKI.pinggul * Math.cos(condong), KAKI.pinggul * Math.sin(condong) + jongkok * 0.2);
+    this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7)) + condong * 0.9;
     this.kepala.rotation.z += ((p.miring ?? 0) - this.kepala.rotation.z) * Math.min(1, dt * 7);
-    this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun;
+    this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun + condong - this.rebah * 1.15;
+    this.lampu.rotation.x = condong - this.tangan.rotation.x + s * 0.07 * ayun;
+    // Mantel tergantung lurus ke bawah, lalu tertiup ke belakang saat berlari.
+    this.mantel!.rotation.x = condong * 0.75 - this.laju * 0.045 + Math.sin(waktu * 1.7) * 0.012;
+    this.mantel!.scale.y = 1 - jongkok * 0.36 - this.rendahDuduk * 0.4;
     if (this.isyarat && (this.isyarat.umur += dt) > ATURAN_ISYARAT.lama) this.isyarat = null;
-    this.gerakSenjata(p, dt, s, ayun);
+    this.gerakSenjata(p, dt, s, ayun, condong);
     this.rebah += ((p.jatuh ? 1 : 0) - this.rebah) * Math.min(1, dt * 7);
     this.grup.rotation.x = this.rebah * 1.45;
-    this.kaki.forEach((k, i) => {
-      const f = Math.sin(this.fase + i * Math.PI);
-      k.position.z = f * 0.28 * ayun;
-      k.position.y = Math.max(0, Math.cos(this.fase + i * Math.PI)) * 0.12 * ayun;
-    });
+    this.tungkai.rotation.y = this.arahLangkah;
+    this.kaki.forEach((_, i) => this.langkahkan(i, pinggul, jongkok, ayun));
     this.papan.position.y = 1.86 * tinggi + 0.2;
     const jarak = mata.distanceTo(this.grup.position);
+    this.aturJauh(jarak > (this.jauh ? JARAK_RINGKAS.selesai : JARAK_RINGKAS.mulai));
     const hilang = Math.min(JARAK_NAMA.hilang, pandang * 1.2);
     this.papan.material.opacity = Math.min(1, Math.max(0, (hilang - jarak) / (hilang * 0.5)));
     this.tandaIsyarat.visible = !!this.isyarat;
@@ -415,7 +499,11 @@ export class RupaPemain {
     this.tandaBicara.material.opacity = Math.max(0.35, this.papan.material.opacity) * (0.75 + 0.25 * Math.sin(waktu * 13));
     this.api.gerak(waktu, kuat);
     if (this.cahaya) {
-      this.cahaya.position.y = 1.05 * tinggi;
+      // Cahayanya sedikit di depan apinya, supaya tangan dan lenteranya tidak silau.
+      for (const g of [this.badan, this.tangan]) g.updateMatrix();
+      this.cahaya.position.copy(this.lampu.position).applyMatrix4(this.tangan.matrix).applyMatrix4(this.badan.matrix);
+      this.cahaya.position.y -= 0.22;
+      this.cahaya.position.z -= 0.28;
       const terang = p.terang ?? 0;
       this.cahaya.distance = Math.max(JANGKAU_LENTERA, terang * 1.8);
       this.cahaya.color.set(this.hantu ? 0x8fb8d8 : 0xffab5c);
@@ -427,52 +515,83 @@ export class RupaPemain {
   private aturHantu(hantu: boolean): void {
     this.hantu = hantu;
     this.lampu.visible = !hantu;
-    for (const k of this.kaki) k.visible = !hantu;
+    this.tungkai.visible = !hantu;
     this.badan.traverse((o) => {
       const m = o as Mesh;
-      if (!m.isMesh || (m.material !== BAHAN_DASAR && m.material !== BAHAN_HANTU)) return;
-      m.material = hantu ? BAHAN_HANTU : BAHAN_DASAR;
-      m.castShadow = !hantu;
+      if (!m.isMesh || !BAHAN_BADAN.has(m.material as Material)) return;
+      if (hantu) m.userData.hidup = [m.material, m.castShadow];
+      [m.material, m.castShadow] = hantu ? [BAHAN_HANTU, false] : (m.userData.hidup ?? [m.material, m.castShadow]);
     });
   }
 
-  private gerakSenjata(p: SikapPemain, dt: number, s: number, ayun: number): void {
+  /** Melipat paha dan betis supaya telapaknya sampai di tempat pijaknya. */
+  private langkahkan(i: number, pinggul: number, jongkok: number, ayun: number): void {
+    const { paha, betis, telapak } = this.kaki[i]!;
+    const fase = this.fase + i * Math.PI;
+    const jangkau = Math.min(0.4, this.laju * 0.12);
+    // Telapak terangkat selama bergerak ke depan, yaitu ke -z.
+    const angkat = Math.max(0, -Math.cos(fase)) * 0.15 * ayun;
+    const z = Math.sin(fase) * jangkau + (jongkok * (i ? 0.1 : -0.16) - this.rendahDuduk * 0.44) * (1 - ayun * 0.6);
+    // Kaki yang tertinggal dan kaki yang jongkok bertumpu di ujungnya, jadi tumitnya naik.
+    const jinjit = Math.max(0, Math.sin(fase)) * 0.75 * ayun + jongkok * (i ? 0.75 : 0.2) * (1 - ayun);
+    const y = KAKI.tumit + angkat + Math.sin(jinjit) * 0.15;
+    const [turun, maju] = [pinggul - y, jongkok * 0.2 - z];
+    const [a, b] = [KAKI.paha, KAKI.betis];
+    const jarak = Math.min(a + b - 0.002, Math.max(0.16, Math.hypot(turun, maju)));
+    const naik = Math.atan2(maju, turun) + Math.acos((a * a + jarak * jarak - b * b) / (2 * a * jarak));
+    const lutut = Math.PI - Math.acos((a * a + b * b - jarak * jarak) / (2 * a * b));
+    paha.position.set(paha.position.x, pinggul, jongkok * 0.2);
+    paha.rotation.x = naik;
+    betis.rotation.x = -lutut;
+    telapak.rotation.x = lutut - naik - jinjit;
+  }
+
+  private gerakSenjata(p: SikapPemain, dt: number, s: number, ayun: number, condong: number): void {
     const jenis = this.idSenjata ? SENJATA[this.idSenjata].jenis : null;
     this.ayunan = Math.min(1, this.ayunan + dt / (jenis ? Math.min(0.5, DATA_JENIS[jenis].jeda * 0.8) : 1));
     const t = this.ayunan;
     const pukul = t < 0.35 ? t / 0.35 : 1 - (t - 0.35) / 0.65;
     const ancang = (p.sisaAncang ?? 0) > 0 ? 1 : 0;
     const tarik = p.tarik ?? 0;
-    let x = jenis ? 0.55 : -s * 0.35 * ayun;
+    let x = jenis === 'buku' ? 0.95 : jenis ? 0.55 : -s * 0.35 * ayun + 0.12;
     let y = 0;
+    let siku = jenis ? TEKUK_SIKU[jenis] : 0.3 + 0.35 * ayun;
     if (jenis === 'pedang' || jenis === 'perisai' || jenis === 'lonceng') {
       x += t < 0.35 ? 2.1 * pukul : 0.9 * pukul;
       y = this.arahAyun * (0.5 - t) * 1.6 * (t < 1 ? 1 : 0);
-    } else if (jenis) x += 0.75 * pukul;
-    if (tarik > 0) x = 1.5 + p.angguk;
+      siku *= 1 - 0.6 * pukul;
+    } else if (jenis) x += (jenis === 'buku' ? 0.3 : 0.75) * pukul;
+    if (tarik > 0) [x, siku] = [1.5 + p.angguk, 0.12];
     if (ancang) x = 2.3;
     const menahan = p.menahan || (p.sisaTangkis ?? 0) > 0;
     if (menahan && jenis !== 'perisai') x = 1.5;
     let z = 0;
     if (this.isyarat) {
       [x, z] = LENGAN_ISYARAT[this.isyarat.jenis](this.isyarat.umur);
+      siku = this.isyarat.jenis === 'diam' ? 1.2 : 0.15;
       if (this.isyarat.jenis === 'tunjuk') x += p.angguk;
     }
     const halus = Math.min(1, dt * (this.isyarat ? 12 : 22));
-    const r = this.lenganKanan.rotation;
+    const r = this.sendi;
     r.z += (z - r.z) * halus;
     r.x += (x - r.x) * halus;
     r.y += (y - r.y) * halus;
+    r.siku += (siku - r.siku) * halus;
+    // Senjata tegak lurus lengan bawah, jadi mata pedang mengarah ke depan saat lengan turun.
+    const tegak = jenis === 'pedang' || jenis === 'perisai' ? -1.35 : -0.5;
+    const pegang = !jenis ? -Math.PI / 2 + r.siku / 2 : tarik > 0 || jenis === 'buku' ? -r.x : menahan ? -1.5 : tegak;
+    r.pegang += (pegang - r.pegang) * halus;
+    r.puntir += ((menahan && jenis === 'pedang' ? 1.2 : 0) - r.puntir) * halus;
+    // Tekukan sikunya dibagi dua, supaya letak tangannya tetap di garis bahu yang sama.
+    this.lenganKanan.rotation.set(r.x - r.siku / 2 + condong, r.y, r.z);
+    this.siku.rotation.x = r.siku;
+    this.telapak.rotation.set(r.pegang - r.siku / 2, 0, r.puntir);
+    const pergelangan = SAMPAI.copy(this.sikapTangan === 'sangga' ? PERGELANGAN.sangga : PERGELANGAN.kepal).applyEuler(this.telapak.rotation);
+    this.telapak.position.set(-pergelangan.x, -LENGAN.bawah - pergelangan.y, -pergelangan.z);
     if (this.senjata) {
-      // Senjata tegak lurus lengan bawah, jadi mata pedang mengarah ke depan saat lengan turun.
-      const u = this.senjata.utama.rotation;
-      const tegak = jenis === 'pedang' || jenis === 'perisai' ? -1.35 : -0.5;
-      const sikap = tarik > 0 || jenis === 'buku' ? -r.x : menahan ? -1.5 : tegak;
-      u.x += (sikap - u.x) * halus;
-      u.z += ((menahan && jenis === 'pedang' ? 1.2 : 0) - u.z) * halus;
       this.senjata.tarik(tarik);
       if (this.senjata.kiri) {
-        const z = p.menahan ? -0.55 : -0.42;
+        const z = p.menahan ? PERISAI_KIRI.tahan : PERISAI_KIRI.biasa;
         this.senjata.kiri.position.z += (z - this.senjata.kiri.position.z) * halus;
         this.senjata.kiri.rotation.y = p.menahan ? -0.35 : 0.5;
       }
@@ -492,6 +611,6 @@ export class RupaPemain {
     this.papan.material.dispose();
     this.tandaIsyarat.material.dispose();
     this.grup.removeFromParent();
-    this.grup.traverse((o) => (o as Mesh).geometry?.dispose());
+    this.lepasPakaian();
   }
 }

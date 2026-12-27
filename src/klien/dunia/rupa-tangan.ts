@@ -1,16 +1,16 @@
-import { BoxGeometry, CylinderGeometry, Group, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type BufferGeometry, type Mesh } from 'three';
+import { Group, Matrix4, MeshBasicMaterial, Vector3, type Mesh } from 'three';
 import type { Aksi } from '../../bersama/tubuh';
 import { DATA_JENIS, SENJATA, type IdSenjata, type JenisSenjata } from '../../data/senjata';
 import type { Tanda } from '../../data/tanda';
-import { gabung, olah, panggangCahaya } from './bentuk';
+import { gabung, panggangCahaya } from './bentuk';
 import { lapisi, PancaranTanda, PitaJejak, tengahTanda, TERANG_TANDA, warnaTanda } from './efek-tanda';
 import { KumpulanPendar } from './pendar';
 import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
-import { lentera, type Api, type SumberCahaya } from './rupa-ruangan';
+import { GANTUNG, lentera } from './lentera';
+import type { Api, SumberCahaya } from './rupa-ruangan';
+import { GENGGAMAN, lenganBawah, pindah, tangan, TITIK_SENJATA } from './tubuh-manusia';
 
 const BAHAN = new MeshBasicMaterial({ vertexColors: true, fog: false });
-const KULIT = 0x8a7862;
-const KAIN = 0x3a332c;
 
 /** Waktu 0 sampai 1, lalu geser x, y, z dan putar x, y, z dari sikap diam. */
 type Kunci = readonly [number, number, number, number, number, number, number];
@@ -51,8 +51,12 @@ const GERAK_SERANG: Record<JenisSenjata, (kombo: number) => readonly Kunci[]> = 
 const PITA = { dari: 0.14, sampai: 0.66, langkah: 5 };
 /** Yang keluar dari senjata tangan paling banyak sebagian dari seluruh percikan. */
 const JATAH_TANGAN = 0.35;
-/** Titik gantung lentera dari dasarnya. */
-const GANTUNG = 0.31;
+/** Tangan kiri menelungkup di atas gagang lentera, dan pergelangannya turun sebesar ini, dalam radian. */
+const TUNDUK_KIRI = 0.5;
+/** Buku ditahan dari bawah: letak pergelangannya terhadap tengah punggung buku. */
+const SANGGA_BUKU = new Vector3(0.012, -0.235, 0);
+/** Letak siku dari pergelangan kanan. Buku ditahan dengan lengan yang lebih tegak. */
+const SIKU_KANAN = { biasa: new Vector3(0.13, -0.22, 0.27), buku: new Vector3(0.15, -0.3, 0.16) };
 
 function sikapPada(kunci: readonly Kunci[], t: number, ke: number): number {
   for (let i = 1; i < kunci.length; i++) {
@@ -63,6 +67,12 @@ function sikapPada(kunci: readonly Kunci[], t: number, ke: number): number {
     return a[ke]! + (b[ke]! - a[ke]!) * f * f * (3 - 2 * f);
   }
   return 0;
+}
+
+/** Ayunan benda yang tergantung, dalam radian. */
+interface Ayunan {
+  sudut: number;
+  laju: number;
 }
 
 export interface KeadaanTangan {
@@ -77,7 +87,9 @@ export class RupaTangan {
   readonly grup = new Group();
   private readonly kiri = new Group();
   private readonly kanan = new Group();
-  private readonly lampu: Group;
+  /** Tangan kiri dan lentera, berputar di gagangnya. */
+  private readonly genggaman = new Group();
+  private readonly gantungan = new Group();
   private readonly lenganKiri: Mesh;
   private readonly api: Api;
   private senjata: Senjata3d | null = null;
@@ -101,9 +113,8 @@ export class RupaTangan {
   /** Kecepatan kamera berputar yang sudah dihaluskan, dalam radian per detik. */
   private lajuPutar = 0;
   private lajuAngguk = 0;
-  /** Ayunan lentera yang tergantung. */
-  private sudut = 0;
-  private lajuSudut = 0;
+  private readonly samping: Ayunan = { sudut: 0, laju: 0 };
+  private readonly depan: Ayunan = { sudut: 0, laju: 0 };
   /** Senjata berhenti sekejap saat mengenai. */
   private henti = 0;
   /** Tangan kirinya memegang buku rancangan, bukan lentera. */
@@ -113,19 +124,27 @@ export class RupaTangan {
   private tarikLalu = 0;
 
   constructor() {
-    const { grup, api } = lentera();
-    this.lampu = grup;
+    const { grup, rangka, api } = lentera(true);
     this.api = api;
-    const lentera3d = grup.children[0] as Mesh;
-    lentera3d.material = BAHAN;
-    this.lenganKiri = lengan(-1);
+    rangka.material = BAHAN;
+    // Punggung tangan kiri menghadap ke atas dan ibu jarinya ke kanan.
+    const letak = new Matrix4().makeRotationX(TUNDUK_KIRI)
+      .multiply(new Matrix4().makeBasis(new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)))
+      .multiply(new Matrix4().makeTranslation(-GENGGAMAN.x, -GENGGAMAN.y, -GENGGAMAN.z));
+    const kiri = gabung(tangan('kepal', 2).map((g) => pindah(g, letak)), BAHAN);
+    const pergelangan = new Vector3().applyMatrix4(letak);
+    this.lenganKiri = lengan(pergelangan, pergelangan.clone().add(new Vector3(-0.12, -0.2, 0.27)), [1, 0, 0]);
+    this.genggaman.position.y = this.lenganKiri.position.y = GANTUNG;
+    grup.position.y = -GANTUNG;
+    this.gantungan.add(grup);
+    this.genggaman.add(kiri, this.gantungan);
     // Cahaya lentera sendiri terlalu dekat untuk dihitung per lampu, jadi dipanggang ke warna titik.
-    for (const m of [this.lenganKiri, lentera3d]) {
-      panggangCahaya(m.geometry, new Vector3(0, 0.13, 0));
+    for (const [m, y] of [[this.lenganKiri, GANTUNG], [kiri, GANTUNG], [rangka, 0]] as const) {
+      panggangCahaya(m.geometry, new Vector3(0, 0.13 - y, 0));
       m.castShadow = false;
       m.receiveShadow = false;
     }
-    this.kiri.add(this.lampu, this.lenganKiri);
+    this.kiri.add(this.genggaman, this.lenganKiri);
     this.kanan.visible = false;
     this.grup.add(this.kiri, this.kanan, this.pendar.grup);
   }
@@ -149,11 +168,21 @@ export class RupaTangan {
     this.kanan.visible = !!this.senjata;
     if (!this.senjata || !id) return;
     for (const m of [...this.senjata.utama.children, this.senjata.kiri]) if (m) m.castShadow = m.receiveShadow = false;
-    const l = lengan(1);
-    panggangCahaya(l.geometry, new Vector3(-0.35, 0.3, 0), 4);
-    l.position.set(0, -0.32, 0.02);
-    l.castShadow = l.receiveShadow = false;
-    this.kanan.add(this.senjata.utama, l);
+    const berbuku = this.jenis === 'buku';
+    const letak = berbuku
+      // Jarinya tegak di belakang sampul, dan ibu jarinya menahan halaman.
+      ? new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(1, 0, 0), new Vector3(0, -1, 0)).setPosition(SANGGA_BUKU)
+      : new Matrix4().makeTranslation(-GENGGAMAN.x, -GENGGAMAN.y, -GENGGAMAN.z);
+    const geser = TITIK_SENJATA[this.jenis!];
+    if (geser) letak.premultiply(new Matrix4().makeTranslation(-geser.x, -geser.y, -geser.z));
+    const pergelangan = new Vector3().applyMatrix4(letak);
+    const kanan = gabung([
+      ...tangan(berbuku ? 'sangga' : 'kepal', 2).map((g) => pindah(g, letak)),
+      ...lenganBawah(pergelangan, pergelangan.clone().add(berbuku ? SIKU_KANAN.buku : SIKU_KANAN.biasa), berbuku ? [1, 0, 0] : [0, 1, 0], 2),
+    ], BAHAN);
+    panggangCahaya(kanan.geometry, new Vector3(-0.34, 0.12, 0.1), 7);
+    kanan.castShadow = kanan.receiveShadow = false;
+    this.kanan.add(this.senjata.utama, kanan);
     if (this.senjata.kiri) this.kiri.add(this.senjata.kiri);
     if (tanda) {
       lapisi(this.senjata.utama, tanda, this.jenis!);
@@ -164,7 +193,7 @@ export class RupaTangan {
       this.cahaya.warna = warnaTanda(tanda);
     }
     // Dengan perisai, lentera digantung di ikat pinggang supaya tangan kiri kosong.
-    this.lampu.visible = this.lenganKiri.visible = !this.senjata.kiri;
+    this.genggaman.visible = this.lenganKiri.visible = !this.senjata.kiri;
     this.kemajuan = 1;
   }
 
@@ -275,11 +304,16 @@ export class RupaTangan {
   /** Lentera tergantung bebas: tertinggal saat kamera berputar, lalu berayun pelan sampai diam. */
   private ayunkanLentera(dt: number, langkah: number, ayun: number): void {
     const t = Math.min(dt, 0.05);
-    const dorong = this.lajuPutar * 2.6 + Math.sin(langkah) * 1.8 * ayun;
-    this.lajuSudut += (dorong - this.sudut * 46 - this.lajuSudut * 3.4) * t;
-    this.sudut = Math.max(-0.7, Math.min(0.7, this.sudut + this.lajuSudut * t));
-    this.lampu.rotation.z = this.sudut;
-    this.lampu.position.set(Math.sin(this.sudut) * GANTUNG, GANTUNG * (1 - Math.cos(this.sudut)), 0);
+    const pegas = (a: Ayunan, dorong: number, maks: number) => {
+      a.laju += (dorong - a.sudut * 46 - a.laju * 3.4) * t;
+      a.sudut = Math.max(-maks, Math.min(maks, a.sudut + a.laju * t));
+      return a.sudut;
+    };
+    const samping = pegas(this.samping, this.lajuPutar * 2 + Math.sin(langkah) * 1.4 * ayun, 0.34);
+    // Kawatnya berputar bebas di gagang, jadi ke depan dan ke belakang ayunannya lebih lebar.
+    this.gantungan.rotation.x = pegas(this.depan, this.lajuAngguk * 2.4 + Math.cos(langkah * 2) * 1.6 * ayun, 0.5);
+    this.gantungan.rotation.z = samping * 0.4;
+    this.genggaman.rotation.z = samping * 0.6;
   }
 
   /** Tali busur bergetar sebentar setelah panahnya lepas. */
@@ -303,19 +337,6 @@ export class RupaTangan {
   }
 }
 
-/** Lengan bawah dengan kepalan di titik nol. `sisi` 1 untuk kanan. */
-function lengan(sisi: 1 | -1): Mesh {
-  const arah = new Vector3(0.3 * sisi, -0.3, 0.3);
-  const pangkal = new Vector3(0.03 * sisi, 0.31, 0.03);
-  const kain = new CylinderGeometry(0.042, 0.095, arah.length(), 8, 3).applyQuaternion(
-    new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), arah.clone().normalize()),
-  );
-  const potongan: BufferGeometry[] = [
-    olah(kain, { warna: KAIN, goyang: 0.01, posisi: pangkal.clone().addScaledVector(arah, 0.5).toArray() }),
-    olah(new BoxGeometry(0.075, 0.055, 0.08), { warna: KULIT, goyang: 0.009, posisi: [0.008 * sisi, 0.325, 0.015] }),
-  ];
-  for (let i = 0; i < 4; i++) {
-    potongan.push(olah(new BoxGeometry(0.016, 0.045, 0.02), { warna: KULIT, goyang: 0.004, posisi: [(-0.024 + i * 0.018) * sisi, 0.312, -0.03], putar: [0.3, 0, 0] }));
-  }
-  return gabung(potongan, BAHAN);
+function lengan(dari: Vector3, ke: Vector3, acuan: readonly [number, number, number]): Mesh {
+  return gabung(lenganBawah(dari, ke, acuan, 2), BAHAN);
 }

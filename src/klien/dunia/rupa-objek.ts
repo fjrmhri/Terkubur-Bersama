@@ -19,7 +19,8 @@ import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Objek, Ruangan } from '../../bersama/ruangan';
 import type { Bahan } from '../../data/bahan';
 import { gabung, olah } from './bentuk';
-import { batangLilin, lentera, type SumberCahaya } from './rupa-ruangan';
+import { lentera } from './lentera';
+import { batangLilin, type SumberCahaya } from './rupa-ruangan';
 import type { Tema } from './tema';
 
 const BESI = 0x2c2622;

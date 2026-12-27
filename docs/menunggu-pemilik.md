@@ -11,7 +11,7 @@ git fetch
 ```
 
 ```bat
-git switch tahap-10f-dapur
+git switch perbaikan-karakter-lentera
 ```
 
 ```bat

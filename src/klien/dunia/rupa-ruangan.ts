@@ -19,7 +19,6 @@ import {
   MeshPhongMaterial,
   RepeatWrapping,
   SphereGeometry,
-  TorusGeometry,
   TubeGeometry,
   Vector2,
   Vector3,
@@ -433,7 +432,13 @@ export const kedip = (waktu: number, fase: number): number => 0.86 + 0.1 * Math.
 export class Api {
   readonly nyala = new Group();
 
-  constructor(private readonly fase: number) {
+  /** `lidah` mengganti bentuk apinya: bagian luar, lalu intinya. */
+  constructor(private readonly fase: number, lidah?: readonly [Mesh, Mesh]) {
+    if (lidah) {
+      lidah[1].renderOrder = 1;
+      this.nyala.add(...lidah);
+      return;
+    }
     const luar = new Mesh(new ConeGeometry(0.035, 0.15, 5).translate(0, 0.06, 0), new MeshBasicMaterial({ color: 0xffa53a, fog: false }));
     const dalam = new Mesh(new ConeGeometry(0.018, 0.09, 5).translate(0, 0.045, 0), new MeshBasicMaterial({ color: 0xfff0c0, fog: false }));
     dalam.renderOrder = 1;
@@ -784,27 +789,4 @@ export class RupaRuangan {
     }
     this.sumber.push({ x: l.x, y: l.y + 0.7, z: l.z, terang: 5, warna: this.tema.api, fase: a() * 9 });
   }
-}
-
-/** Lentera besi yang dibawa setiap pemain. */
-export function lentera(): { grup: Group; api: Api } {
-  const grup = new Group();
-  const besi = 0x2c2622;
-  const rangka: BufferGeometry[] = [
-    olah(new CylinderGeometry(0.075, 0.085, 0.03, 6), { warna: besi, posisi: [0, 0, 0] }),
-    olah(new ConeGeometry(0.09, 0.07, 6), { warna: besi, posisi: [0, 0.245, 0] }),
-    olah(new TorusGeometry(0.04, 0.007, 4, 8), { warna: besi, posisi: [0, 0.31, 0] }),
-    olah(new CylinderGeometry(0.022, 0.026, 0.07, 6), { warna: LILIN, posisi: [0, 0.05, 0] }),
-  ];
-  for (let i = 0; i < 6; i++) {
-    const s = (i / 6) * Math.PI * 2;
-    rangka.push(olah(new BoxGeometry(0.01, 0.2, 0.01), { warna: besi, posisi: [Math.cos(s) * 0.072, 0.11, Math.sin(s) * 0.072] }));
-  }
-  const mesh = gabung(rangka);
-  mesh.castShadow = false;
-  const api = new Api(0.6);
-  api.nyala.scale.setScalar(0.8);
-  api.nyala.position.y = 0.085;
-  grup.add(mesh, api.nyala);
-  return { grup, api };
 }

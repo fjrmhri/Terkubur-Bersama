@@ -454,7 +454,7 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan teks 140% dan tim berempat. Yang dibetulkan:
 
 - Kartu barang bisa tertinggal di layar kalau pandangan lepas dari meja tepat saat keadaan tim berubah. Kesalahan ini sudah ada sejak Tahap 5.
-- Kartu barang menutupi keterangan senjata sendiri. Sekarang letaknya di atas keterangan itu, dan keterangan anomali disembunyikan selama kartunya tampil.
+- Kartu barang menutupi keterangan senjata sendiri. Sekarang letaknya di atas keterangan itu, dan anomali tersisa ikonnya saja selama kartunya tampil.
 - Peta cabang (tombol M) terpotong di laptop kecil, padahal tidak bisa digulir. Peta dan panel tim sekarang mengecil sampai muat.
 - Chat dan isi layar bangunan saling menimpa. Chat sekarang punya latar, dan hanya tiga pesan terakhir yang tampil di sana.
 - Petunjuk pemain baru tertutup buku rancangan, jadi dipindah ke kanan selama mode bangun.
@@ -464,3 +464,14 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Boneka jerami di Arena tidak lagi berdarah.
 - Bekal yang dikembalikan teman ke rak tidak lagi memicu animasi memasak.
 - Panel FPS menutupi tombol Tutup di layar bangunan. Sekarang panelnya punya baris sendiri di atas layar itu, dan hanya menampilkan angkanya.
+
+## Karakter, tangan, dan lentera
+
+- Ukurannya mengikuti tubuh orang dewasa: telapak selebar 8 cm, jari tengah 10 cm, sepatu 27 cm, dan mata setinggi 1,65 meter seperti kamera pemain. Bentuknya dibuat kode, tanpa model dari luar.
+- Wajahnya sama untuk semua pemain. Pembedanya tetap warna di selempang dan tudung, nama, dan kostum (ASUMSI).
+- Lenteranya berisi lilin, bukan minyak, supaya cocok dengan lilin di layar (ASUMSI).
+- Buku ditahan dari bawah dengan ibu jari di halamannya. Senjata lain digenggam di gagangnya, dan anak panah lewat di atas kepalan.
+- Pemain yang lebih jauh dari 9 meter memakai bentuk ringkas dengan kurang dari separuh segitiganya. Dari jarak itu bedanya tidak terlihat.
+- Koin, cincin kolom, dan lampu gantung di Takhta Kosong tidak lagi menggambar bayangan. Penghematannya lebih besar daripada tambahan karakter: tempat terberatnya turun dari 148.304 menjadi sekitar 140.000 segitiga.
+- Saat jongkok, lutut dan pinggulnya menekuk. Sebelumnya seluruh badan dimampatkan.
+- Kaki terangkat saat melangkah ke depan. Sebelumnya terbalik, tetapi tertutup jubah.

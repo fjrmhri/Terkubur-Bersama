@@ -178,14 +178,13 @@ export function kolom(b: Benda, a: Acak, t: Tema): PerabotTakhta {
   const utuh = b.tinggi >= 4;
   const tinggi = utuh ? TINGGI : b.tinggi;
   const r = b.lebar * 0.44;
-  const batang = olah(new CylinderGeometry(utuh ? r * 0.86 : r * 0.95, r, tinggi, 12, utuh ? 9 : 4), { warna: t.batu, goyang: utuh ? 0.015 : 0.05, ragam: 0.24, posisi: [0, tinggi / 2, 0] });
+  const batang = olah(new CylinderGeometry(utuh ? r * 0.86 : r * 0.95, r, tinggi, 12, utuh ? 9 : 4, utuh), { warna: t.batu, goyang: utuh ? 0.015 : 0.05, ragam: 0.24, posisi: [0, tinggi / 2, 0] });
   // Pita emas yang melilit ke atas.
   const emas = new Color(EMAS_KUSAM);
   warnaiTitik(batang, (p, w) => Math.sin(Math.atan2(p.z, p.x) + p.y * 1.7) > 0.93 && w.copy(emas));
-  hasil.potongan.push(...letakkan([
+  const isi = [
     batang,
     olah(new BoxGeometry(b.lebar * 1.16, 0.3, b.lebar * 1.16), { warna: t.batuGelap, goyang: 0.02, posisi: [0, 0.15, 0] }),
-    olah(new TorusGeometry(r * 1.04, 0.07, 6, 14).rotateX(Math.PI / 2), { warna: EMAS, goyang: 0.01, posisi: [0, 0.36, 0] }),
     ...(utuh ? [
       olah(profil([[r * 0.86, 0], [r * 1.02, 0.25], [r * 1.3, 0.62], [r * 1.36, 0.72]], 12), { warna: EMAS, goyang: 0.02, ragam: 0.3, posisi: [0, tinggi - 1.02, 0] }),
       olah(new BoxGeometry(b.lebar * 1.3, 0.34, b.lebar * 1.3), { warna: t.batuGelap, goyang: 0.02, posisi: [0, tinggi - 0.16, 0] }),
@@ -194,7 +193,11 @@ export function kolom(b: Benda, a: Acak, t: Tema): PerabotTakhta {
       olah(new DodecahedronGeometry(r * 0.62, 0), { warna: DAGING, goyang: 0.08, ragam: 0.4, posisi: [0, tinggi, 0] }),
       ...[0, 1, 2].map((i) => olah(new CylinderGeometry(r * 0.9, r * 0.9, 0.4, 10, 1, false, i * 2, 1.6), { warna: t.batu, goyang: 0.05, posisi: [Math.cos(i * 2.2) * r * 1.7, 0.16, Math.sin(i * 2.2) * r * 1.7], putar: [1.4, i, 0.4] })),
     ]),
-  ], b.x, b.z, a() * 6));
+  ];
+  const putar = a() * 6;
+  hasil.potongan.push(...letakkan(isi, b.x, b.z, putar));
+  // Cincin emas di kakinya terlalu kecil untuk berbayang.
+  hasil.tempelan.push(...letakkan([olah(new TorusGeometry(r * 1.04, 0.07, 5, 14).rotateX(Math.PI / 2), { warna: EMAS, goyang: 0.01, posisi: [0, 0.36, 0] })], b.x, b.z, putar));
   return hasil;
 }
 
@@ -283,13 +286,14 @@ export function tumpukanHarta(b: Benda, a: Acak, t: Tema): PerabotTakhta {
     const s = a() * 6.3;
     return [Math.cos(s) * jauh * r, Math.sin(s) * jauh * r];
   };
+  // Bayangan koin dan sisi bawahnya tidak terlihat.
+  const koin = Array.from({ length: 20 }, () => {
+    const j = Math.sqrt(a()) * 1.35;
+    const [x, z] = tepi(j);
+    return buangSisi(olah(new CylinderGeometry(0.06, 0.06, 0.02, 7), { warna: a() < 0.5 ? EMAS : 0xc09a48, posisi: [x, Math.max(0.02, b.tinggi * 0.84 * (1 - (j / 1.4) ** 2)), z], putar: [antara(a, -0.6, 0.6), 0, antara(a, -0.6, 0.6)] }), (n) => n.y < -0.6);
+  });
   const potongan = [
     olah(new DodecahedronGeometry(r * 1.05, 1), { warna: EMAS_KUSAM, goyang: 0.09, ragam: 0.45, skala: [1, (b.tinggi / r) * 0.75, 0.95], posisi: [0, b.tinggi * 0.1, 0] }),
-    ...Array.from({ length: 20 }, () => {
-      const j = Math.sqrt(a()) * 1.35;
-      const [x, z] = tepi(j);
-      return olah(new CylinderGeometry(0.06, 0.06, 0.02, 7), { warna: a() < 0.5 ? EMAS : 0xc09a48, posisi: [x, Math.max(0.02, b.tinggi * 0.84 * (1 - (j / 1.4) ** 2)), z], putar: [antara(a, -0.6, 0.6), 0, antara(a, -0.6, 0.6)] });
-    }),
     ...Array.from({ length: 4 }, (_, i) => {
       const [x, z] = tepi(antara(a, 0.4, 1));
       const y = b.tinggi * antara(a, 0.3, 0.62);
@@ -301,6 +305,7 @@ export function tumpukanHarta(b: Benda, a: Acak, t: Tema): PerabotTakhta {
     olah(new BoxGeometry(0.34, 0.24, 0.24), { warna: t.kayu, goyang: 0.015, posisi: [-r * 0.9, 0.12, r * 0.5], putar: [0, 0.6, 0] }),
   ];
   hasil.potongan.push(...letakkan(potongan, b.x, b.z, b.putar ?? 0));
+  hasil.tempelan.push(...letakkan(koin, b.x, b.z, b.putar ?? 0));
   return hasil;
 }
 
@@ -317,7 +322,8 @@ function karpet(panjang: number, lebar: number, a: Acak): BufferGeometry[] {
 function lampuGantung(x: number, z: number, y: number, r: number, a: Acak): PerabotTakhta {
   const hasil = kosongkan();
   const n = Math.round(r * 9);
-  hasil.potongan.push(...[
+  // Menempel di langit-langit yang gelap, jadi bayangannya tidak pernah terlihat.
+  hasil.tempelan.push(...[
     olah(new TorusGeometry(r, 0.045, 5, 20).rotateX(Math.PI / 2), { warna: EMAS, goyang: 0.01, posisi: [0, y, 0] }),
     olah(new TorusGeometry(r * 0.5, 0.035, 5, 14).rotateX(Math.PI / 2), { warna: EMAS_KUSAM, goyang: 0.01, posisi: [0, y + 0.35, 0] }),
     olah(new CylinderGeometry(0.025, 0.025, TINGGI - y, 5), { warna: 0x2a2624, posisi: [0, (TINGGI + y) / 2, 0] }),

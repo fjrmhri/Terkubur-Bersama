@@ -787,6 +787,8 @@ Dunia di setiap wilayah:
 - **Jejak.** Lumut, retakan, hangus, dan darah di lantai dan tembok. Monster yang tumbang meninggalkan darah, dan area api meninggalkan hangus. Darah mengikuti pilihan Darah.
 - **Isi ruangan.** Tiga sampai lima perabot khas di setiap wilayah, tanpa tabrakan.
 - **Monster.** Mata yang menyala berpendar dalam gelap. Di Tambang Beku, napas pemain dan monster berembun.
+- **Karakter.** Setinggi 1,8 meter dengan proporsi manusia: wajah di dalam tudung, bahu, siku, lutut, dan tangan berjari yang menggenggam senjatanya. Selempang dan tepi tudung memakai warna pemain.
+- **Lentera.** Lentera besi berkaca setinggi 28 cm dengan lilin di dalamnya, tergantung di pegangan kawat dan berayun mengikuti gerakan.
 - **Permukaan.** Batu dan kayu bertekstur di mutu Tinggi, dan berelief di Ultra. Teksturnya dibentuk kode saat memuat.
 - **Warna.** Setiap wilayah punya gradasi warna sendiri di mutu Tinggi ke atas. Butir film bisa dimatikan.
 
