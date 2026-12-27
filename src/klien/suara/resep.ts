@@ -3,6 +3,7 @@ import type { RuangSuara } from '../../data/ruang-suara';
 import { desir, gedebuk, geraman, KACA, langkah, LOGAM, LONCENG, remah, tetesan } from './bahan-bunyi';
 import { RESEP_BIARA } from './resep-biara';
 import { RESEP_KOTA } from './resep-kota';
+import { RESEP_TAKHTA } from './resep-takhta';
 import { RESEP_TAMBANG } from './resep-tambang';
 import {
   amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
@@ -96,6 +97,7 @@ export const RESEP: Record<IdBunyi, () => Gelombang> = {
   ...RESEP_BIARA,
   ...RESEP_TAMBANG,
   ...RESEP_KOTA,
+  ...RESEP_TAKHTA,
 };
 
 export type IdLatar = NonNullable<RuangSuara['latar']>;
@@ -120,6 +122,13 @@ export const LATAR: Record<IdLatar, () => Gelombang> = {
     const x = derau(11, 723);
     const tetes = [0.4, 1.9, 2.3, 4.1, 5.6, 6.2, 8.3, 9.5].map((t, i) => [tetesan(620 + ((i * 347) % 700), 0.8), t, 0.5 + (i % 3) * 0.2] as const);
     return ulangi(campur(11, [saring(x, 'bawah', (t) => 210 + 90 * a(t)), 0, 0.8], [saring(x, 'pita', (t) => 620 + 260 * b(t), 2.4), 0, 0.12], ...tetes), 1.2);
+  },
+  /** Ruangan besar yang tertutup: dengung rendah, dan paduan suara yang nyaris tidak ada. */
+  balairung: () => {
+    const [a, b] = [goyah(0.3, 751), goyah(0.7, 752)];
+    const x = derau(12, 753);
+    const lagu = [147, 220, 174.6].map((f, i) => [amplop(rongga(derau(12, 761 + i), [[f, 60, 1], [f * 2, 60, 0.5]]), [0, 0.4], [3 + i * 2, 1], [8 + i, 0.3], [12, 0.4]), 0, 0.5] as const);
+    return ulangi(campur(12, [saring(x, 'bawah', (t) => 120 + 40 * a(t)), 0, 1.1], [saring(x, 'pita', (t) => 420 + 160 * b(t), 5), 0, 0.2], ...lagu), 1.6);
   },
   /** Angin yang menyusup di jendela kosong, abu yang jatuh, dan kayu yang masih membara. */
   anginKota: () => {

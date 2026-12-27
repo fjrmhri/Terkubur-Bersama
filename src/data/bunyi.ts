@@ -128,7 +128,15 @@ export const BUNYI = {
   larutAbu: { jauh: 60, kuat: 0.75, teks: 'Abu berputar. Ada yang memakai wajah kalian' },
   tawaRatu: { jauh: 60, kuat: 0.55, teks: 'Tawa dari balik kerudung' },
   raungRatu: { jauh: 60, kuat: 0.85, teks: 'Ratu Jelaga menjerit', kejut: true },
+  langkahMarmer: { jauh: 16, kuat: 0.34 },
+  napasKubur: { jauh: 50, kuat: 0.6, teks: 'Napas dari dalam tanah' },
+  raungRaja: { jauh: 60, kuat: 0.95, teks: 'Raja meraung', kejut: true },
+  langkahRaja: { jauh: 34, kuat: 0.55 },
+  sekopAyun: { jauh: 34, kuat: 0.7, teks: 'Sekop diangkat' },
+  dindingGeser: { jauh: 80, kuat: 0.8, teks: 'Dinding bergeser. Ruangannya berubah' },
   // Suasana sesekali
+  detakRaja: { jauh: 60, kuat: 0.3 },
+  genderangJauh: { jauh: 60, kuat: 0.22 },
   kotakMusikJauh: { jauh: 60, kuat: 0.18 },
   beliungJauh: { jauh: 60, kuat: 0.2 },
   tetes: { jauh: 40, kuat: 0.25 },
@@ -185,6 +193,7 @@ export const BUNYI_MONSTER: Partial<Record<IdMonster, BunyiMonster>> = {
   ratuJelaga: { khas: { id: 'tawaRatu', jeda: [9, 16] }, serang: ['raungRatu', 'ayunBesar'], mati: 'raungRatu', tanda: { fase: 'raungRatu', semburan: 'tawaRatu', panggil: 'raungRatu' } },
   sisaRatuJelaga: { khas: { id: 'tawaRatu', jeda: [8, 14] }, serang: ['ayunBesar'], mati: 'raungRatu', laju: 1.08, tanda: { semburan: 'tawaRatu', panggil: 'raungRatu' } },
   algojoTanpaKepala: { khas: { id: 'kapakSeret', jeda: [1.8, 3.4], gerak: true }, langkah: { id: 'langkahRaksasa', tiap: 1.6 }, serang: ['kapakSeret', 'kapakAyun'], mati: 'matiBesar', laju: 0.8, tanda: { panggil: 'batukKecil', teriak: 'kapakAyun' } },
+  rajaTerkubur: { khas: { id: 'napasKubur', jeda: [7, 13] }, langkah: { id: 'langkahRaja', tiap: 1.7 }, serang: ['raungRaja', 'sekopAyun'], mati: 'raungRaja', tanda: { fase: 'raungRaja', semburan: 'napasKubur', panggil: 'raungRaja' } },
   salinanAbu: { khas: { id: 'gigitPeniru', jeda: [4, 8] }, serang: ['gigitPeniru'], mati: 'matiKecil', laju: 1.1 },
   loncengBerjalan: { langkah: { id: 'loncengBesar', tiap: 2.4 }, serang: ['ayunBesar'], mati: 'matiBesar', laju: 0.8, tanda: { panggil: 'loncengBesar', teriak: 'loncengPadam' } },
 };

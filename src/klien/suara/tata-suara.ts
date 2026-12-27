@@ -3,6 +3,7 @@ import { adalahHantu, type KeadaanTim } from '../../bersama/perlengkapan';
 import type { Ruangan } from '../../bersama/ruangan';
 import type { Titik3 } from '../../bersama/suara';
 import { adalahBos } from '../../data/bos';
+import { adalahCerita, narasiAdegan } from '../../data/adegan';
 import { ATURAN_BUNYI, BUNYI_MONSTER, dataBunyi, type IdBunyi } from '../../data/bunyi';
 import { dataMonster, type IdMonster } from '../../data/monster';
 import type { LapisMusik } from '../../data/musik/bentuk';
@@ -127,6 +128,7 @@ export class TataSuara {
   private sisaTarung = 0;
   private sisaWaspada = 0;
   private jedaJantung = 0;
+  private adeganLalu = 0;
   private jedaNapas = 0;
   private melayang = false;
   private armorLalu = 1;
@@ -282,6 +284,7 @@ export class TataSuara {
         const milik: Partial<Record<TandaBos, IdBunyi>> | undefined = m && BUNYI_MONSTER[m.jenis]?.tanda;
         return this.bunyikan(milik?.[k.tanda] ?? BUNYI_TANDA_BOS[k.tanda], { di: m && { x: m.x, y: dataMonster(m.jenis).tinggi * 0.7, z: m.z }, laju: m && BUNYI_MONSTER[m.jenis]?.laju });
       }
+      case 'anomali': return this.bunyikan('dindingGeser');
       case 'padam':
         this.sisaPadam = k.lama && k.ancang + k.lama;
         return k.lama ? undefined : this.bunyikan('lilin');
@@ -356,8 +359,16 @@ export class TataSuara {
       this.timLalu = this.tim = null;
     }
     for (const a of this.aktif) this.letakkan(a, false);
+    this.bunyiAdegan(cutscene, k.dunia?.waktu);
     this.aturRuang(k);
     this.aturMusik(k);
+  }
+
+  /** Bunyi yang menempel pada satu baris narasi. */
+  private bunyiAdegan(a: KeadaanTim['adegan'] | undefined, waktu = 0): void {
+    const t = a ? (waktu - a.mulai) / 1000 : 0;
+    if (a) for (const n of narasiAdegan(a.jenis, a.wilayah)) if (n.bunyi && n.di > this.adeganLalu && n.di <= t) this.bunyikan(n.bunyi);
+    this.adeganLalu = t;
   }
 
   private gerakMonster(k: KeadaanSuara): void {
@@ -515,7 +526,7 @@ export class TataSuara {
     const j = this.jalur;
     if (!j) return;
     const { tim, dunia } = k;
-    const cerita = tim?.adegan && ['pembukaan', 'segel', 'kalah'].includes(tim.adegan.jenis);
+    const cerita = tim?.adegan && adalahCerita(tim.adegan.jenis);
     const dungeon = tim?.tempat.jenis === 'dungeon' && tim.ekspedisi;
     j.pemusik.putar(!k.telinga || cerita ? 'judul' : dungeon ? `wilayah${dungeon.wilayah}` : 'markas');
     const bos = dunia?.monster.some((m) => adalahBos(m.jenis) && !(m.efek & EFEK.tidur)) || tim?.adegan?.jenis === 'bos';

@@ -1,15 +1,20 @@
+import type { IdBunyi } from './bunyi';
 import type { NomorWilayah } from './wilayah';
 
-export const JENIS_ADEGAN = ['pembukaan', 'wilayah', 'bos', 'segel', 'kalah'] as const;
+export const JENIS_ADEGAN = ['pembukaan', 'wilayah', 'bos', 'segel', 'kalah', 'penutup'] as const;
 export type JenisAdegan = (typeof JENIS_ADEGAN)[number];
 
 /** Lama setiap cutscene dalam detik. */
-export const LAMA_ADEGAN: Record<JenisAdegan, number> = { pembukaan: 45, wilayah: 10, bos: 8, segel: 20, kalah: 5 };
+export const LAMA_ADEGAN: Record<JenisAdegan, number> = { pembukaan: 45, wilayah: 10, bos: 8, segel: 20, kalah: 5, penutup: 60 };
+
+/** Benar kalau adegan itu digambar di perkamen, bukan dengan kamera tiga dimensi. */
+export const adalahCerita = (jenis: JenisAdegan): boolean => jenis !== 'wilayah' && jenis !== 'bos';
 
 export interface Narasi {
   /** Detik mulai tampil. Bertahan sampai narasi berikutnya. */
   di: number;
   teks: string;
+  bunyi?: IdBunyi;
 }
 
 const PEMBUKAAN: Narasi[] = [
@@ -38,6 +43,10 @@ const MASUK: Partial<Record<NomorWilayah, Narasi[]>> = {
   4: [
     { di: 0.5, teks: 'Kota Abu' },
     { di: 4, teks: 'Jendelanya masih menyala. Penghuninya masih ingin ditemani.' },
+  ],
+  5: [
+    { di: 0.5, teks: 'Takhta Kosong' },
+    { di: 4, teks: 'Ia membangun lagi istananya dari ingatan. Tidak ada satu pun yang pas.' },
   ],
 };
 
@@ -68,11 +77,25 @@ const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
   ],
 };
 
+const PENUTUP: Narasi[] = [
+  { di: 0.8, teks: 'Jantung itu berhenti. Untuk pertama kalinya, raja diam.' },
+  { di: 7, teks: 'Kalian mengeluarkannya dari dada yang bukan tempatnya.' },
+  { di: 13, teks: 'Semua napas yang pernah diambilnya, akhirnya boleh pulang.' },
+  { di: 20, teks: 'Hutan melepas akarnya. Biara berhenti berdoa. Tambang dan kota menjadi gelap.' },
+  { di: 26, teks: 'Kalian menguburnya sekali lagi. Kali ini dengan nama, di samping anaknya.' },
+  { di: 33, teks: 'Kali ini ia tidak melawan.' },
+  { di: 38.5, teks: 'Kutukannya terputus. Di atas sana, tanah tidak lagi menahan kalian.' },
+  { di: 45, teks: 'Untuk pertama kalinya, kalian melihat pagi.' },
+  { di: 50.5, teks: 'Terkubur Bersama' },
+  { di: 55, teks: 'Jauh di bawah, sesuatu berdetak satu kali.', bunyi: 'detakRaja' },
+];
+
 const KALAH: Narasi[] = [{ di: 0.6, teks: 'Tanah menutup lagi.' }];
 
 export function narasiAdegan(jenis: JenisAdegan, wilayah: NomorWilayah): Narasi[] {
   if (jenis === 'pembukaan') return PEMBUKAAN;
   if (jenis === 'wilayah') return MASUK[wilayah] ?? [];
   if (jenis === 'segel') return SEGEL[wilayah] ?? [];
+  if (jenis === 'penutup') return PENUTUP;
   return jenis === 'kalah' ? KALAH : [];
 }

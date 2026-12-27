@@ -280,16 +280,145 @@ const SEGEL: Partial<Record<NomorWilayah, Babak[]>> = {
   ],
 };
 
+/** Balairung raja: kolom tinggi di kiri dan kanan. */
+function balairung(c: Kuas): void {
+  c.fillStyle = '#3a2112';
+  for (const x of [150, 380, 1220, 1450]) {
+    c.fillRect(x - 34, 120, 68, TANAH - 100);
+    c.fillRect(x - 58, 96, 116, 34);
+    c.fillRect(x - 54, TANAH - 26, 108, 34);
+  }
+  c.fillRect(0, 60, LEBAR, 40);
+}
+
+const PENUTUP: Babak[] = [
+  {
+    // Raja berlutut, lalu jantungnya dikeluarkan.
+    sampai: 13,
+    gambar: (c, t, warna) => {
+      latar(c, t, 0.85 - 0.25 * antara(t, 1, 9));
+      balairung(c);
+      const rebah = antara(t, 1, 6);
+      raja(c, LEBAR / 2, TANAH + 10 + rebah * 130, 400, 0.6 * (1 - antara(t, 0.4, 3.4)));
+      tanah(c, TANAH, 61);
+      const lepas = antara(t, 6.6, 10.5);
+      // Detaknya melambat sampai berhenti.
+      jantung(c, LEBAR / 2, TANAH - 215 + rebah * 130 - lepas * 350, 30 + lepas * 16, 5 * (1 - Math.exp(-t / 2.6)), 1 - 0.55 * antara(t, 3, 11));
+      penggali(warna).forEach((w, i) => {
+        const kiri = i % 2 === 0;
+        const jauh = 330 + Math.floor(i / 2) * 170 - 70 * antara(t, 5, 7.5);
+        orang(c, LEBAR / 2 + (kiri ? -jauh : jauh), TANAH + 6, 245, i < 2 && t > 7 ? 'mengangkat' : 'berdiri', w, 0.2 * Math.sin(t * 2 + i), !kiri);
+      });
+    },
+  },
+  {
+    // Napas yang diambilnya pulang ke rumahnya masing-masing.
+    sampai: 20,
+    gambar: (c, t) => {
+      latar(c, t, 0.7 + 0.2 * antara(t, 2, 6));
+      const pulang = (i: number) => antara(t, 0.5 + i * 0.5, 2 + i * 0.5);
+      const letak = rumah(c, TANAH, 52, (i) => antara(t, 1.7 + i * 0.5, 2.6 + i * 0.5));
+      tanah(c, TANAH, 51);
+      letak.forEach((l, i) => {
+        c.globalAlpha = 1 - antara(t, 2.6 + i * 0.5, 3.8 + i * 0.5);
+        napas(c, [LEBAR / 2, TANAH - 90], [l.x, l.atas + 60], pulang(i), t, i);
+        c.globalAlpha = 1;
+      });
+      jantung(c, LEBAR / 2, TANAH - 90, 44, 0, 0.45 * (1 - antara(t, 1, 5.4)));
+    },
+  },
+  {
+    // Keempat segel padam, dan akarnya ditarik kembali.
+    sampai: 26,
+    gambar: (c, t) => {
+      latar(c, t, 0.8 - 0.35 * antara(t, 0.6, 5));
+      for (let i = 0; i < 4; i++) {
+        const x = LEBAR * (0.17 + i * 0.22);
+        const padam = antara(t, 0.8 + i * 0.95, 2.2 + i * 0.95);
+        for (let j = 0; j < 5; j++) akar(c, x, TINGGI / 2, (j / 5) * Math.PI * 2 + i, 260, 800 + i * 9 + j, 1 - padam, 9, '#6a2414');
+        segel(c, x, TINGGI / 2, 118, t, 1, 1 - padam);
+      }
+    },
+  },
+  {
+    // Dikubur sekali lagi, di samping anaknya.
+    sampai: 38,
+    gambar: (c, t, warna) => {
+      latar(c, t, 0.85);
+      const x = LEBAR / 2 - 60;
+      const isi = antara(t, 3.6, 9.4) * 0.98;
+      c.save();
+      c.translate(x + 128, TANAH + 196);
+      c.rotate(-Math.PI / 2);
+      raja(c, 0, 0, 250);
+      c.restore();
+      tanah(c, TANAH, 9, { x, lebar: 330, dalam: 230, isi });
+      nisan(c, x + 300, TANAH + 8, 92);
+      lilin(c, x + 352, TANAH + 8, 40, antara(t, 0.6, 1.4), t);
+      const nama = antara(t, 9.2, 10.6);
+      if (nama > 0) nisan(c, x, TANAH + 8 + 170 * (1 - nama), 160);
+      if (nama > 0 && nama < 1) {
+        c.save();
+        c.beginPath();
+        c.rect(x - 90, TANAH + 8, 180, 200);
+        c.clip();
+        tanah(c, TANAH, 9, { x, lebar: 330, dalam: 230, isi });
+        c.restore();
+      }
+      penggali(warna).forEach((w, i) => {
+        const kiri = i % 2 === 0;
+        const letak = kiri ? x - 290 - Math.floor(i / 2) * 160 : x + 480 + Math.floor(i / 2) * 160;
+        const selesai = t > 9.2;
+        const fase = (t * 0.45 + i * 0.41) % 1;
+        orang(c, letak, TANAH + 4, 235, selesai ? 'berlutut' : 'menggali', w, !selesai && fase < 0.6 ? fase / 0.6 : 0, !kiri);
+        if (!selesai && t > 2.2) lemparan(c, [letak + (kiri ? 120 : -120), TANAH - 110], [x + (kiri ? -50 : 60), TANAH + 170 * (1 - isi)], (fase - 0.3) / 0.55, i * 7 + Math.floor(t * 0.45 + i * 0.41));
+      });
+    },
+  },
+  {
+    // Keluar dari liang, dan melihat pagi.
+    sampai: 50,
+    gambar: (c, t, warna) => {
+      const pagi = antara(t, 1.5, 9);
+      latar(c, t, 0.3 + 0.7 * pagi);
+      const y = TANAH + 30 - pagi * 330;
+      const matahari = c.createRadialGradient(LEBAR / 2, y, 60, LEBAR / 2, y, 760);
+      matahari.addColorStop(0, `rgba(255,240,196,${0.95 * pagi})`);
+      matahari.addColorStop(0.16, `rgba(255,214,134,${0.75 * pagi})`);
+      matahari.addColorStop(1, 'rgba(255,180,90,0)');
+      c.fillStyle = matahari;
+      c.fillRect(0, 0, LEBAR, TINGGI);
+      for (const [i, x] of [140, 330, 1290, 1470].entries()) pohon(c, x, TANAH + 8, 300 - (i % 2) * 70, 90 + i, antara(t, 3 + i * 0.6, 9 + i * 0.4), 2 * antara(t, 6, 11));
+      penggali(warna).forEach((w, i, semua) => {
+        const naik = antara(t, 0.8 + i * 0.6, 3.6 + i * 0.6);
+        orang(c, LEBAR / 2 + (i - (semua.length - 1) / 2) * 190, TANAH + 8 + 260 * (1 - naik), 250, naik < 0.9 ? 'mengangkat' : 'berdiri', w, Math.sin(t * 5 + i));
+      });
+      tanah(c, TANAH, 71);
+    },
+  },
+  {
+    // Jauh di bawah mereka, sesuatu berdetak satu kali.
+    sampai: 60,
+    gambar: (c, t, warna) => {
+      latar(c, t, 1 - 0.55 * antara(t, 2, 5));
+      penggali(warna).forEach((w, i, semua) => orang(c, LEBAR / 2 + (i - (semua.length - 1) / 2) * 96 + t * 5, 258, 120, 'berdiri', w));
+      tanah(c, 250, 12);
+      c.fillStyle = 'rgba(190,124,58,0.12)';
+      for (let i = 0; i < 4; i++) c.fillRect(0, 352 + i * 118, LEBAR, 6);
+      const detak = antara(t, 5, 5.35) * (1 - antara(t, 5.5, 7.6));
+      jantung(c, LEBAR / 2, 812, 26 + 8 * detak, 0, 0.9 * detak);
+    },
+  },
+];
+
 const KALAH: Babak[] = [{ sampai: 5, gambar: (c, t) => tutupTanah(c, t, antara(t, 0.3, 2.6)) }];
 
 function babakCerita(jenis: JenisAdegan, wilayah: NomorWilayah): readonly Babak[] {
   if (jenis === 'pembukaan') return PEMBUKAAN;
   if (jenis === 'segel') return SEGEL[wilayah] ?? [segelTerbuka(20)];
+  if (jenis === 'penutup') return PENUTUP;
   return jenis === 'kalah' ? KALAH : [];
 }
-
-/** Benar kalau adegan itu digambar di perkamen, bukan dengan kamera tiga dimensi. */
-export const adalahCerita = (jenis: JenisAdegan): boolean => jenis === 'pembukaan' || jenis === 'segel' || jenis === 'kalah';
 
 /** Menggambar cerita pada detik `t`. Setiap babak dipisah layar gelap singkat. */
 export function gambarCerita(kanvas: HTMLCanvasElement, jenis: JenisAdegan, wilayah: NomorWilayah, t: number, warna: readonly string[]): void {

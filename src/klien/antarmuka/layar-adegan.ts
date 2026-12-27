@@ -1,10 +1,10 @@
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Anggota } from '../../bersama/pesan';
 import { simpulKini } from '../../bersama/tempat';
-import { LAMA_ADEGAN, narasiAdegan } from '../../data/adegan';
+import { adalahCerita, LAMA_ADEGAN, narasiAdegan } from '../../data/adegan';
 import { dataBos } from '../../data/bos';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
-import { adalahCerita, gambarCerita } from './cerita';
+import { gambarCerita } from './cerita';
 import { el } from './unsur';
 
 /** Nama bos muncul setelah gerakan khasnya. */
