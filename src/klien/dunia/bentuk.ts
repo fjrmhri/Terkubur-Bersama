@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   BufferAttribute,
   Color,
   Matrix4,
@@ -10,7 +11,7 @@ import {
   type ColorRepresentation,
   type Material,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { beriPermukaan } from './permukaan';
 
 /** Angka acak -1 sampai 1 yang tetap untuk satu titik, supaya sisi yang bertemu tidak renggang. */
@@ -23,6 +24,10 @@ export interface Olahan {
   warna: ColorRepresentation;
   /** Besar pergeseran titik supaya permukaan tidak rata, dalam meter. */
   goyang?: number;
+  /** Seberapa logam permukaannya, 0 sampai 1. Logam memantulkan cahaya dan langit. */
+  logam?: number;
+  /** Seberapa menyala dengan warnanya sendiri, misalnya bara. Tidak bisa sekaligus logam. */
+  pijar?: number;
   /** Beda terang antar sisi, 0 sampai 1. */
   ragam?: number;
   posisi?: [number, number, number];
@@ -32,9 +37,84 @@ export interface Olahan {
 
 const warnaSementara = new Color();
 
+/** Benda tanpa tepi tajam, misalnya bola dan tabung. */
+const TANPA_TEPI = [9, 9, 18, 18] as const;
+
+/** Letak setiap titik di sisi baloknya beserta ukuran sisi itu, dalam meter. Dipakai untuk membulatkan tepinya saat digambar. */
+function tepiBalok(asal: BufferGeometry, banyak: number, skala: readonly [number, number, number]): Float32Array {
+  const hasil = new Float32Array(banyak * 4);
+  for (let i = 0; i < banyak; i++) hasil.set(TANPA_TEPI, i * 4);
+  const uv = asal.getAttribute('uv');
+  if (!(asal instanceof BoxGeometry) || !uv) return hasil;
+  const p = asal.parameters;
+  const [l, t, d] = [p.width * skala[0], p.height * skala[1], p.depth * skala[2]];
+  const [sl, st, sd] = [p.widthSegments ?? 1, p.heightSegments ?? 1, p.depthSegments ?? 1];
+  const sisi = [[d, t, sd * st], [d, t, sd * st], [l, d, sl * sd], [l, d, sl * sd], [l, t, sl * st], [l, t, sl * st]] as const;
+  let i = 0;
+  for (const [u, v, petak] of sisi) for (let k = 0; k < petak * 6 && i < banyak; k++, i++) {
+    const ke = asal.index ? asal.index.getX(i) : i;
+    hasil.set([uv.getX(ke) * u, uv.getY(ke) * v, u, v], i * 4);
+  }
+  return hasil;
+}
+
+/** Kelompok titik yang arah hadapnya diratakan, supaya tabung dan bola tampak bulat dan sisi balok tetap rata walau digoyang. */
+function kelompokSudut(asal: BufferGeometry): ArrayLike<number> | null {
+  const { index } = asal;
+  const sisi = (asal as BufferGeometry & { parameters?: { radialSegments?: number } }).parameters?.radialSegments ?? 8;
+  if (!index || sisi < 5) return null;
+  if (asal instanceof BoxGeometry) return index.array;
+  // Sambungan di belakang tabung punya titik kembar.
+  const [p, n] = [asal.getAttribute('position'), asal.getAttribute('normal')];
+  const temu = new Map<string, number>();
+  const ganti = Array.from({ length: p.count }, (_, i) => {
+    const kunci = [p.getX(i), p.getY(i), p.getZ(i), n.getX(i) * 0.002, n.getY(i) * 0.002, n.getZ(i) * 0.002].map((v) => Math.round(v * 1e3)).join();
+    const ada = temu.get(kunci) ?? i;
+    temu.set(kunci, ada);
+    return ada;
+  });
+  return Array.from(index.array, (i) => ganti[i]!);
+}
+
+function ratakanArah(g: BufferGeometry, kelompok: ArrayLike<number>): void {
+  const n = g.getAttribute('normal');
+  const jumlah = new Map<number, Vector3>();
+  for (let i = 0; i < n.count; i++) {
+    const k = kelompok[i]!;
+    let j = jumlah.get(k);
+    if (!j) jumlah.set(k, (j = new Vector3()));
+    j.set(j.x + n.getX(i), j.y + n.getY(i), j.z + n.getZ(i));
+  }
+  for (const j of jumlah.values()) j.normalize();
+  for (let i = 0; i < n.count; i++) {
+    const { x, y, z } = jumlah.get(kelompok[i]!)!;
+    if (x || y || z) n.setXYZ(i, x, y, z);
+  }
+}
+
+/** Bongkahan batu dari balok yang sudut-sudutnya sudah aus. `bulat` 0 untuk balok dan 1 untuk bola. */
+export function bongkah(l: number, t: number, d: number, bulat = 0.45, ruas = 4): BufferGeometry {
+  const g = new BoxGeometry(2, 2, 2, ruas, ruas, ruas);
+  const p = g.getAttribute('position');
+  const v = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p as BufferAttribute, i);
+    const jauh = 1.12 / v.length();
+    p.setXYZ(i, ((v.x * (1 + (jauh - 1) * bulat)) * l) / 2, ((v.y * (1 + (jauh - 1) * bulat)) * t) / 2, ((v.z * (1 + (jauh - 1) * bulat)) * d) / 2);
+  }
+  g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
+  const satu = mergeVertices(g, 1e-4);
+  satu.computeVertexNormals();
+  return satu;
+}
+
 /** Menyiapkan potongan low-poly: sisi datar, titik digeser, dan warna per sisi. */
 export function olah(asal: BufferGeometry, o: Olahan): BufferGeometry {
+  const sudut = kelompokSudut(asal);
   const g = asal.index ? asal.toNonIndexed() : asal;
+  const tepi = tepiBalok(asal, g.getAttribute('position').count, o.skala ?? [1, 1, 1]);
+  g.setAttribute('tepi', new BufferAttribute(tepi, 4));
   g.deleteAttribute('uv');
   const p = g.getAttribute('position');
   const goyang = o.goyang ?? 0;
@@ -53,14 +133,16 @@ export function olah(asal: BufferGeometry, o: Olahan): BufferGeometry {
   }
   if (o.posisi) g.applyMatrix4(m.makeTranslation(...o.posisi));
   g.computeVertexNormals();
-  const warna = new Float32Array(p.count * 3);
+  if (sudut) ratakanArah(g, sudut);
+  const warna = new Float32Array(p.count * 4).fill(1 - (o.logam ?? 0) + (o.pijar ?? 0));
   const ragam = o.ragam ?? 0.18;
   for (let i = 0; i < p.count; i += 3) {
     const terang = 1 + acakTitik(p.getX(i), p.getY(i), p.getZ(i), 4) * ragam;
     warnaSementara.set(o.warna).multiplyScalar(terang);
-    for (let j = 0; j < 3; j++) warnaSementara.toArray(warna, (i + j) * 3);
+    for (let j = 0; j < 3; j++) warnaSementara.toArray(warna, (i + j) * 4);
   }
-  g.setAttribute('color', new BufferAttribute(warna, 3));
+  // Bagian keempat di bawah satu berarti logam, dan di atasnya berarti menyala.
+  g.setAttribute('color', new BufferAttribute(warna, 4));
   return g;
 }
 
@@ -77,22 +159,7 @@ export function warnaiTitik(g: BufferGeometry, pilih: (titik: Vector3, warna: Co
   return g;
 }
 
-/** Menyimpan terang dari satu sumber cahaya ke warna titik. */
-export function panggangCahaya(g: BufferGeometry, sumber: Vector3, redam = 26): void {
-  const n = g.getAttribute('normal');
-  const arah = new Vector3();
-  const p = g.getAttribute('position');
-  const c = g.getAttribute('color');
-  for (let i = 0; i < p.count; i++) {
-    arah.set(sumber.x - p.getX(i), sumber.y - p.getY(i), sumber.z - p.getZ(i));
-    const jarak = arah.length();
-    const hadap = Math.abs(arah.normalize().dot(new Vector3(n.getX(i), n.getY(i), n.getZ(i))));
-    const terang = 0.24 + (0.95 * (0.25 + 0.75 * hadap)) / (1 + jarak * jarak * redam);
-    c.setXYZ(i, c.getX(i) * terang * 1.5, c.getY(i) * terang * 1.12, c.getZ(i) * terang * 0.8);
-  }
-}
-
-export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }));
 
 /** Menggabungkan potongan menjadi satu mesh supaya hanya digambar sekali. */
 export function gabung(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR): Mesh {

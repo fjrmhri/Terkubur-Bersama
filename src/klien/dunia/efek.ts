@@ -30,7 +30,8 @@ import { KumpulanPendar } from './pendar';
 import { ZonaBahaya } from './rupa-bahaya';
 import type { SumberCahaya } from './rupa-ruangan';
 import { RupaRuntuh } from './rupa-runtuh';
-import { anakPanah, kapakLempar } from './rupa-senjata';
+import { anakPanah } from './bentuk-senjata';
+import { kapakLempar } from './rupa-senjata';
 
 const MAKS_PERCIKAN = 1200;
 /** Banyak percikan yang dipakai saat angka di berkas ini ditulis. */

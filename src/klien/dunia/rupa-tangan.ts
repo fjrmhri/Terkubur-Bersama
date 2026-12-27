@@ -1,16 +1,15 @@
-import { Group, Matrix4, MeshBasicMaterial, Vector3, type Mesh } from 'three';
+import { Group, Matrix4, Vector3, type Mesh } from 'three';
 import type { Aksi } from '../../bersama/tubuh';
 import { DATA_JENIS, SENJATA, type IdSenjata, type JenisSenjata } from '../../data/senjata';
 import type { Tanda } from '../../data/tanda';
-import { gabung, panggangCahaya } from './bentuk';
+import { BAHAN_PEGANG } from './bahan-pegang';
+import { gabung } from './bentuk';
 import { lapisi, PancaranTanda, PitaJejak, tengahTanda, TERANG_TANDA, warnaTanda } from './efek-tanda';
 import { KumpulanPendar } from './pendar';
 import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
 import { GANTUNG, lentera } from './lentera';
 import type { Api, SumberCahaya } from './rupa-ruangan';
 import { GENGGAMAN, lenganBawah, pindah, tangan, TITIK_SENJATA } from './tubuh-manusia';
-
-const BAHAN = new MeshBasicMaterial({ vertexColors: true, fog: false });
 
 /** Waktu 0 sampai 1, lalu geser x, y, z dan putar x, y, z dari sikap diam. */
 type Kunci = readonly [number, number, number, number, number, number, number];
@@ -126,27 +125,29 @@ export class RupaTangan {
   constructor() {
     const { grup, rangka, api } = lentera(true);
     this.api = api;
-    rangka.material = BAHAN;
+    rangka.material = BAHAN_PEGANG;
     // Punggung tangan kiri menghadap ke atas dan ibu jarinya ke kanan.
     const letak = new Matrix4().makeRotationX(TUNDUK_KIRI)
       .multiply(new Matrix4().makeBasis(new Vector3(0, 1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)))
       .multiply(new Matrix4().makeTranslation(-GENGGAMAN.x, -GENGGAMAN.y, -GENGGAMAN.z));
-    const kiri = gabung(tangan('kepal', 2).map((g) => pindah(g, letak)), BAHAN);
+    const kiri = gabung(tangan('kepal', 2).map((g) => pindah(g, letak)), BAHAN_PEGANG);
     const pergelangan = new Vector3().applyMatrix4(letak);
     this.lenganKiri = lengan(pergelangan, pergelangan.clone().add(new Vector3(-0.12, -0.2, 0.27)), [1, 0, 0]);
     this.genggaman.position.y = this.lenganKiri.position.y = GANTUNG;
     grup.position.y = -GANTUNG;
     this.gantungan.add(grup);
     this.genggaman.add(kiri, this.gantungan);
-    // Cahaya lentera sendiri terlalu dekat untuk dihitung per lampu, jadi dipanggang ke warna titik.
-    for (const [m, y] of [[this.lenganKiri, GANTUNG], [kiri, GANTUNG], [rangka, 0]] as const) {
-      panggangCahaya(m.geometry, new Vector3(0, 0.13 - y, 0));
-      m.castShadow = false;
-      m.receiveShadow = false;
-    }
+    for (const m of [this.lenganKiri, kiri, rangka]) m.castShadow = m.receiveShadow = false;
     this.kiri.add(this.genggaman, this.lenganKiri);
     this.kanan.visible = false;
     this.grup.add(this.kiri, this.kanan, this.pendar.grup);
+  }
+
+  /** Letak api lentera di ruang kamera. Tanpa lentera di tangan, cahayanya datang dari ikat pinggang. */
+  letakApi(ke: Vector3): Vector3 {
+    if (!this.genggaman.visible) return ke.set(-0.3, -0.75, -0.35);
+    this.grup.updateMatrixWorld();
+    return this.grup.parent!.worldToLocal(this.api.nyala.getWorldPosition(ke));
   }
 
   aturPercikan(banyak: number): void {
@@ -164,7 +165,7 @@ export class RupaTangan {
     this.cahaya.terang = 0;
     this.kanan.clear();
     if (this.senjata?.kiri) this.senjata.kiri.removeFromParent();
-    this.senjata = id ? buatSenjata3d(id, BAHAN, 'tangan', (g) => panggangCahaya(g, new Vector3(-0.45, 0.25, 0.1), 2.2)) : null;
+    this.senjata = id ? buatSenjata3d(id, BAHAN_PEGANG) : null;
     this.kanan.visible = !!this.senjata;
     if (!this.senjata || !id) return;
     for (const m of [...this.senjata.utama.children, this.senjata.kiri]) if (m) m.castShadow = m.receiveShadow = false;
@@ -179,8 +180,7 @@ export class RupaTangan {
     const kanan = gabung([
       ...tangan(berbuku ? 'sangga' : 'kepal', 2).map((g) => pindah(g, letak)),
       ...lenganBawah(pergelangan, pergelangan.clone().add(berbuku ? SIKU_KANAN.buku : SIKU_KANAN.biasa), berbuku ? [1, 0, 0] : [0, 1, 0], 2),
-    ], BAHAN);
-    panggangCahaya(kanan.geometry, new Vector3(-0.34, 0.12, 0.1), 7);
+    ], BAHAN_PEGANG);
     kanan.castShadow = kanan.receiveShadow = false;
     this.kanan.add(this.senjata.utama, kanan);
     if (this.senjata.kiri) this.kiri.add(this.senjata.kiri);
@@ -338,5 +338,5 @@ export class RupaTangan {
 }
 
 function lengan(dari: Vector3, ke: Vector3, acuan: readonly [number, number, number]): Mesh {
-  return gabung(lenganBawah(dari, ke, acuan, 2), BAHAN);
+  return gabung(lenganBawah(dari, ke, acuan, 2), BAHAN_PEGANG);
 }

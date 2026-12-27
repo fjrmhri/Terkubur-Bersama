@@ -28,7 +28,7 @@ import { buatAcak } from '../../bersama/acak';
 import type { Benda, Ruangan, Titik } from '../../bersama/ruangan';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { beriAngin } from './angin';
-import { gabung, gabungPetak, olah, warnaiTitik, type Saringan } from './bentuk';
+import { bongkah, gabung, gabungPetak, olah, warnaiTitik, type Saringan } from './bentuk';
 import { isiTambahan } from './perabot-tambahan';
 import { beriPermukaan } from './permukaan';
 import { HIASAN } from './hiasan';
@@ -212,7 +212,7 @@ function undakan(b: Benda, a: Acak): BufferGeometry[] {
 
 function batu(b: Benda): BufferGeometry[] {
   return [
-    olah(new BoxGeometry(b.lebar, b.tinggi, b.dalam, 2, 2, 2), { warna: T.batu, goyang: 0.07, posisi: [b.x, b.tinggi / 2, b.z], putar: [0, b.putar ?? 0, 0] }),
+    olah(bongkah(b.lebar * 1.08, b.tinggi * 1.06, b.dalam * 1.08, 0.4, 5), { warna: T.batu, goyang: 0.05, ragam: 0.06, posisi: [b.x, b.tinggi / 2, b.z], putar: [0, b.putar ?? 0, 0] }),
   ];
 }
 
@@ -292,9 +292,9 @@ function tulang(tumpukan: readonly (readonly [number, number, number?])[], a: Ac
 
 const PETAK_RUMPUT = 12;
 const BAHAN_RUMPUT = beriAngin(new MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'rumput');
-const BAHAN_LANTAI = beriPermukaan(new MeshLambertMaterial({ vertexColors: true, flatShading: true }), 1, false);
-const BAHAN_DAHAN = beriAngin(beriPermukaan(new MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'dahan');
-const BAHAN_KAIN = beriAngin(beriPermukaan(new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide }), 3), 'kain');
+const BAHAN_LANTAI = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, false, 0.7);
+const BAHAN_DAHAN = beriAngin(beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, true, 0.3), 'dahan');
+const BAHAN_KAIN = beriAngin(beriPermukaan(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), 3, false, 0, 0.25), 'kain');
 
 function rumput(l: Titik & { lebar: number; dalam: number }, benda: readonly Benda[], warna: number, a: Acak): InstancedMesh[] {
   const helai = [-0.35, 0, 0.4].map((m, i) =>

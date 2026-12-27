@@ -4,7 +4,7 @@ import { olah, warnaiTitik, type Olahan } from './bentuk';
 import { beriPermukaan } from './permukaan';
 
 /** Kulit, kain, dan sarung kulit di badan pemain. Sisinya halus, tidak seperti batu dan kayu. */
-export const BAHAN_TUBUH = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 3.4, false);
+export const BAHAN_TUBUH = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 3.4, false, 0, 0.22);
 
 export const WARNA_TUBUH = { kulit: 0xa88568, kuku: 0xc9ab90, baju: 0x4a4036, mantel: 0x322c27, celana: 0x2f2a26, sabuk: 0x4e3826, bot: 0x3a2b1f, logam: 0x8b7a55 };
 
@@ -91,7 +91,8 @@ export function pindah(g: BufferGeometry, m: Matrix4): BufferGeometry {
   if (m.determinant() > 0) return g;
   for (const a of Object.values(g.attributes)) {
     const isi = a.array as Float32Array;
-    for (let i = 0; i < a.count; i += 3) for (let k = 0; k < 3; k++) [isi[i * 3 + k], isi[(i + 1) * 3 + k]] = [isi[(i + 1) * 3 + k]!, isi[i * 3 + k]!];
+    const n = a.itemSize;
+    for (let i = 0; i < a.count; i += 3) for (let k = 0; k < n; k++) [isi[i * n + k], isi[(i + 1) * n + k]] = [isi[(i + 1) * n + k]!, isi[i * n + k]!];
   }
   return g;
 }

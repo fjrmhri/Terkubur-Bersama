@@ -104,7 +104,8 @@ export function buatPakaian(id: IdKostum | null, warna: Color, tingkat: Rinci): 
   const dalam = isiTudung[1]!;
   for (const a of Object.values(dalam.attributes)) {
     const isi = a.array as Float32Array;
-    for (let i = 0; i < a.count; i += 3) for (let j = 0; j < 3; j++) [isi[i * 3 + j], isi[(i + 1) * 3 + j]] = [isi[(i + 1) * 3 + j]!, isi[i * 3 + j]!];
+    const n = a.itemSize;
+    for (let i = 0; i < a.count; i += 3) for (let j = 0; j < n; j++) [isi[i * n + j], isi[(i + 1) * n + j]] = [isi[(i + 1) * n + j]!, isi[i * n + j]!];
   }
   return { badan, mantel: isiMantel, tudung: isiTudung };
 }

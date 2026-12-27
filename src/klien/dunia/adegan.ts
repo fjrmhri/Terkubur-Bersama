@@ -48,6 +48,7 @@ import { JuruPotret, type Potretan } from './juru-potret';
 import { Langit } from './langit';
 import { adalahTempatOlah, Olahan, type KejadianOlah } from './olahan';
 import { Noda } from './noda';
+import { rincikanPegangan, sinariPegangan } from './bahan-pegang';
 import { aturPermukaan } from './permukaan';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
@@ -257,6 +258,7 @@ export class Adegan {
     this.rupaRuangan.aturKabut(g.kabut);
     this.efek.aturPercikan(g.percikan);
     aturPermukaan(g.permukaan);
+    rincikanPegangan(g.permukaan);
     this.tangan.aturPercikan(g.percikan);
     this.bagiLampu();
     this.ketajaman.tunda();
@@ -865,6 +867,10 @@ export class Adegan {
     if (this.grafik.percikan >= UDARA_API.percikanMin && this.redup > 0.5) this.hidupkanUdara(dt);
     this.efek.pendar.pekat = this.kabut.density;
     this.geserBulan();
+    if (this.tangan.grup.visible) {
+      this.kamera.updateMatrixWorld();
+      sinariPegangan(this.kamera, this.langit, this.lampu.cahaya, this.tangan.letakApi(new Vector3()), 0.8 + this.cahayaSaya.intensity * 0.05);
+    }
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
     this.hujan.gerak(this.waktu, this.kamera.position);
