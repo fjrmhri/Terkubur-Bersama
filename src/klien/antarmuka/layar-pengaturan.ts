@@ -229,7 +229,7 @@ export class LayarPengaturan {
           el('section', {}, ...sakelar.map((n) => this.sakelar(n))),
         ])),
       el('div', { class: 'kaki-menu' },
-        tombol('Kembalikan ke awal', () => this.kembalikan(), { kecil: true, id: 'kembalikan-tab' }),
+        tombol('Kembalikan ke awal', () => this.kembalikan(), { id: 'kembalikan-tab' }),
         tombol('Selesai', () => this.tutup(), { utama: true, id: 'tutup-pengaturan' }),
       ),
     );

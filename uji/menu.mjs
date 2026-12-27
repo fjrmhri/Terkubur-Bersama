@@ -60,6 +60,9 @@ try {
   await tab.click('[data-tombol=lompat]');
   await tab.keyboard.press('z');
   assert.equal(await tab.textContent('[data-tombol=jongkok]'), 'Spasi');
+  // Kedua tombol di bawah berukuran sama.
+  const [kiri, kanan] = await Promise.all(['#kembalikan-tab', '#tutup-pengaturan'].map((p) => tab.locator(p).boundingBox()));
+  assert(Math.abs(kiri.width - kanan.width) < 1 && Math.abs(kiri.height - kanan.height) < 1, 'tombol di bawah Pengaturan tidak sama besar');
   await tab.click('#kembalikan-tab');
   assert.equal(await tab.textContent('[data-tombol=jongkok]'), 'C');
   lolos('tombol bisa diganti, ditukar, dan dikembalikan');

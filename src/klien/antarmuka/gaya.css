@@ -491,8 +491,7 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .ganti-tombol:hover, .ganti-tombol.dipilih { border-color: var(--emas); }
 .ganti-tombol kbd { height: 1.6rem; font-size: 0.95rem; }
 .pilih-tombol { color: var(--emas); font-weight: 700; }
-.kaki-menu { display: flex; justify-content: center; align-items: center; gap: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--besi); }
-.kaki-menu .utama { min-width: 11rem; }
+.kaki-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 13rem)); justify-content: center; gap: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--besi); }
 
 /* Pilihan grafik */
 .jajaran { display: flex; border: 1px solid var(--besi); border-radius: 2px; background: #0f0c0a; }
