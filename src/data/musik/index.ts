@@ -10,4 +10,5 @@ export const MUAT_LAGU: Partial<Record<IdLagu, () => Promise<{ default: Lagu }>>
   wilayah1: () => import('./hutan'),
   wilayah2: () => import('./biara'),
   wilayah3: () => import('./tambang'),
+  wilayah4: () => import('./kota'),
 };

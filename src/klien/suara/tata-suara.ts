@@ -82,19 +82,23 @@ interface JejakPemain {
   x: number;
   z: number;
   tempuh: number;
+  /** Sisa waktu sebelum napasnya terdengar lagi. */
+  napas: number;
 }
 
 const BUNYI_TANDA: Record<Tanda, IdBunyi> = { api: 'tandaApi', es: 'tandaEs', darah: 'tandaDarah', cahaya: 'tandaCahaya', gema: 'tandaGema', bayangan: 'tandaBayangan' };
 const BUNYI_AREA: Partial<Record<JenisArea, IdBunyi>> = {
-  api: 'api', panah: 'busur', cahaya: 'cahaya', ledakan: 'ledakan', doa: 'sembuh', irama: 'lonceng', pancingan: 'jeritan', perisai: 'tahan', uap: 'uap', jeritan: 'jeritan', umpan: 'umpan', tunjuk: 'lilin', racun: 'ledakBasah',
+  api: 'api', panah: 'busur', cahaya: 'cahaya', ledakan: 'ledakan', doa: 'sembuh', irama: 'lonceng', pancingan: 'jeritan', perisai: 'tahan', uap: 'uap', jeritan: 'jeritan', umpan: 'umpan', tunjuk: 'lilin', racun: 'ledakBasah', asap: 'asapPindah',
 };
 /** `tumbuh` mengikuti wilayahnya. */
-const BUNYI_BAHAYA: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'akarNaik', air: 'airNaik', racun: 'perutBergolak', batu: 'lantaiRetak', getar: 'galiBawah' };
+const BUNYI_BAHAYA: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'akarNaik', air: 'airNaik', racun: 'perutBergolak', batu: 'lantaiRetak', getar: 'galiBawah', bara: 'baraMendesis' };
 /** Bunyi saat bahaya meletus. */
-const BUNYI_LETUS: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'letusTanah', sulur: 'letusTanah', tumbuh: 'letusTanah', air: 'letusAir', batu: 'letusTanah', getar: 'letusTanah' };
+const BUNYI_LETUS: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'letusTanah', sulur: 'letusTanah', tumbuh: 'letusTanah', air: 'letusAir', batu: 'letusTanah', getar: 'letusTanah', bara: 'letusBara' };
 const BUNYI_PECAH: Record<Extract<Kejadian, { j: 'pecah' }>['jenis'], IdBunyi> = { lonceng: 'loncengPecah', es: 'esPecah' };
-const BUNYI_TANDA_BOS: Record<TandaBos, IdBunyi> = { padam: 'loncengPadam', fase: 'raungBesar', ikat: 'derit', semburan: 'semburan', panggil: 'panggilan', teriak: 'teriakan', runtuh: 'atapRetak' };
+const BUNYI_TANDA_BOS: Record<TandaBos, IdBunyi> = { padam: 'loncengPadam', fase: 'raungBesar', ikat: 'derit', semburan: 'semburan', panggil: 'panggilan', teriak: 'teriakan', runtuh: 'atapRetak', salin: 'larutAbu' };
 const BUNYI_BENDA: Record<string, IdBunyi> = { pintu: 'pintu', peti: 'peti', sumber: 'panen', altar: 'altar' };
+/** Jejak langkah yang menyamar disimpan terpisah dari jejak pemain. */
+const NOMOR_TIRUAN = 1_000_000;
 const LAPIS_DIAM: Record<LapisMusik, number> = { tenang: 1, waspada: 0, bertarung: 0, bos: 0 };
 
 const acak = (min: number, maks: number) => min + Math.random() * (maks - min);
@@ -281,6 +285,7 @@ export class TataSuara {
       case 'padam':
         this.sisaPadam = k.lama && k.ancang + k.lama;
         return k.lama ? undefined : this.bunyikan('lilin');
+      case 'terbongkar': return this.bunyikan('wajahLepas', { di: { x: k.x, y: 1.5, z: k.z } });
       case 'pecah': return this.bunyikan(BUNYI_PECAH[k.jenis], { di: { x: k.x, y: 2, z: k.z } });
       case 'runtuh': return k.lama ? this.bunyikan('atapRuntuh', { tunda: k.lama }) : undefined;
       case 'kembar': return this.bunyikan('peluit', { laju: k.lama ? 0.7 : 1.15 });
@@ -360,6 +365,11 @@ export class TataSuara {
     const semua = k.dunia?.monster ?? [];
     let [tarung, waspada] = [false, false];
     for (const m of semua) {
+      if (m.efek & EFEK.menyamar) {
+        // Hanya langkahnya yang terdengar, sama seperti langkah teman. Musik juga tidak boleh membocorkannya.
+        this.melangkah(m.id + NOMOR_TIRUAN, m.x, m.z, false, false, { x: m.x, y: 0.1, z: m.z });
+        continue;
+      }
       const b = BUNYI_MONSTER[m.jenis];
       let j = this.monster.get(m.id);
       if (!j) this.monster.set(m.id, (j = { jenis: m.jenis, x: m.x, z: m.z, tempuh: 0, khas: acak(0.3, 2), gerakan: 0, waspada: false, jedaCuriga: 0 }));
@@ -402,22 +412,26 @@ export class TataSuara {
 
   private langkahPemain(k: KeadaanSuara): void {
     const t = k.telinga!;
-    const bunyi = (this.ruang ?? RUANG_MARKAS).langkah;
-    const melangkah = (id: number, x: number, z: number, jongkok: boolean, lari: boolean, di: Titik3 | null) => {
-      let j = this.pemain.get(id);
-      if (!j) this.pemain.set(id, (j = { x, z, tempuh: 0 }));
-      const maju = Math.hypot(x - j.x, z - j.z);
-      if (maju < 2) j.tempuh += maju;
-      Object.assign(j, { x, z });
-      if (j.tempuh < ATURAN_BUNYI.langkahPemain * (jongkok ? 0.8 : lari ? 1.25 : 1)) return;
-      j.tempuh = 0;
-      this.bunyikan(bunyi, { di, kuat: (jongkok ? 0.3 : lari ? 1.3 : 0.8) * (di ? 1 : 0.7) });
-    };
-    if (k.menapak && !this.melayang) melangkah(k.idSaya, t.x, t.z, k.jongkok, k.laju > 5, null);
+    if (k.menapak && !this.melayang) this.melangkah(k.idSaya, t.x, t.z, k.jongkok, k.laju > 5, null);
     for (const p of k.dunia?.pemain ?? []) {
       if (p.id === k.idSaya || p.hantu || p.jatuh) continue;
-      melangkah(p.id, p.x, p.z, p.jongkok, p.jarakSuara > 9, { x: p.x, y: p.y + 0.1, z: p.z });
+      const j = this.melangkah(p.id, p.x, p.z, p.jongkok, p.jarakSuara > 9, { x: p.x, y: p.y + 0.1, z: p.z });
+      if ((j.napas -= k.dt) > 0) continue;
+      j.napas = acak(...ATURAN_BUNYI.jedaNapasTeman);
+      this.bunyikan('napasTeman', { di: { x: p.x, y: p.y + 1.5, z: p.z } });
     }
+  }
+
+  private melangkah(id: number, x: number, z: number, jongkok: boolean, lari: boolean, di: Titik3 | null): JejakPemain {
+    let j = this.pemain.get(id);
+    if (!j) this.pemain.set(id, (j = { x, z, tempuh: 0, napas: acak(1, 4) }));
+    const maju = Math.hypot(x - j.x, z - j.z);
+    if (maju < 2) j.tempuh += maju;
+    Object.assign(j, { x, z });
+    if (j.tempuh < ATURAN_BUNYI.langkahPemain * (jongkok ? 0.8 : lari ? 1.25 : 1)) return j;
+    j.tempuh = 0;
+    this.bunyikan((this.ruang ?? RUANG_MARKAS).langkah, { di, kuat: (jongkok ? 0.3 : lari ? 1.3 : 0.8) * (di ? 1 : 0.7) });
+    return j;
   }
 
   /** Jantung, napas, dan armor sendiri. */

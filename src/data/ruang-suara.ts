@@ -10,7 +10,7 @@ export interface RuangSuara {
   basahVoice: number;
   /** Batas nada tinggi voice, dalam hertz. */
   redamVoice: number;
-  latar: 'anginHutan' | 'apiUnggun' | 'airBiara' | 'anginTambang' | null;
+  latar: 'anginHutan' | 'apiUnggun' | 'airBiara' | 'anginTambang' | 'anginKota' | null;
   langkah: IdBunyi;
   /** Bunyi saat sesuatu akan muncul dari lantai. */
   tumbuh: IdBunyi;
@@ -21,12 +21,13 @@ export interface RuangSuara {
 const HUTAN: RuangSuara = { gema: 0.9, gelap: 1.6, basahEfek: 0.16, basahVoice: 0.07, redamVoice: 3_600, latar: 'anginHutan', langkah: 'langkahTanah', tumbuh: 'akarNaik', sesekali: ['derit', 'burungHantu'] };
 const BIARA: RuangSuara = { gema: 2.9, gelap: 0.9, basahEfek: 0.36, basahVoice: 0.24, redamVoice: 6_500, latar: 'airBiara', langkah: 'langkahAir', tumbuh: 'airNaik', sesekali: ['tetes', 'nyanyianJauh', 'derit'] };
 const TAMBANG: RuangSuara = { gema: 2, gelap: 0.7, basahEfek: 0.3, basahVoice: 0.2, redamVoice: 9_000, latar: 'anginTambang', langkah: 'langkahEs', tumbuh: 'lantaiRetak', sesekali: ['beliungJauh', 'tetes', 'derit'] };
+const KOTA: RuangSuara = { gema: 1.3, gelap: 1.5, basahEfek: 0.2, basahVoice: 0.11, redamVoice: 4_600, latar: 'anginKota', langkah: 'langkahAbu', tumbuh: 'baraMendesis', sesekali: ['kotakMusikJauh', 'derit'] };
 
 export const RUANG_WILAYAH: Record<NomorWilayah, RuangSuara> = {
   1: HUTAN,
   2: BIARA,
   3: TAMBANG,
-  4: HUTAN,
+  4: KOTA,
   5: HUTAN,
 };
 export const RUANG_MARKAS: RuangSuara = { gema: 0.5, gelap: 1.4, basahEfek: 0.07, basahVoice: 0.03, redamVoice: 14_000, latar: 'apiUnggun', langkah: 'langkahTanah', tumbuh: 'akarNaik', sesekali: ['burungHantu'] };

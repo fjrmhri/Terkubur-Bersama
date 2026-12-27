@@ -2,6 +2,7 @@ import type { IdBunyi } from '../../data/bunyi';
 import type { RuangSuara } from '../../data/ruang-suara';
 import { desir, gedebuk, geraman, KACA, langkah, LOGAM, LONCENG, remah, tetesan } from './bahan-bunyi';
 import { RESEP_BIARA } from './resep-biara';
+import { RESEP_KOTA } from './resep-kota';
 import { RESEP_TAMBANG } from './resep-tambang';
 import {
   amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
@@ -94,6 +95,7 @@ export const RESEP: Record<IdBunyi, () => Gelombang> = {
   besi: () => campur(0.5, [denting(560, 0.5, LOGAM), 0, 0.6], [denting(730, 0.35, LOGAM), 0.07, 0.4], [remah(0.04, 2_600, 601), 0, 0.8]),
   ...RESEP_BIARA,
   ...RESEP_TAMBANG,
+  ...RESEP_KOTA,
 };
 
 export type IdLatar = NonNullable<RuangSuara['latar']>;
@@ -105,7 +107,6 @@ export const LATAR: Record<IdLatar, () => Gelombang> = {
     return ulangi(campur(9, [saring(x, 'pita', (t) => 330 + 170 * a(t) + 60 * b(t), 1.1), 0, 1], [saring(x, 'pita', (t) => 900 + 380 * b(t), 3), 0, 0.22], [saring(x, 'bawah', 110), 0, 0.7]), 1.5);
   },
   apiUnggun: () => ulangi(campur(7, [saring(derau(7, 711), 'bawah', 260), 0, 0.55], [saring(derak(7, 22, 0.004, 712), 'pita', 2_300, 0.8), 0, 2.2], [saring(derak(7, 5, 0.012, 713), 'pita', 900, 0.8), 0, 2]), 0.8),
-  /** Air yang pelan bergerak di lorong batu, dengan tetesan dari langit-langit. */
   /** Angin yang ditarik lubang tambang, dengan kayu dan es yang sesekali berderak. */
   anginTambang: () => {
     const [a, b] = [goyah(0.35, 731), goyah(0.8, 732)];
@@ -113,11 +114,18 @@ export const LATAR: Record<IdLatar, () => Gelombang> = {
     const derakan = [1.1, 3.8, 4.1, 7.4, 9.2].map((t, i) => [denting(1_500 + ((i * 577) % 1_300), 0.4, KACA), t, 0.05] as const);
     return ulangi(campur(11, [saring(x, 'pita', (t) => 150 + 60 * a(t), 3.4), 0, 1.6], [saring(x, 'pita', (t) => 480 + 190 * b(t), 7), 0, 0.34], [saring(x, 'bawah', 90), 0, 0.8], ...derakan), 1.4);
   },
+  /** Air yang pelan bergerak di lorong batu, dengan tetesan dari langit-langit. */
   airBiara: () => {
     const [a, b] = [goyah(0.6, 721), goyah(1.4, 722)];
     const x = derau(11, 723);
     const tetes = [0.4, 1.9, 2.3, 4.1, 5.6, 6.2, 8.3, 9.5].map((t, i) => [tetesan(620 + ((i * 347) % 700), 0.8), t, 0.5 + (i % 3) * 0.2] as const);
     return ulangi(campur(11, [saring(x, 'bawah', (t) => 210 + 90 * a(t)), 0, 0.8], [saring(x, 'pita', (t) => 620 + 260 * b(t), 2.4), 0, 0.12], ...tetes), 1.2);
+  },
+  /** Angin yang menyusup di jendela kosong, abu yang jatuh, dan kayu yang masih membara. */
+  anginKota: () => {
+    const [a, b] = [goyah(0.4, 741), goyah(1.3, 742)];
+    const x = derau(11, 743);
+    return ulangi(campur(11, [saring(x, 'pita', (t) => 240 + 120 * a(t), 2), 0, 1.1], [saring(x, 'pita', (t) => 1_050 + 320 * b(t), 9), 0, 0.3], [saring(x, 'atas', 4_200), 0, 0.05], [saring(derak(11, 7, 0.007, 744), 'pita', 1_600, 0.9), 0, 1.4]), 1.4);
   },
 };
 

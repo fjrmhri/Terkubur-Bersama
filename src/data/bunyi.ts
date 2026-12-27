@@ -113,7 +113,23 @@ export const BUNYI = {
   atapRetak: { jauh: 60, kuat: 0.75, teks: 'Atap retak. Lari ke pilar yang bercahaya' },
   atapRuntuh: { jauh: 60, kuat: 0.95, kejut: true },
   raungPenggali: { jauh: 60, kuat: 0.85, teks: 'Si Penggali meraung', kejut: true },
+  // Kota Abu
+  langkahAbu: { jauh: 15, kuat: 0.32 },
+  batukKecil: { jauh: 20, kuat: 0.45, teks: 'Batuk kecil dari dalam asap' },
+  asapPindah: { jauh: 16, kuat: 0.35 },
+  /** Yang menyamar tidak pernah membunyikannya. */
+  napasTeman: { jauh: 6, kuat: 0.16 },
+  wajahLepas: { jauh: 30, kuat: 0.7, teks: 'Penyamaran terbuka', kejut: true },
+  gigitPeniru: { jauh: 22, kuat: 0.55, teks: 'Mulut terbuka lebar' },
+  kapakSeret: { jauh: 34, kuat: 0.5, teks: 'Kapak diseret di batu' },
+  kapakAyun: { jauh: 30, kuat: 0.65, teks: 'Kapak diangkat' },
+  baraMendesis: { jauh: 26, kuat: 0.55, teks: 'Lantai membara di bawah kakimu' },
+  letusBara: { jauh: 34, kuat: 0.7 },
+  larutAbu: { jauh: 60, kuat: 0.75, teks: 'Abu berputar. Ada yang memakai wajah kalian' },
+  tawaRatu: { jauh: 60, kuat: 0.55, teks: 'Tawa dari balik kerudung' },
+  raungRatu: { jauh: 60, kuat: 0.85, teks: 'Ratu Jelaga menjerit', kejut: true },
   // Suasana sesekali
+  kotakMusikJauh: { jauh: 60, kuat: 0.18 },
   beliungJauh: { jauh: 60, kuat: 0.2 },
   tetes: { jauh: 40, kuat: 0.25 },
   nyanyianJauh: { jauh: 60, kuat: 0.16 },
@@ -163,6 +179,13 @@ export const BUNYI_MONSTER: Partial<Record<IdMonster, BunyiMonster>> = {
   siPenggali: { khas: { id: 'beliung', jeda: [5, 9] }, langkah: { id: 'langkahRaksasa', tiap: 1.8 }, serang: ['raungPenggali', 'ayunBesar'], mati: 'raungPenggali', laju: 0.8, tanda: { fase: 'raungPenggali', semburan: 'beliung', panggil: 'raungPenggali' } },
   sisaSiPenggali: { khas: { id: 'beliung', jeda: [4, 8] }, langkah: { id: 'langkahRaksasa', tiap: 1.4 }, serang: ['ayunBesar'], mati: 'raungPenggali', tanda: { semburan: 'beliung', panggil: 'raungPenggali' } },
   mandorKembar: { khas: { id: 'peluit', jeda: [3.5, 7] }, langkah: { id: 'hentakKaki', tiap: 1.3 }, serang: ['cambuk'], mati: 'matiBesar', laju: 0.85, tanda: { semburan: 'beliung', panggil: 'peluit' } },
+  anakJelaga: { khas: { id: 'batukKecil', jeda: [2, 4.5] }, serang: ['serangAkar'], mati: 'matiKecil', laju: 1.15 },
+  peniru: { khas: { id: 'gigitPeniru', jeda: [4, 8] }, langkah: { id: 'langkahAbu', tiap: 1.2 }, serang: ['gigitPeniru'], mati: 'matiKecil' },
+  algojoAbu: { khas: { id: 'kapakSeret', jeda: [2.2, 4], gerak: true }, langkah: { id: 'hentakKaki', tiap: 1.4 }, serang: ['kapakSeret', 'kapakAyun'], mati: 'matiBesar', laju: 0.92 },
+  ratuJelaga: { khas: { id: 'tawaRatu', jeda: [9, 16] }, serang: ['raungRatu', 'ayunBesar'], mati: 'raungRatu', tanda: { fase: 'raungRatu', semburan: 'tawaRatu', panggil: 'raungRatu' } },
+  sisaRatuJelaga: { khas: { id: 'tawaRatu', jeda: [8, 14] }, serang: ['ayunBesar'], mati: 'raungRatu', laju: 1.08, tanda: { semburan: 'tawaRatu', panggil: 'raungRatu' } },
+  algojoTanpaKepala: { khas: { id: 'kapakSeret', jeda: [1.8, 3.4], gerak: true }, langkah: { id: 'langkahRaksasa', tiap: 1.6 }, serang: ['kapakSeret', 'kapakAyun'], mati: 'matiBesar', laju: 0.8, tanda: { panggil: 'batukKecil', teriak: 'kapakAyun' } },
+  salinanAbu: { khas: { id: 'gigitPeniru', jeda: [4, 8] }, serang: ['gigitPeniru'], mati: 'matiKecil', laju: 1.1 },
   loncengBerjalan: { langkah: { id: 'loncengBesar', tiap: 2.4 }, serang: ['ayunBesar'], mati: 'matiBesar', laju: 0.8, tanda: { panggil: 'loncengBesar', teriak: 'loncengPadam' } },
 };
 
@@ -181,7 +204,9 @@ export const ATURAN_BUNYI = {
   armorRendah: 0.25,
   /** Jarak langkah pemain dalam meter. */
   langkahPemain: 1.9,
+  /** Jeda napas teman yang terdengar dari dekat, dalam detik. */
+  jedaNapasTeman: [3.2, 5.5],
   /** Monster yang mengejar sampai jarak ini memicu lapis musik bertarung. */
   jarakTarung: 16,
   jarakWaspada: 22,
-};
+} as const;

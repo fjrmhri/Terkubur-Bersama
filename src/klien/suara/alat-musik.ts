@@ -66,6 +66,8 @@ export const ALAT = {
   landasan: { contoh: [50, 57, 64], bentuk: (f) => campur(1.8, [denting(f, 1.8, [[1, 1, 0.5], [2.41, 0.7, 0.3], [3.9, 0.5, 0.2], [6.2, 0.3, 0.1]]), 0, 0.9], [pudar(saring(derau(0.2, 881), 'pita', 2_600, 0.8), 0.001, 0.02), 0, 0.7]), kuat: 0.36 },
   /** Es yang bergesek pelan sampai berdengung. */
   dengungEs: { contoh: [38, 45, 52, 59], bentuk: (f) => dengung(f, 891), naik: 1.4, lepas: 1.8, kuat: 0.34 },
+  /** Bilah besi kecil yang dipetik silinder berputar. Sedikit sumbang karena silindernya hangus. */
+  kotakMusik: { contoh: [69, 74, 81], bentuk: (f) => campur(2.2, [denting(f * 1.004, 2.2, [[1, 1, 0.7], [3.02, 0.3, 0.22], [6.1, 0.16, 0.09]]), 0, 1], [denting(f * 0.993, 2.2, [[1, 0.4, 0.5]]), 0.012, 0.6], [pudar(saring(derau(0.1, 901), 'pita', 3_400, 1.4), 0.001, 0.008), 0, 0.8]), kuat: 0.32 },
 } as const satisfies Record<IdAlat, DataAlat>;
 
 export const bentukAlat = (id: IdAlat, contoh: number): Gelombang => rapikan((ALAT[id] as DataAlat).bentuk(frekuensi(contoh)), 0.16);
