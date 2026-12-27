@@ -31,6 +31,7 @@ import type { IdKostum } from '../../data/hadiah';
 import { dataMonster } from '../../data/monster';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { VOLUME } from '../../data/suara';
+import type { KeadaanGambar } from '../antarmuka/panel-fps';
 import type { Kejadian } from '../jaringan/kejadian';
 import { EFEK as EFEK_MONSTER, type Potret, type PotretMonster } from '../jaringan/simulasi';
 import { Efek } from './efek';
@@ -42,6 +43,7 @@ import { HujanAbu } from './hujan-abu';
 import { KETAJAMAN } from '../../data/tampilan';
 import { Ketajaman } from './ketajaman';
 import { KumpulanLampu } from './lampu';
+import { PengukurGpu } from './pengukur-gpu';
 import { RupaMarkas } from './rupa-markas';
 import { RupaSemuaObjek } from './rupa-objek';
 import { BAHAN_API, RupaRuangan, type SumberCahaya } from './rupa-ruangan';
@@ -139,6 +141,7 @@ export class Adegan {
   /** Uji browser mematikannya supaya hasil fotonya selalu sama. */
   readonly ketajaman = new Ketajaman();
   private bingkaiKe = 0;
+  private readonly gpu: PengukurGpu;
   private readonly kameraAdegan: KameraAdegan;
   /** Sisa waktu semua nyala api padam, dan seberapa redup dunia saat ini. */
   private sisaPadam = 0;
@@ -150,6 +153,7 @@ export class Adegan {
 
   constructor(private readonly kanvas: HTMLCanvasElement, private ruangan: Ruangan) {
     this.penggambar = new WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' });
+    this.gpu = new PengukurGpu(this.penggambar.getContext() as WebGL2RenderingContext);
     this.penggambar.toneMapping = ACESFilmicToneMapping;
     this.penggambar.toneMappingExposure = 1.15;
     this.penggambar.shadowMap.enabled = true;
@@ -589,8 +593,10 @@ export class Adegan {
     this.hujan.gerak(this.waktu, this.kamera.position);
     // Bayangan bulan bergerak pelan, jadi petanya cukup dihitung setiap dua bingkai.
     this.penggambar.shadowMap.needsUpdate = this.bingkaiKe++ % 2 === 0;
+    if (this.aturan.panelFps) this.gpu.mulai();
     this.penggambar.render(this.adegan, this.kamera);
     if (this.hantu && this.monster.size) this.gambarSiluet();
+    this.gpu.selesai();
   }
 
   /** Menggambar ulang hanya bagian monster yang tertutup benda lain. */
@@ -606,6 +612,12 @@ export class Adegan {
     adegan.overrideMaterial = null;
     adegan.background = latar;
     penggambar.autoClear = true;
+  }
+
+  /** Untuk panel FPS. */
+  keadaanGambar(): KeadaanGambar {
+    const { drawingBufferWidth: lebar, drawingBufferHeight: tinggi } = this.penggambar.getContext();
+    return { lebar, tinggi, kartu: this.gpu.nama, gpu: this.gpu.ms };
   }
 
   /** Menerima lama bingkai yang sebenarnya, dalam detik. */

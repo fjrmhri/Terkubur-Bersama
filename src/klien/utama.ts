@@ -24,6 +24,7 @@ import { LayarMain, teksStatus, type BosHud } from './antarmuka/layar-main';
 import { LayarMarkas } from './antarmuka/layar-markas';
 import { LayarKredit } from './antarmuka/layar-kredit';
 import { LayarPengaturan } from './antarmuka/layar-pengaturan';
+import { PanelFps } from './antarmuka/panel-fps';
 import { Obrolan } from './antarmuka/obrolan';
 import { buatPetunjuk } from './antarmuka/petunjuk';
 import { PetunjukBaru } from './antarmuka/petunjuk-baru';
@@ -57,6 +58,7 @@ const petunjukBaru = new PetunjukBaru(setelan.petunjuk);
 const main = new LayarMain(ekspedisi, layarMarkas.unsur, markas.bangun.unsur, petunjukBaru.unsur);
 const layarAdegan = new LayarAdegan();
 const pengaturan = new LayarPengaturan(setelan.pengaturan);
+const panelFps = new PanelFps();
 const kredit = new LayarKredit();
 const tirai = el('div', { class: 'tirai', hidden: true }, el('p', {}));
 const uji = new URLSearchParams(location.search).get('uji');
@@ -89,7 +91,7 @@ const SUDUT_BENDA = 0.75;
 
 function tampilkan(layar: { unsur: HTMLElement; tempatObrolan?: HTMLElement }): void {
   layar.tempatObrolan?.append(obrolan.unsur);
-  lapis.replaceChildren(layar.unsur, tirai, layarAdegan.unsur, pengaturan.unsur, kredit.unsur, pemberitahuan);
+  lapis.replaceChildren(layar.unsur, tirai, layarAdegan.unsur, pengaturan.unsur, kredit.unsur, pemberitahuan, panelFps.unsur);
 }
 
 /** Halaman permainan di servernya sendiri, atau null kalau sudah dibuka dari sana. */
@@ -265,6 +267,7 @@ function terapkanPengaturan(): void {
   kendali.tombol = p.tombol;
   voice.kuat = p.voice;
   tataSuara.aturan = p;
+  panelFps.tampilkan(p.panelFps);
   main.aturTombol(p.tombol);
 }
 pengaturan.onUbah = () => {
@@ -279,6 +282,7 @@ judul.onPengaturan = main.onPengaturan = () => pengaturan.buka();
 judul.onKredit = () => kredit.buka();
 judul.onMasuk = masuk;
 lobi.tautanTab = tautanTab;
+lobi.tombolBicara = () => kendali.tombol.bicara;
 lobi.onNyalakan = async () => {
   mik = await Mikrofon.minta();
   mik.mode = setelan.mode;
@@ -465,7 +469,9 @@ let bingkaiLalu = performance.now();
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
   const dt = Math.min(0.1, Math.max(0, (kini - bingkaiLalu) / 1000));
-  if (uji === null) adegan.catatBingkai(Math.max(0, (kini - bingkaiLalu) / 1000));
+  const lama = Math.max(0, (kini - bingkaiLalu) / 1000);
+  if (uji === null) adegan.catatBingkai(lama);
+  panelFps.gerak(lama, () => adegan.keadaanGambar());
   bingkaiLalu = kini;
   const teks = sesi ? teksStatus(terputus, sesi.statusHost()) : '';
   if (pemberitahuan.textContent !== teks) pemberitahuan.textContent = teks;
@@ -551,6 +557,7 @@ if (uji !== null) {
       adegan,
       voice,
       suara: tataSuara,
+      panelFps,
       peta: () => sesi?.tim && petaTim(sesi.tim),
       keadaan: () => ({
         id: sesi?.id,

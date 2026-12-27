@@ -158,9 +158,12 @@ Dasarnya satu cara yang dipakai semua bangunan: menekan E membuat kamera bergera
 
 ## Selesai jika
 
-- [ ] Api unggun paling banyak 6 letupan per detik, dan paling sedikit 50% energinya di bawah 600 Hz.
-- [ ] Menu jeda dan setiap tab Pengaturan tampil utuh di 1366 × 768, dan penjelasan tombol hanya ada di satu tempat.
-- [ ] Panel FPS menampilkan angka yang sama dengan pengukur browser, dengan selisih paling besar 2 FPS.
+- [x] Api unggun paling banyak 6 letupan per detik, dan paling sedikit 50% energinya di bawah 600 Hz.
+  Bukti: `src/klien/suara/bunyi.test.ts`. Apakah masih terdengar seperti hujan hanya bisa dinilai telinga pemilik.
+- [x] Menu jeda dan setiap tab Pengaturan tampil utuh di 1366 × 768, dan penjelasan tombol hanya ada di satu tempat.
+  Bukti: `uji/menu.mjs`, di jendela 1366 × 650 yang tersisa setelah bilah browser.
+- [x] Panel FPS menampilkan angka yang sama dengan pengukur browser, dengan selisih paling besar 2 FPS.
+  Bukti: `uji/menu.mjs`. Waktu kartu grafis hanya tampil kalau browser mengizinkannya, dan belum terlihat di cloud.
 - [ ] Rendah paling sedikit 45% lebih cepat daripada sekarang di `uji/performa.mjs`.
 - [ ] Rendah stabil 60 FPS di laptop pemilik: FPS terendah 1% di atas 50 selama satu dungeon.
 - [ ] Pilihan grafik dan kunci FPS berlaku tanpa memuat ulang.

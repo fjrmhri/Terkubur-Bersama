@@ -2,6 +2,7 @@ import type { Anggota } from '../../bersama/pesan';
 import { hitungKalibrasi, jarakDariVolume, type HasilKalibrasi } from '../../bersama/suara';
 import { pilihHost } from '../../bersama/pesan';
 import { JARINGAN } from '../../data/jaringan';
+import { namaKode, TOMBOL } from '../../data/kontrol';
 import { KALIBRASI } from '../../data/suara';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import type { StatusTeman } from '../jaringan/jala';
@@ -9,10 +10,10 @@ import type { Mikrofon, ModeBicara } from '../suara/mikrofon';
 import { Telinga } from './telinga';
 import { el } from './unsur';
 
-export function pilihanMode(nama: string, mode: ModeBicara, saatGanti: (m: ModeBicara) => void): HTMLElement {
+export function pilihanMode(nama: string, mode: ModeBicara, saatGanti: (m: ModeBicara) => void, tombolBicara: string = TOMBOL.bicara): HTMLElement {
   const satu = (nilai: ModeBicara, teks: string) =>
     el('label', { class: 'pilihan' }, el('input', { type: 'radio', name: nama, value: nilai, checked: nilai === mode, change: () => saatGanti(nilai) }), teks);
-  return el('div', { class: 'bidang', role: 'radiogroup', 'aria-label': 'Mode bicara' }, satu('terus', 'Bicara terus'), satu('tekan', 'Tahan V untuk bicara'));
+  return el('div', { class: 'bidang', role: 'radiogroup', 'aria-label': 'Mode bicara' }, satu('terus', 'Bicara terus'), satu('tekan', `Tahan ${namaKode(tombolBicara)} untuk bicara`));
 }
 
 export interface KeadaanLobi {
@@ -36,6 +37,8 @@ export class LayarLobi {
   onTurun: () => void = () => {};
   onSiap: (siap: boolean) => void = () => {};
   onKeluar: () => void = () => {};
+  /** Tombol bicara yang sedang dipakai. */
+  tombolBicara: () => string = () => TOMBOL.bicara;
   /** Pembuat tim meminta kode baru. */
   onGanti: () => Promise<void> = async () => {};
   readonly tempatObrolan = el('div');
@@ -47,6 +50,9 @@ export class LayarLobi {
   private readonly daftar = el('ul', { class: 'anggota' });
   private readonly telinga = new Telinga();
   private readonly petunjuk = el('p', { role: 'status' });
+  /** Lebarnya tetap, supaya angkanya tidak menggeser isi lembar. */
+  private readonly angkaDengar = el('strong', {}, '0 m');
+  private readonly jarakDengar = el('p', { class: 'jarak-dengar' }, this.angkaDengar, el('small', { class: 'redup' }, 'terdengar monster'));
   private readonly keterangan = el('p', { class: 'redup' });
   private readonly tombolMik = el('button', { type: 'button', class: 'tombol', id: 'mikrofon', click: () => void this.tekanMikrofon() }, 'Nyalakan mikrofon');
   private readonly tempatMode = el('div');
@@ -55,7 +61,6 @@ export class LayarLobi {
   private readonly alasan = el('p', { class: 'redup', role: 'status' });
   private siap = false;
   private mik: Mikrofon | null = null;
-  private sibuk = false;
 
   constructor() {
     const salin = el('button', { type: 'button', class: 'tombol kecil', click: () => void this.salin(salin) }, 'Salin');
@@ -70,7 +75,8 @@ export class LayarLobi {
       ),
       el('section', { class: 'lembar buka' },
         el('h2', {}, 'Suaramu'),
-        el('div', { class: 'telinga-lobi' }, this.telinga.svg, el('div', { class: 'bidang' }, this.petunjuk, this.keterangan)),
+        el('div', { class: 'telinga-lobi' }, this.telinga.svg, this.jarakDengar),
+        el('div', { class: 'bidang' }, this.petunjuk, this.keterangan),
         this.tombolMik,
         this.tempatMode,
         el('p', { class: 'redup' }, 'Pakai headset supaya suara permainan tidak masuk ke mikrofon.'),
@@ -87,7 +93,8 @@ export class LayarLobi {
     this.pembuat = pembuat;
     this.batalGanti();
     this.mik = mik;
-    this.tempatMode.replaceChildren(pilihanMode('mode-lobi', mode, (m) => this.onMode(m)));
+    this.keterangan.textContent = '';
+    this.tempatMode.replaceChildren(pilihanMode('mode-lobi', mode, (m) => this.onMode(m), this.tombolBicara()));
     if (!mik) {
       this.tombolMik.textContent = 'Nyalakan mikrofon';
       this.petunjuk.textContent = 'Monster mendengar suaramu.';
@@ -130,9 +137,8 @@ export class LayarLobi {
   gerak(dt: number): void {
     const jarak = this.mik ? jarakDariVolume(this.mik.volumeMentah()) : 0;
     this.telinga.atur(jarak, dt);
-    if (this.mik && !this.sibuk) {
-      this.keterangan.textContent = jarak ? `Terdengar monster sampai ${Math.round(jarak)} meter.` : 'Tidak terdengar.';
-    }
+    const teks = `${Math.round(jarak)} m`;
+    if (this.angkaDengar.textContent !== teks) this.angkaDengar.textContent = teks;
   }
 
   private batalGanti(pesan = ''): void {
@@ -162,6 +168,7 @@ export class LayarLobi {
 
   private siapKalibrasi(terkalibrasi: boolean): void {
     this.tombolMik.textContent = terkalibrasi ? 'Kalibrasi ulang' : 'Mulai kalibrasi';
+    this.keterangan.textContent = '';
     this.petunjuk.textContent = terkalibrasi ? 'Mikrofon siap. Coba berbisik, lalu bicara biasa.' : 'Mikrofon menyala, tetapi belum dikalibrasi.';
   }
 
@@ -185,14 +192,12 @@ export class LayarLobi {
   }
 
   private async kalibrasi(mik: Mikrofon): Promise<void> {
-    this.sibuk = true;
     this.petunjuk.textContent = 'Diam dulu.';
     this.keterangan.textContent = 'Mengukur suara ruanganmu.';
     const diam = await rekamRms(mik, KALIBRASI.lamaDiamMs);
     this.petunjuk.textContent = 'Sekarang bicara seperti biasa.';
     this.keterangan.textContent = '“Kami dulu ikut mengubur raja itu hidup-hidup.”';
     const bicara = await rekamRms(mik, KALIBRASI.lamaBicaraMs);
-    this.sibuk = false;
     const hasil = hitungKalibrasi(diam, bicara);
     if (hasil) this.onKalibrasi(hasil);
     this.siapKalibrasi(!!hasil);

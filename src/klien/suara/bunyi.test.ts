@@ -4,8 +4,22 @@ import { dataMonster, ID_MONSTER } from '../../data/monster';
 import { MUAT_LAGU, type IdLagu } from '../../data/musik';
 import { ALAT, type DataAlat } from './alat-musik';
 import { bacaNada } from './not';
-import { bentukBunyi } from './resep';
-import { kerasTerdengar, LAJU } from './sintesis';
+import { bentukBunyi, LATAR, type IdLatar } from './resep';
+import { kerasTerdengar, LAJU, rapikan, saring, type Gelombang } from './sintesis';
+
+const rata = (x: Gelombang) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
+
+/** Bagian energi di bawah 600 Hz dan di atas 1.500 Hz, serta banyaknya letupan bernada tinggi setiap detik. */
+function periksaLatar(id: IdLatar): { rendah: number; tinggi: number; letupan: number } {
+  const x = rapikan(LATAR[id](), 0.12);
+  const semua = rata(x) ** 2;
+  const y = saring(x, 'atas', 1_200);
+  const lebar = Math.round(LAJU * 0.004);
+  const potong = Array.from({ length: Math.floor(y.length / lebar) }, (_, i) => rata(y.slice(i * lebar, (i + 1) * lebar)));
+  const tengah = [...potong].sort((a, b) => a - b)[potong.length >> 1]!;
+  const letup = potong.filter((v, i) => i > 0 && v > tengah * 3 && v > potong[i - 1]! * 1.6).length;
+  return { rendah: rata(saring(x, 'bawah', 600)) ** 2 / semua, tinggi: rata(saring(x, 'atas', 1_500)) ** 2 / semua, letupan: letup / (x.length / LAJU) };
+}
 
 describe('bunyi', () => {
   it('semua bunyi terbentuk, terdengar, dan tidak pecah', () => {
@@ -17,6 +31,18 @@ describe('bunyi', () => {
       expect(kerasTerdengar(x), id).toBeLessThan(0.21);
       expect(x.length / LAJU, id).toBeLessThan(4);
       expect(Math.abs(x.at(-1)!), id).toBeLessThan(0.02);
+    }
+  }, 30_000);
+
+  it('api unggun dan angin tidak terdengar seperti hujan', () => {
+    const api = periksaLatar('apiUnggun');
+    expect(api.rendah).toBeGreaterThan(0.5);
+    expect(api.letupan).toBeGreaterThan(0.8);
+    expect(api.letupan).toBeLessThan(6);
+    for (const id of ['anginHutan', 'anginKota', 'apiUnggun'] as const) {
+      const { tinggi, letupan } = periksaLatar(id);
+      expect(tinggi, id).toBeLessThan(0.2);
+      expect(letupan, id).toBeLessThan(6);
     }
   }, 30_000);
 

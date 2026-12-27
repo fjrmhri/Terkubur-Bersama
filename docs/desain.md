@@ -851,6 +851,9 @@ Tombol Ctrl sengaja tidak dipakai, karena Ctrl + W menutup tab browser.
 
 ### Pengaturan kenyamanan
 
+- Pengaturan terbagi menjadi empat tab: Grafik, Suara, Kenyamanan, dan Tombol. Setiap tab muat di layar 1366 × 768, dan penjelasan tombol hanya ada di tab Tombol.
+- Menu jeda hanya berisi Lanjutkan, Pengaturan, Keluar dari tim, cara bicara, dan daftar teman yang bisa dibisukan.
+- Panel FPS di pojok layar menampilkan FPS, FPS terendah satu persen, dan nama kartu grafis.
 - Ukuran teks, field of view, sensitivitas mouse, dan semua tombol bisa diubah.
 - Guncangan kamera, kilatan cahaya, gore, dan suara mengejutkan bisa dikurangi.
 - Narasi punya subtitle, dan bunyi penting bisa ditampilkan sebagai penunjuk arah di layar.

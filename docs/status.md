@@ -16,12 +16,12 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 8c | `docs/tahap/08-wilayah-2-sampai-5.md`, Kota Abu | `tahap-8c-kota` | Selesai |
 | 8d | `docs/tahap/08-wilayah-2-sampai-5.md`, Takhta Kosong | `tahap-8d-takhta` | Selesai |
 | 9 | `docs/tahap/09-penyetelan-rilis.md` | `tahap-9-rilis` | Selesai dikerjakan, menunggu uji pemilik |
-| 10a | `docs/tahap/10-tampilan-dan-performa.md`, perbaikan cepat dan menu | `tahap-10a-menu` | Menunggu persetujuan rencana |
-| 10b | `docs/tahap/10-tampilan-dan-performa.md`, pilihan grafik dan kunci FPS | `tahap-10b-grafik` | Menunggu persetujuan rencana |
-| 10c | `docs/tahap/10-tampilan-dan-performa.md`, senjata | `tahap-10c-senjata` | Menunggu persetujuan rencana |
-| 10d | `docs/tahap/10-tampilan-dan-performa.md`, dunia dan cahaya | `tahap-10d-dunia` | Menunggu persetujuan rencana |
-| 10e | `docs/tahap/10-tampilan-dan-performa.md`, Meja Peta dan Arsip | `tahap-10e-meja-peta` | Menunggu persetujuan rencana |
-| 10f | `docs/tahap/10-tampilan-dan-performa.md`, buku rancangan, Dapur, dan bangunan lain | `tahap-10f-dapur` | Menunggu persetujuan rencana |
+| 10a | `docs/tahap/10-tampilan-dan-performa.md`, perbaikan cepat dan menu | `tahap-10a-menu` | Selesai |
+| 10b | `docs/tahap/10-tampilan-dan-performa.md`, pilihan grafik dan kunci FPS | `tahap-10b-grafik` | Belum mulai |
+| 10c | `docs/tahap/10-tampilan-dan-performa.md`, senjata | `tahap-10c-senjata` | Belum mulai |
+| 10d | `docs/tahap/10-tampilan-dan-performa.md`, dunia dan cahaya | `tahap-10d-dunia` | Belum mulai |
+| 10e | `docs/tahap/10-tampilan-dan-performa.md`, Meja Peta dan Arsip | `tahap-10e-meja-peta` | Belum mulai |
+| 10f | `docs/tahap/10-tampilan-dan-performa.md`, buku rancangan, Dapur, dan bangunan lain | `tahap-10f-dapur` | Belum mulai |
 
 ## Catatan lanjutan
 

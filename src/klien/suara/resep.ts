@@ -1,3 +1,4 @@
+import { buatAcak } from '../../bersama/acak';
 import type { IdBunyi } from '../../data/bunyi';
 import type { RuangSuara } from '../../data/ruang-suara';
 import { desir, gedebuk, geraman, KACA, langkah, LOGAM, LONCENG, remah, tetesan } from './bahan-bunyi';
@@ -6,7 +7,7 @@ import { RESEP_KOTA } from './resep-kota';
 import { RESEP_TAKHTA } from './resep-takhta';
 import { RESEP_TAMBANG } from './resep-tambang';
 import {
-  amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
+  amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, LAJU, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
 } from './sintesis';
 
 /** Setiap bunyi dibentuk dari rumus, jadi permainan tidak perlu mengunduh berkas suara. */
@@ -105,10 +106,24 @@ export type IdLatar = NonNullable<RuangSuara['latar']>;
 export const LATAR: Record<IdLatar, () => Gelombang> = {
   anginHutan: () => {
     const [a, b] = [goyah(0.45, 701), goyah(1.1, 702)];
-    const x = derau(9, 703);
-    return ulangi(campur(9, [saring(x, 'pita', (t) => 330 + 170 * a(t) + 60 * b(t), 1.1), 0, 1], [saring(x, 'pita', (t) => 900 + 380 * b(t), 3), 0, 0.22], [saring(x, 'bawah', 110), 0, 0.7]), 1.5);
+    const x = derau(12, 703);
+    const embus = saring(x, 'pita', (t) => 230 + 110 * a(t) + 40 * b(t), 1.7).map((v, i) => v * (0.62 + 0.38 * a(i / LAJU + 5)));
+    return ulangi(campur(12, [embus, 0, 1.2], [saring(saring(x, 'pita', (t) => 520 + 160 * b(t), 4), 'bawah', 900), 0, 0.16], [saring(x, 'bawah', 110), 0, 0.7]), 2);
   },
-  apiUnggun: () => ulangi(campur(7, [saring(derau(7, 711), 'bawah', 260), 0, 0.55], [saring(derak(7, 22, 0.004, 712), 'pita', 2_300, 0.8), 0, 2.2], [saring(derak(7, 5, 0.012, 713), 'pita', 900, 0.8), 0, 2]), 0.8),
+  /** Gemuruh lidah api, desis tipis, dan letupan kayu yang jarang. Letupan yang rapat dan tinggi terdengar seperti hujan. */
+  apiUnggun: () => {
+    const lama = 13;
+    const [a, b, acak] = [goyah(2.1, 711), goyah(0.7, 712), buatAcak(713)];
+    const x = derau(lama, 714);
+    const lidah = saring(saring(x, 'pita', (t) => 210 + 70 * a(t), 1.1), 'bawah', 520).map((v, i) => v * (0.68 + 0.32 * a(i / LAJU) + 0.2 * b(i / LAJU)));
+    const desis = saring(derau(lama, 715), 'pita', 1_700, 0.7).map((v, i) => v * Math.max(0, 0.45 + 0.55 * b(i / LAJU + 9)) ** 3);
+    const letupan = Array.from({ length: 21 }, (_, i) => {
+      const besar = acak() ** 2;
+      const bunyi = pudar(rongga(derau(0.16, 720 + i), [[1_500 - 900 * besar, 3, 1], [380, 2.5, 0.5 + besar]]), 0.0008, 0.006 + 0.016 * besar);
+      return [bunyi, acak() * (lama - 0.3), 0.7 + 2.2 * besar] as const;
+    });
+    return ulangi(campur(lama, [lidah, 0, 2.4], [saring(x, 'bawah', 95), 0, 0.8], [desis, 0, 0.11], ...letupan, [gedebuk(150, 0.2), 4.2, 0.35], [gedebuk(120, 0.24), 9.6, 0.3]), 1);
+  },
   /** Angin yang ditarik lubang tambang, dengan kayu dan es yang sesekali berderak. */
   anginTambang: () => {
     const [a, b] = [goyah(0.35, 731), goyah(0.8, 732)];
@@ -134,7 +149,7 @@ export const LATAR: Record<IdLatar, () => Gelombang> = {
   anginKota: () => {
     const [a, b] = [goyah(0.4, 741), goyah(1.3, 742)];
     const x = derau(11, 743);
-    return ulangi(campur(11, [saring(x, 'pita', (t) => 240 + 120 * a(t), 2), 0, 1.1], [saring(x, 'pita', (t) => 1_050 + 320 * b(t), 9), 0, 0.3], [saring(x, 'atas', 4_200), 0, 0.05], [saring(derak(11, 7, 0.007, 744), 'pita', 1_600, 0.9), 0, 1.4]), 1.4);
+    return ulangi(campur(11, [saring(x, 'pita', (t) => 240 + 120 * a(t), 2), 0, 1.3], [saring(x, 'pita', (t) => 760 + 220 * b(t), 9), 0, 0.26], [saring(derak(11, 2, 0.012, 744), 'pita', 850, 0.9), 0, 1.3]), 1.4);
   },
 };
 

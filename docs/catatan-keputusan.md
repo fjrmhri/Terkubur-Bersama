@@ -397,3 +397,9 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Bayangan bulan dihitung setiap dua bingkai.
 - Resolusi turun kalau rata-rata waktu per bingkai di atas 18,5 milidetik. Kalau resolusi terkecil pun tidak menolong, gambarnya kembali tajam karena penyebabnya bukan resolusi.
 - FPS di laptop belum terukur (UNKNOWN), karena mesin uji tidak punya kartu grafis.
+
+## Tahap 10a
+
+- Bunyi yang mirip hujan dianggap api unggun di markas dan angin di layar judul, karena pemilik belum menyebut tempatnya (ASUMSI). Kota Abu ikut dilunakkan karena letupannya serupa.
+- Tombol "Kembalikan ke awal" hanya berlaku untuk tab yang sedang dibuka, supaya pilihan di tab lain tidak ikut hilang.
+- FPS terendah dihitung dari satu persen bingkai paling lambat selama 20 detik terakhir.

@@ -11,7 +11,7 @@ import { dataBos, type IdBos } from '../../data/bos';
 import { DATA_DEBUFF, DEBUFF } from '../../data/debuff';
 import { ISYARAT, TEKS_ISYARAT, type Isyarat } from '../../data/isyarat';
 import { JATUH } from '../../data/karakter';
-import { KETERANGAN_TOMBOL, namaKode, type NamaTombol } from '../../data/kontrol';
+import { namaKode, type NamaTombol } from '../../data/kontrol';
 import { DATA_JENIS, dataSenjata, IRAMA, NAMA_IRAMA, RARITY, type JenisSenjata } from '../../data/senjata';
 import { VOLUME } from '../../data/suara';
 import { NAMA_TANDA } from '../../data/tanda';
@@ -146,9 +146,10 @@ export class LayarMain {
   /** Browser hanya mengunci kursor setelah pemain mengeklik, jadi yang dimulai host perlu diajak dulu. */
   private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() });
   private readonly menu: HTMLElement;
-  private readonly tuts = el('dl', { class: 'tuts' });
   private readonly tempatMode = el('div');
+  private mode: ModeBicara | null = null;
   private readonly daftarBisu = el('ul', { class: 'anggota' });
+  private readonly bagianTim = el('section', { hidden: true }, el('h3', {}, 'Teman'), this.daftarBisu);
   private tawaranKini: Barang | null = null;
   /** Sisa Lempar Ulang yang bisa dipakai sekarang. */
   private acakUlang = 0;
@@ -163,16 +164,16 @@ export class LayarMain {
 
   constructor(private readonly ekspedisi: LayarEkspedisi, private readonly markas: HTMLElement, private readonly modeBangun: HTMLElement, private readonly petunjukBaru: HTMLElement) {
     this.telinga.svg.classList.add('telinga');
-    this.menu = el('div', { class: 'menu', role: 'dialog', 'aria-label': 'Menu' },
+    this.menu = el('div', { class: 'menu jeda', role: 'dialog', 'aria-label': 'Menu' },
       el('div', { class: 'lembar' },
-        el('h2', { class: 'penuh' }, 'Terkubur Bersama'),
-        el('section', {}, this.tuts),
-        el('section', {}, this.tempatMode, this.daftarBisu),
-        el('div', { class: 'sebaris penuh' },
+        el('h2', {}, 'Terkubur Bersama'),
+        el('div', { class: 'tumpuk' },
           el('button', { type: 'button', class: 'tombol utama', id: 'lanjut', click: () => this.onLanjut() }, 'Lanjutkan'),
           el('button', { type: 'button', class: 'tombol', id: 'pengaturan', click: () => this.onPengaturan() }, 'Pengaturan'),
-          el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
+          el('button', { type: 'button', class: 'tombol', id: 'keluar', click: () => this.onKeluar() }, 'Keluar dari tim'),
         ),
+        this.tempatMode,
+        this.bagianTim,
       ),
     );
     this.unsur = el('main', { class: 'layar main' },
@@ -185,13 +186,7 @@ export class LayarMain {
 
   aturTombol(tombol: Record<NamaTombol, string>): void {
     this.tombol = tombol;
-    const gerak = (['maju', 'kiri', 'mundur', 'kanan'] as const).map((n) => namaKode(tombol[n])).join(' ');
-    const sisa = (Object.keys(tombol) as NamaTombol[]).filter((n) => !['maju', 'kiri', 'mundur', 'kanan'].includes(n));
-    this.tuts.replaceChildren(
-      el('dt', {}, gerak), el('dd', {}, 'Bergerak'),
-      ...sisa.flatMap((n) => [el('dt', {}, namaKode(tombol[n])), el('dd', {}, KETERANGAN_TOMBOL[n])]),
-      el('dt', {}, 'Esc'), el('dd', {}, 'Membuka menu ini'),
-    );
+    if (this.mode) this.aturMode(this.mode);
   }
 
   aturMenu(terbuka: boolean): void {
@@ -206,7 +201,8 @@ export class LayarMain {
   }
 
   aturMode(mode: ModeBicara): void {
-    this.tempatMode.replaceChildren(pilihanMode('mode-menu', mode, (m) => this.onMode(m)));
+    this.mode = mode;
+    this.tempatMode.replaceChildren(pilihanMode('mode-menu', mode, (m) => this.onMode(m), this.tombol?.bicara));
   }
 
   perbaruiAnggota(anggota: readonly Anggota[], idSaya: number, bisu: (id: number) => boolean): void {
@@ -225,6 +221,7 @@ export class LayarMain {
         return unsur;
       }),
     );
+    this.bagianTim.hidden = !lain.length;
     this.daftarBisu.replaceChildren(
       ...lain.map((a) =>
         el('li', { style: `--warna:${WARNA_PEMAIN[a.tempat]}` },

@@ -18,3 +18,14 @@ export const KETAJAMAN = {
   /** Kalau resolusi terkecil tidak mempercepat sebanyak ini, penyebabnya bukan resolusi. */
   bantuanMin: 0.08,
 } as const;
+
+/** Panel FPS. Waktu dalam detik. */
+export const PANEL_FPS = {
+  /** Jeda memperbarui tulisannya, supaya masih bisa dibaca. */
+  perbarui: 0.5,
+  /** Rentang untuk angka FPS, dan untuk FPS terendah satu persen. */
+  rata: 1,
+  jendela: 20,
+  /** Bingkai yang lebih lama dari ini berarti tabnya sempat disembunyikan. */
+  jedaMaks: 0.5,
+} as const;

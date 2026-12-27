@@ -15,6 +15,8 @@ export interface Pengaturan {
   kilatan: number;
   /** Menurunkan resolusi gambar saat komputer kewalahan. */
   ketajamanOtomatis: boolean;
+  /** Angka FPS dan kartu grafis di pojok layar. */
+  panelFps: boolean;
   gore: boolean;
   /** Suara mendadak yang keras. */
   kejutan: boolean;
@@ -27,11 +29,11 @@ export interface Pengaturan {
 
 export const PENGATURAN_AWAL: Pengaturan = {
   teks: 1, pandang: 74, kepekaan: 1, musik: 0.6, efek: 0.9, voice: 1, guncangan: 1, kilatan: 1,
-  ketajamanOtomatis: true, gore: true, kejutan: true, subtitle: true, penunjukSuara: true, petunjuk: true, tombol: { ...TOMBOL },
+  ketajamanOtomatis: true, panelFps: false, gore: true, kejutan: true, subtitle: true, penunjukSuara: true, petunjuk: true, tombol: { ...TOMBOL },
 };
 
 export type NamaGeser = 'teks' | 'pandang' | 'kepekaan' | 'musik' | 'efek' | 'voice' | 'guncangan' | 'kilatan';
-export type NamaSakelar = 'ketajamanOtomatis' | 'gore' | 'kejutan' | 'subtitle' | 'penunjukSuara' | 'petunjuk';
+export type NamaSakelar = 'ketajamanOtomatis' | 'panelFps' | 'gore' | 'kejutan' | 'subtitle' | 'penunjukSuara' | 'petunjuk';
 
 export const GESER: Record<NamaGeser, { nama: string; min: number; maks: number; langkah: number; satuan: 'persen' | 'derajat' }> = {
   teks: { nama: 'Ukuran teks', min: 0.85, maks: 1.4, langkah: 0.05, satuan: 'persen' },
@@ -45,10 +47,20 @@ export const GESER: Record<NamaGeser, { nama: string; min: number; maks: number;
 };
 
 export const SAKELAR: Record<NamaSakelar, { nama: string; keterangan: string }> = {
-  ketajamanOtomatis: { nama: 'Ketajaman otomatis', keterangan: 'Gambar sedikit kabur saat komputer kewalahan, supaya gerakannya tetap mulus.' },
-  gore: { nama: 'Tampilkan darah', keterangan: 'Kalau mati, luka monster memercikkan debu.' },
-  kejutan: { nama: 'Suara mengejutkan', keterangan: 'Kalau mati, bunyi keras yang mendadak dipelankan.' },
-  subtitle: { nama: 'Subtitle bunyi', keterangan: 'Bunyi penting ditulis di layar.' },
-  penunjukSuara: { nama: 'Penunjuk arah suara', keterangan: 'Tanda di sekitar titik bidik menunjukkan asal bunyi.' },
-  petunjuk: { nama: 'Petunjuk pemain baru', keterangan: 'Penjelasan singkat saat menemui hal baru.' },
+  ketajamanOtomatis: { nama: 'Ketajaman otomatis', keterangan: 'Sedikit kabur saat berat, supaya tetap mulus' },
+  panelFps: { nama: 'Tampilkan FPS', keterangan: 'Angka FPS dan kartu grafis di pojok layar' },
+  gore: { nama: 'Darah', keterangan: 'Kalau mati, diganti debu' },
+  kejutan: { nama: 'Suara mengejutkan', keterangan: 'Kalau mati, bunyi mendadak dipelankan' },
+  subtitle: { nama: 'Subtitle bunyi', keterangan: 'Bunyi penting ditulis di layar' },
+  penunjukSuara: { nama: 'Penunjuk arah suara', keterangan: 'Tanda asal bunyi di sekitar titik bidik' },
+  petunjuk: { nama: 'Petunjuk pemain baru', keterangan: 'Penjelasan singkat saat menemui hal baru' },
+};
+
+export type NamaTab = 'grafik' | 'suara' | 'kenyamanan' | 'tombol';
+/** Isi setiap tab di layar Pengaturan. Tab tombol disusun dari `KELOMPOK_TOMBOL`. */
+export const TAB: Record<NamaTab, { nama: string; geser: readonly NamaGeser[]; sakelar: readonly NamaSakelar[] }> = {
+  grafik: { nama: 'Grafik', geser: ['pandang'], sakelar: ['ketajamanOtomatis', 'panelFps'] },
+  suara: { nama: 'Suara', geser: ['musik', 'efek', 'voice'], sakelar: ['kejutan', 'subtitle', 'penunjukSuara'] },
+  kenyamanan: { nama: 'Kenyamanan', geser: ['teks', 'kepekaan', 'guncangan', 'kilatan'], sakelar: ['gore', 'petunjuk'] },
+  tombol: { nama: 'Tombol', geser: [], sakelar: [] },
 };

@@ -1,11 +1,9 @@
-import { KETERANGAN_TOMBOL, namaKode, TOMBOL, type NamaTombol } from '../../data/kontrol';
-import { GESER, PENGATURAN_AWAL, SAKELAR, type NamaGeser, type NamaSakelar, type Pengaturan } from '../../data/pengaturan';
+import { DITAHAN, KELOMPOK_TOMBOL, KETERANGAN_TOMBOL, namaKode, TOMBOL, type NamaTombol } from '../../data/kontrol';
+import { GESER, PENGATURAN_AWAL, SAKELAR, TAB, type NamaGeser, type NamaSakelar, type NamaTab, type Pengaturan } from '../../data/pengaturan';
 import { el, tombol } from './unsur';
 
-const KELOMPOK: readonly { judul: string; geser: NamaGeser[]; sakelar: NamaSakelar[] }[] = [
-  { judul: 'Suara', geser: ['musik', 'efek', 'voice'], sakelar: ['kejutan', 'subtitle', 'penunjukSuara'] },
-  { judul: 'Tampilan', geser: ['teks', 'pandang', 'kepekaan', 'guncangan', 'kilatan'], sakelar: ['ketajamanOtomatis', 'gore', 'petunjuk'] },
-];
+const NAMA_TAB = Object.keys(TAB) as NamaTab[];
+const ARAH: readonly NamaTombol[] = ['maju', 'kiri', 'mundur', 'kanan'];
 /** Tombol yang tidak boleh dipakai: Ctrl + W menutup tab, dan Esc selalu membuka menu. */
 const TERLARANG = /^(Control|Meta|Escape|F\d|Digit|Numpad\d|Enter)/;
 
@@ -16,6 +14,7 @@ export class LayarPengaturan {
   private readonly isi = el('div', { class: 'lembar' });
   readonly unsur = el('div', { class: 'menu pengaturan', role: 'dialog', 'aria-label': 'Pengaturan', hidden: true }, this.isi);
   private menunggu: NamaTombol | null = null;
+  private tab: NamaTab = 'grafik';
   private pesan = '';
 
   constructor(private readonly aturan: Pengaturan) {
@@ -42,7 +41,8 @@ export class LayarPengaturan {
     return !this.unsur.hidden;
   }
 
-  buka(): void {
+  buka(tab: NamaTab = this.tab): void {
+    this.tab = tab;
     this.pesan = '';
     this.unsur.hidden = false;
     this.gambar();
@@ -91,42 +91,75 @@ export class LayarPengaturan {
 
   private sakelar(n: NamaSakelar): HTMLElement {
     const { nama, keterangan } = SAKELAR[n];
-    const kotak = el('input', { type: 'checkbox', id: `atur-${n}`, checked: this.aturan[n] });
+    const kotak = el('input', { type: 'checkbox', role: 'switch', id: `atur-${n}`, checked: this.aturan[n] });
     kotak.addEventListener('change', () => {
       this.aturan[n] = kotak.checked;
       this.onUbah();
     });
-    return el('label', { class: 'pilihan' }, kotak, el('span', {}, nama, el('small', { class: 'redup' }, keterangan)));
+    return el('label', { class: 'sakelar' }, el('span', {}, nama, el('small', { class: 'redup' }, keterangan)), kotak);
+  }
+
+  private tuts(n: NamaTombol): HTMLElement {
+    const pilih = this.menunggu === n;
+    return el('button', {
+      type: 'button', class: `ganti-tombol ${pilih ? 'dipilih' : ''}`, 'data-tombol': n, 'aria-label': `${KETERANGAN_TOMBOL[n]}, ${namaKode(this.aturan.tombol[n])}. Ganti`,
+      click: () => {
+        this.menunggu = n;
+        this.pesan = '';
+        this.gambar();
+      },
+    }, el('kbd', {}, pilih ? '…' : namaKode(this.aturan.tombol[n])));
+  }
+
+  private daftarTombol(): HTMLElement[] {
+    const pesan = this.pesan || (this.menunggu ? `Tekan tombol baru untuk ${KETERANGAN_TOMBOL[this.menunggu]}. Esc untuk batal.` : 'Klik tombol untuk menggantinya.');
+    return [
+      el('p', { class: this.menunggu || this.pesan ? 'pilih-tombol' : 'redup', role: 'status' }, pesan),
+      el('div', { class: 'para-tombol' }, ...KELOMPOK_TOMBOL.map((k) => el('section', {},
+        el('h3', {}, k.nama),
+        k.isi.includes('maju') && el('div', { class: 'baris-tombol' }, el('span', {}, 'Jalan'), el('span', { class: 'arah' }, ...ARAH.map((n) => this.tuts(n)))),
+        ...k.isi.filter((n) => !ARAH.includes(n)).map((n) => el('div', { class: 'baris-tombol' }, el('span', {}, KETERANGAN_TOMBOL[n], DITAHAN.has(n) && el('small', { class: 'redup' }, ' tahan')), this.tuts(n))),
+      ))),
+    ];
+  }
+
+  /** Mengembalikan isi satu tab saja, supaya pilihan di tab lain tidak ikut hilang. */
+  private kembalikan(): void {
+    const { geser, sakelar } = TAB[this.tab];
+    const awal = PENGATURAN_AWAL;
+    if (this.tab === 'tombol') Object.assign(this.aturan.tombol, TOMBOL);
+    else Object.assign(this.aturan, Object.fromEntries([...geser, ...sakelar].map((n) => [n, awal[n]])));
+    this.onUbah();
+    this.batal('');
+  }
+
+  private pilihTab(n: NamaTab): void {
+    this.tab = n;
+    this.batal('');
+    this.isi.querySelector<HTMLElement>(`#tab-${n}`)?.focus();
   }
 
   private gambar(): void {
-    const t = this.aturan.tombol;
-    const gulir = this.unsur.scrollTop;
+    const { geser, sakelar } = TAB[this.tab];
     this.isi.replaceChildren(
-      el('h2', { class: 'penuh' }, 'Pengaturan'),
-      ...KELOMPOK.map((k) => el('section', {}, el('h3', {}, k.judul), ...k.geser.map((n) => this.geser(n)), ...k.sakelar.map((n) => this.sakelar(n)))),
-      el('section', { class: 'penuh' },
-        el('h3', {}, 'Tombol'),
-        el('p', { class: this.menunggu || this.pesan ? 'pilih-tombol' : 'redup', role: 'status' }, this.pesan || (this.menunggu ? 'Tekan tombol atau klik mouse yang baru. Esc untuk batal.' : 'Klik sebuah tombol untuk menggantinya.')),
-        el('div', { class: 'para-tombol' }, ...(Object.keys(TOMBOL) as NamaTombol[]).map((n) =>
-          el('button', {
-            type: 'button', class: `ganti-tombol ${this.menunggu === n ? 'dipilih' : ''}`, 'data-tombol': n,
-            click: () => {
-              this.menunggu = n;
-              this.pesan = '';
-              this.gambar();
-            },
-          }, el('span', {}, KETERANGAN_TOMBOL[n]), el('kbd', {}, this.menunggu === n ? '…' : namaKode(t[n]))))),
-      ),
-      el('div', { class: 'sebaris penuh' },
+      el('h2', {}, 'Pengaturan'),
+      el('div', { class: 'para-tab', role: 'tablist' }, ...NAMA_TAB.map((n, i) => el('button', {
+        type: 'button', class: `tab ${n === this.tab ? 'dipilih' : ''}`, id: `tab-${n}`, role: 'tab', 'aria-selected': String(n === this.tab), 'aria-controls': 'isi-tab', tabindex: n === this.tab ? '0' : '-1',
+        click: () => this.pilihTab(n),
+        keydown: (e: KeyboardEvent) => {
+          const geserTab = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
+          if (geserTab) this.pilihTab(NAMA_TAB[(i + geserTab + NAMA_TAB.length) % NAMA_TAB.length]!);
+        },
+      }, TAB[n].nama))),
+      el('div', { class: 'isi-tab', 'data-tab': this.tab, id: 'isi-tab', role: 'tabpanel', 'aria-labelledby': `tab-${this.tab}` },
+        ...(this.tab === 'tombol' ? this.daftarTombol() : [
+          el('section', {}, ...geser.map((n) => this.geser(n))),
+          el('section', {}, ...sakelar.map((n) => this.sakelar(n))),
+        ])),
+      el('div', { class: 'kaki-menu' },
+        tombol('Kembalikan ke awal', () => this.kembalikan(), { kecil: true, id: 'kembalikan-tab' }),
         tombol('Selesai', () => this.tutup(), { utama: true, id: 'tutup-pengaturan' }),
-        tombol('Kembalikan semua ke awal', () => {
-          Object.assign(this.aturan, PENGATURAN_AWAL, { tombol: Object.assign(t, TOMBOL) });
-          this.onUbah();
-          this.batal('');
-        }),
       ),
     );
-    this.unsur.scrollTop = gulir;
   }
 }

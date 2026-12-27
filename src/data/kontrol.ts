@@ -26,25 +26,34 @@ export type NamaTombol = keyof typeof TOMBOL;
 export const KETERANGAN_TOMBOL: Record<NamaTombol, string> = {
   maju: 'Maju',
   mundur: 'Mundur',
-  kiri: 'Ke kiri',
-  kanan: 'Ke kanan',
-  lari: 'Berlari',
-  jongkok: 'Jongkok atau berdiri',
-  lompat: 'Melompat',
-  hindar: 'Menghindar',
-  serang: 'Serangan dasar',
-  tahan: 'Menahan serangan atau membidik',
-  jurus: 'Jurus; tahan untuk memilih irama',
-  palsu: 'Memasang suara palsu, dengan tanda Gema besar',
-  interaksi: 'Mengambil, membuka, atau memakai',
-  bicara: 'Tahan untuk bicara, di mode tekan',
+  kiri: 'Kiri',
+  kanan: 'Kanan',
+  lari: 'Lari',
+  jongkok: 'Jongkok',
+  lompat: 'Lompat',
+  hindar: 'Hindar',
+  serang: 'Serang',
+  tahan: 'Tahan / bidik',
+  jurus: 'Jurus',
+  palsu: 'Suara palsu',
+  interaksi: 'Pakai / ambil',
+  bicara: 'Bicara',
   chat: 'Chat',
-  isyarat: 'Tahan untuk memilih isyarat tangan',
-  tim: 'Tahan untuk melihat tim, tanda, dan kartu',
-  peta: 'Peta cabang',
-  bangun: 'Mode bangun, di markas',
-  putar: 'Memutar potongan bangunan, atau mengacak ulang meja senjata',
+  isyarat: 'Isyarat',
+  tim: 'Info tim',
+  peta: 'Peta',
+  bangun: 'Mode bangun',
+  putar: 'Putar / acak meja',
 };
+
+/** Tombol yang ditahan, bukan ditekan sekali. */
+export const DITAHAN: ReadonlySet<NamaTombol> = new Set(['bicara', 'isyarat', 'tim']);
+export const KELOMPOK_TOMBOL: readonly { nama: string; isi: readonly NamaTombol[] }[] = [
+  { nama: 'Gerak', isi: ['maju', 'kiri', 'mundur', 'kanan', 'lari', 'jongkok', 'lompat', 'hindar'] },
+  { nama: 'Tempur', isi: ['serang', 'tahan', 'jurus', 'palsu', 'interaksi'] },
+  { nama: 'Tim', isi: ['bicara', 'chat', 'isyarat', 'tim', 'peta'] },
+  { nama: 'Markas', isi: ['bangun', 'putar'] },
+];
 
 const NAMA_KODE: Record<string, string> = {
   Mouse0: 'Klik kiri', Mouse1: 'Klik tengah', Mouse2: 'Klik kanan', Space: 'Spasi', ShiftLeft: 'Shift', ShiftRight: 'Shift kanan',
