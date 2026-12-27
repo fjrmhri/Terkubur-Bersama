@@ -270,8 +270,8 @@ function palu(c: Corak, id: IdSenjata): BufferGeometry[] {
   return g;
 }
 
-/** Bidang perisai yang melengkung. `tepi(t)` memberi setengah lebarnya dari bawah ke atas. */
-function bidangPerisai(bawah: number, atas: number, tepi: (t: number) => number, cembung: number, tebal: number): BufferGeometry {
+/** Bidang perisai yang melengkung. `tepi(t)` memberi setengah lebarnya dari bawah ke atas. Hanya satu mukanya yang dibuat, karena yang lain tertutup. */
+function bidangPerisai(bawah: number, atas: number, tepi: (t: number) => number, cembung: number, tebal: number, sisi: 'depan' | 'belakang'): BufferGeometry {
   const [baris, kolom] = [10, 8];
   const muka = (i: number, j: number, belakang: boolean): Vector3 => {
     const t = i / baris;
@@ -283,8 +283,8 @@ function bidangPerisai(bawah: number, atas: number, tepi: (t: number) => number,
   const petak = (a: Vector3, b: Vector3, c: Vector3, d: Vector3) => titik.push(a, b, c, b, d, c);
   for (let i = 0; i < baris; i++) {
     for (let j = 0; j < kolom; j++) {
-      petak(muka(i, j + 1, false), muka(i, j, false), muka(i + 1, j + 1, false), muka(i + 1, j, false));
-      petak(muka(i, j, true), muka(i, j + 1, true), muka(i + 1, j, true), muka(i + 1, j + 1, true));
+      if (sisi === 'depan') petak(muka(i, j + 1, false), muka(i, j, false), muka(i + 1, j + 1, false), muka(i + 1, j, false));
+      else petak(muka(i, j, true), muka(i, j + 1, true), muka(i + 1, j, true), muka(i + 1, j + 1, true));
     }
     petak(muka(i, 0, false), muka(i, 0, true), muka(i + 1, 0, false), muka(i + 1, 0, true));
     petak(muka(i, kolom, true), muka(i, kolom, false), muka(i + 1, kolom, true), muka(i + 1, kolom, false));
@@ -304,12 +304,17 @@ export function perisai(c: Corak, id: IdSenjata): BufferGeometry[] {
   const bingkai = (warna: number, r: number) => {
     const sisi = Array.from({ length: 11 }, (_, i) => i / 10);
     const titik = [...sisi.map((t): Titik => [-TEPI_LAYANG(t), bawah + (atas - bawah) * t, z(TEPI_LAYANG(t)) + 0.008]), ...[...sisi].reverse().map((t): Titik => [TEPI_LAYANG(t), bawah + (atas - bawah) * t, z(TEPI_LAYANG(t)) + 0.008])];
-    return logam(new TubeGeometry(new CatmullRomCurve3(titik.map((p) => new Vector3(...p)), true, 'catmullrom', 0.15), 44, r, 6, true), warna, {}, 1);
+    return logam(new TubeGeometry(new CatmullRomCurve3(titik.map((p) => new Vector3(...p)), true, 'catmullrom', 0.15), 38, r, 5, true), warna, {}, 1);
   };
-  const pegangan = [halus(bidangPerisai(bawah + 0.012, atas - 0.01, (t) => TEPI_LAYANG(t) * 0.965, cembung, 0.004).translate(0, 0, 0.0055), { warna: 0x4a3422, ragam: 0.16 }, 0.4), ...[0.2, -0.24].map((y) => halus(pipa([-0.23, -0.12, 0, 0.12, 0.23].map((x): Titik => [x, y, z(x) + 0.03]), 0.013, 10, 5), { warna: 0x35251a })), halus(pipa([[-0.02, 0.09, 0.005], [-0.02, 0.07, 0.05], [-0.02, -0.05, 0.05], [-0.02, -0.07, 0.005]], 0.013, 10, 6), { warna: 0x7a4a2c })];
+  const pegangan = [halus(bidangPerisai(bawah + 0.012, atas - 0.01, (t) => TEPI_LAYANG(t) * 0.965, cembung, 0.004, 'belakang').translate(0, 0, 0.0055), { warna: 0x4a3422, ragam: 0.16 }, 0.4), ...[0.2, -0.24].map((y) => halus(pipa([-0.23, -0.12, 0, 0.12, 0.23].map((x): Titik => [x, y, z(x) + 0.03]), 0.013, 10, 5), { warna: 0x35251a })),
+    // Sela papan, bantalan kulit di balik kepalan, dan besi penguatnya.
+    ...[-0.17, -0.085, 0.085, 0.17].map((x) => halus(new BoxGeometry(0.0045, 0.74 - Math.abs(x) * 0.8, 0.004), { warna: 0x1c120b, posisi: [x, -0.02 + Math.abs(x) * 0.35, z(x) + 0.0275] })),
+    halus(selongsong([[-0.02, -0.13, z(0) + 0.03, 0.07, 0.008], [-0.02, -0.11, z(0) + 0.034, 0.095, 0.014], [-0.02, 0.13, z(0) + 0.034, 0.095, 0.014], [-0.02, 0.15, z(0) + 0.03, 0.07, 0.008]], { sisi: 10, kotak: 0.6, tutup: 'dua' }), { warna: 0x7a4428, ragam: 0.08 }, 1),
+    ...[-0.225, 0.225].flatMap((x) => [logam(new BoxGeometry(0.026, 0.62, 0.007), 0x55524e, { posisi: [x, 0.04, z(x) + 0.029] }), ...[-0.22, -0.03, 0.16, 0.31].map((y) => logam(new IcosahedronGeometry(0.0095, 0), EMAS, { posisi: [x, y, z(x) + 0.034], skala: [1, 1, 0.6] }))]),
+    halus(pipa([[-0.02, 0.09, 0.005], [-0.02, 0.07, 0.05], [-0.02, -0.05, 0.05], [-0.02, -0.07, 0.005]], 0.013, 10, 6), { warna: 0x7a4a2c })];
   if (id === 'gerbangBesi') {
     // Gerbang benteng: pelat baja, jeruji, dan gembok di tengahnya.
-    return [logam(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018), c.logam, { ragam: 0.08 }, 0.5), bingkai(c.hias, 0.0165), ...pegangan,
+    return [logam(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018, 'depan'), c.logam, { ragam: 0.08 }, 0.5), bingkai(c.hias, 0.0165), ...pegangan,
       ...[-0.18, -0.09, 0, 0.09, 0.18].map((x) => logam(selongsong([[x, x ? -0.28 + Math.abs(x) : -0.46, z(x) - 0.006, 0.0115, 0.0115], [x, 0.3, z(x) - 0.006, 0.0115, 0.0115], [x, 0.335, z(x) - 0.006, 0.002, 0.002]], { sisi: 6 }), c.hias, {}, 0.9)),
       ...[-0.16, 0.16].map((y) => logam(pipa([-0.25, -0.12, 0, 0.12, 0.25].map((x): Titik => [x, y, z(x) - 0.016]), 0.011, 12, 6), c.hias)), ...paku([-0.16, 0.16].flatMap((y) => [-0.18, -0.09, 0.09, 0.18].map((x): Titik => [x, y, z(x) - 0.028])), 0.0125, 0x8a8c90),
       logam(new BoxGeometry(0.1, 0.105, 0.035), 0x7a6236, { posisi: [0, -0.01, z(0) - 0.024] }), logam(new TorusGeometry(0.034, 0.0085, 6, 14, Math.PI), 0x8a8c90, { posisi: [0, 0.042, z(0) - 0.024] }), halus(new CylinderGeometry(0.0095, 0.0095, 0.006, 8), { warna: 0x0a0806, putar: [Math.PI / 2, 0, 0], posisi: [0, -0.002, z(0) - 0.043] }), halus(new BoxGeometry(0.008, 0.026, 0.006), { warna: 0x0a0806, posisi: [0, -0.02, z(0) - 0.043] })];
@@ -317,7 +322,7 @@ export function perisai(c: Corak, id: IdSenjata): BufferGeometry[] {
   if (id === 'penyesalan') {
     // Papan kayu tua dengan wajah logam yang menangis.
     const wajah = z(0) - 0.012;
-    return [halus(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018), { warna: c.logam, ragam: 0.22 }, 0.4), bingkai(c.hias, 0.014), ...pegangan,
+    return [halus(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018, 'depan'), { warna: c.logam, ragam: 0.22 }, 0.4), bingkai(c.hias, 0.014), ...pegangan,
       ...[-0.17, -0.06, 0.06, 0.17].map((x) => halus(new BoxGeometry(0.004, 0.66, 0.005), { warna: 0x24170d, posisi: [x, 0, z(x) - 0.001] })), ...paku([-1, 1].flatMap((s) => [-0.28, -0.08, 0.12, 0.3].map((y): Titik => [s * 0.225, y, z(0.225) - 0.01])), 0.012, c.hias),
       logam(selongsong([[0, -0.13, wajah, 0.03, 0.02], [0, -0.09, wajah - 0.012, 0.062, 0.034], [0, 0, wajah - 0.014, 0.09, 0.046], [0, 0.09, wajah - 0.012, 0.088, 0.042], [0, 0.145, wajah, 0.05, 0.022]], { sisi: 12, tutup: 'dua' }), c.hias, {}, 1.1),
       logam(selongsong([[0, 0.055, wajah - 0.05, 0.008, 0.008], [0, 0.01, wajah - 0.063, 0.0125, 0.012], [0, -0.012, wajah - 0.056, 0.0135, 0.008]], { sisi: 6, tutup: 'dua' }), c.hias), logam(pipa([[-0.03, -0.055, wajah - 0.05], [0, -0.046, wajah - 0.056], [0.03, -0.055, wajah - 0.05]], 0.005, 8, 5), 0x5a4018),
@@ -326,7 +331,7 @@ export function perisai(c: Corak, id: IdSenjata): BufferGeometry[] {
   }
   // Dinding Duri: baja gelap yang ditumbuhi duri tulang dan sulur besi.
   const duri = [[0, 0.02, 0.15], [-0.15, 0.2, 0.1], [0.15, 0.2, 0.1], [-0.13, -0.15, 0.1], [0.13, -0.15, 0.1], [0, 0.25, 0.085], [0, -0.32, 0.11], [-0.2, 0.03, 0.08], [0.2, 0.03, 0.08]] as const;
-  return [logam(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018), c.logam, { ragam: 0.12 }, 0.5), bingkai(0x3a3630, 0.0155), ...pegangan,
+  return [logam(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018, 'depan'), c.logam, { ragam: 0.12 }, 0.5), bingkai(0x3a3630, 0.0155), ...pegangan,
     ...duri.flatMap(([x, y, p]) => [halus(selongsong([[x, y, z(x) + 0.004, 0.0225, 0.0225], [x, y, z(x) - p * 0.35, 0.014, 0.014], [x, y + p * 0.06, z(x) - p, 0.0012, 0.0012]], { sisi: 7, acuan: [0, 1, 0], tutup: 'ujung' }), { warna: c.hias }, 0.9), logam(new TorusGeometry(0.0245, 0.0062, 4, 9), 0x3a3630, { posisi: [x, y, z(x) - 0.004] })]),
     ...[0, 1].map((k) => logam(pipa(Array.from({ length: 9 }, (_, i): Titik => { const t = i / 8; const x = (k ? 1 : -1) * Math.sin(t * 6.2) * 0.17; return [x, -0.42 + t * 0.72, z(x) - 0.007]; }), 0.0062, 28, 5), 0x3a3630, {}, 1.2)), ...[-1, 1].flatMap((s) => [-0.1, 0.12, 0.3].map((y) => logam(new ConeGeometry(0.0115, 0.075, 5), 0x3a3630, { putar: [0, 0, -s * 1.35], posisi: [s * 0.3, y, z(0.27)] })))];
 }
