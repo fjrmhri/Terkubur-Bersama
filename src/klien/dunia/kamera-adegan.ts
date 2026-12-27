@@ -13,7 +13,7 @@ import { buatRupaMonster, type RupaMonster } from './rupa-monster';
 type Adegan = NonNullable<KeadaanTim['adegan']>;
 
 /** Bahaya yang meletus di sekitar bos saat ia memperkenalkan diri. */
-const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'akar', telingaRaksasa: 'teriakan' };
+const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'akar', telingaRaksasa: 'teriakan', kepalaBiara: 'air', sisaKepalaBiara: 'air', loncengBerjalan: 'teriakan' };
 const RAPAL_DI = 2.6;
 const LETUS_DI = 3.6;
 
@@ -91,7 +91,7 @@ export class KameraAdegan {
     const awal = ruangan.munculPemain[0]!;
     const [dx, dz] = [-Math.sin(ruangan.arahMuncul), -Math.cos(ruangan.arahMuncul)];
     if (!this.jalur) {
-      const titik = [new Vector3(awal.x - dx * 6, 7.5, awal.z - dz * 6), ...ruangan.bagian.slice(0, 4).map((b, i) => new Vector3(b.x, 6.2 - i * 0.7, b.z))];
+      const titik = [new Vector3(awal.x - dx * 6, 7.5, awal.z - dz * 6), ...ruangan.bagian.slice(0, 4).map((b, i) => new Vector3(b.x, 6.4 - i * 0.3, b.z))];
       this.jalur = new CatmullRomCurve3(titik, false, 'centripetal');
       this.pasangBayangan(a);
     }
@@ -121,6 +121,6 @@ export class KameraAdegan {
     pendar.scale.set(26, 20, 1);
     this.dunia.add(rupa.grup, pendar);
     const nyawa = dataMonster(jenis).nyawa;
-    this.bayangan = { rupa, pendar, monster: { id: -1, jenis, keadaan: 'patroli', x: 0, z: 0, arah: 0, laju: 0, ancang: 0, gerakan: 0, nyawa, nyawaMaks: nyawa, efek: 0, bagian: 0 } };
+    this.bayangan = { rupa, pendar, monster: { id: -1, jenis, keadaan: 'patroli', x: 0, z: 0, arah: 0, laju: 0, ancang: 0, gerakan: 0, nyawa, nyawaMaks: nyawa, efek: 0, bagian: 0, lapis: 1 } };
   }
 }

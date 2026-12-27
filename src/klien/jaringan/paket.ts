@@ -30,7 +30,7 @@ const BENDERA_PEMAIN = ['menapak', 'jongkok', 'menahan', 'lelah', 'serangLalu', 
 
 const KOLOM_MONSTER = [
   ['id', 'u16'], ['x', 'i16', 100], ['z', 'i16', 100], ['arah', 'i16', 10_000], ['laju', 'u8', 10], ['ancang', 'u8', 100],
-  ['gerakan', 'u8'], ['nyawa', 'u16'], ['nyawaMaks', 'u16'], ['efek', 'u16'], ['bagian', 'u8'],
+  ['gerakan', 'u8'], ['nyawa', 'u32'], ['nyawaMaks', 'u32'], ['efek', 'u16'], ['bagian', 'u8'], ['lapis', 'u8', 200],
 ] as const satisfies readonly Kolom<keyof PotretMonster>[];
 
 const panjang = (kolom: readonly Kolom<string>[]) => kolom.reduce((n, [, b]) => n + UKURAN[b], 0);

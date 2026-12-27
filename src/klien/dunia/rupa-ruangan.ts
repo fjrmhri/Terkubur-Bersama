@@ -18,10 +18,12 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
   Quaternion,
+  MeshPhongMaterial,
   RepeatWrapping,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
+  Vector2,
   Vector3,
   type Texture,
 } from 'three';
@@ -31,6 +33,7 @@ import { letakMeja, type Benda, type Objek, type Ruangan, type Titik } from '../
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { RARITY, SENJATA } from '../../data/senjata';
 import { gabung, olah, warnaiTitik } from './bentuk';
+import { hiasBiara, lengkungLorong, PERABOT, TIANG, type Perabot } from './perabot';
 import { armorDiMeja } from './rupa-armor';
 import { buatSenjata3d } from './rupa-senjata';
 import { TEMA, TEMA_MARKAS, type Tema } from './tema';
@@ -348,6 +351,41 @@ function teksturKabut(a: Acak): Texture {
   return t;
 }
 
+/** Riak air sebagai peta arah permukaan, bisa diulang tanpa sambungan. */
+function teksturRiak(): CanvasTexture {
+  const sisi = 128;
+  const kanvas = document.createElement('canvas');
+  kanvas.width = kanvas.height = sisi;
+  const c = kanvas.getContext('2d')!;
+  const gambar = c.createImageData(sisi, sisi);
+  const gelombang = [[1, 2, 0.6], [3, -1, 0.5], [-2, 4, 0.4], [5, 3, 0.25], [-4, -6, 0.2], [7, -5, 0.14]] as const;
+  for (let y = 0; y < sisi; y++) for (let x = 0; x < sisi; x++) {
+    let [nx, ny] = [0, 0];
+    gelombang.forEach(([kx, ky, kuat], i) => {
+      const s = Math.cos(((x * kx + y * ky) / sisi) * Math.PI * 2 + i * 1.9) * kuat;
+      nx += s * kx * 0.16;
+      ny += s * ky * 0.16;
+    });
+    const p = Math.hypot(nx, ny, 1);
+    gambar.data.set([128 + (nx / p) * 127, 128 + (ny / p) * 127, 128 + 127 / p, 255], (y * sisi + x) * 4);
+  }
+  c.putImageData(gambar, 0, 0);
+  const t = new CanvasTexture(kanvas);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  return t;
+}
+
+/** Permukaan air satu tempat. Letak riaknya mengikuti dunia, jadi menyambung antar ruangan. */
+function permukaanAir(l: Persegi, tinggi: number, bahan: MeshPhongMaterial): Mesh {
+  const g = new PlaneGeometry(l.lebar, l.dalam).rotateX(-Math.PI / 2).translate(l.x, tinggi, l.z);
+  const [p, uv] = [g.getAttribute('position'), g.getAttribute('uv')];
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3.4, p.getZ(i) / 3.4);
+  const m = new Mesh(g, bahan);
+  m.receiveShadow = true;
+  m.renderOrder = 1;
+  return m;
+}
+
 function ukiran(b: Benda): Mesh {
   const kanvas = document.createElement('canvas');
   kanvas.width = 1024;
@@ -441,6 +479,9 @@ export class RupaRuangan {
   private readonly apiMakam: Api[] = [];
   private cahayaMakam: SumberCahaya | null = null;
   private readonly kabut: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
+  private readonly air: MeshPhongMaterial | null = null;
+  /** Semua lilin dan obor di tempat ini sedang padam. */
+  padam = false;
 
   constructor(private readonly ruangan: Ruangan) {
     T = this.tema = ruangan.markas ? TEMA_MARKAS : TEMA[ruangan.wilayah];
@@ -449,12 +490,17 @@ export class RupaRuangan {
     const tempat: Persegi[] = bagian.length ? [...bagian, ...lorong] : [{ x: 0, z: 0, lebar: ukuran + 2, dalam: ukuran + 2 }];
     for (const t of tempat) this.kelompok.push({ tempat: t, grup: new Group(), potongan: [], api: [], nyala: null });
 
+    const pasang = (k: Kelompok, { potongan, api }: Perabot) => {
+      k.potongan.push(...potongan);
+      for (const [x, y, z] of api) k.api.push({ x, y, z, fase: a() * 9 });
+    };
     for (const b of ruangan.benda) {
-      const { potongan } = this.kelompokDi(b);
+      const kelompok = this.kelompokDi(b);
+      const { potongan } = kelompok;
       if (b.jenis === 'dinding') potongan.push(...dinding(b, a));
       else if (b.jenis === 'pilar') potongan.push(...pilar(b, a));
-      else if (b.jenis === 'pohon') potongan.push(...pohon(b, a));
-      else if (b.jenis === 'nisan') potongan.push(...nisan(b, a));
+      else if (b.jenis === 'pohon') T.tiang === 'pohon' ? potongan.push(...pohon(b, a)) : pasang(kelompok, TIANG[T.tiang](b, a, T));
+      else if (b.jenis === 'nisan') T.perabot === 'nisan' ? potongan.push(...nisan(b, a)) : pasang(kelompok, PERABOT[T.perabot](b, a, T));
       else if (b.jenis === 'batu') potongan.push(...batu(b));
       else if (b.jenis === 'balok') potongan.push(...balok(b));
       else if (b.jenis === 'undakan') potongan.push(...undakan(b, a));
@@ -472,6 +518,8 @@ export class RupaRuangan {
     else if (!ruangan.markas) this.hiasRuanganUji(a);
     for (const l of ruangan.lilin) this.pasangLilin(l, a);
 
+    const { air } = this.tema;
+    if (air) this.air = new MeshPhongMaterial({ color: air.warna, specular: air.kilau, shininess: 130, normalMap: teksturRiak(), normalScale: new Vector2(0.42, 0.42), transparent: true, opacity: 0.74, depthWrite: false });
     const tekstur = teksturKabut(a);
     this.kelompok.forEach((k, i) => {
       const { tempat: t, grup, potongan, api } = k;
@@ -486,6 +534,7 @@ export class RupaRuangan {
         k.nyala.frustumCulled = false;
         grup.add(k.nyala);
       }
+      if (this.air) grup.add(permukaanAir(l, air!.tinggi, this.air));
       this.pasangKabut(l, tekstur, grup, a);
       this.grup.add(grup);
     });
@@ -504,6 +553,8 @@ export class RupaRuangan {
       k.material.map!.dispose();
       k.material.dispose();
     }
+    this.air?.normalMap!.dispose();
+    this.air?.dispose();
   }
 
   private kelompokDi(p: Titik): Kelompok {
@@ -534,7 +585,8 @@ export class RupaRuangan {
   private hiasDungeon(a: Acak): void {
     const { bagian, lorong, benda } = this.ruangan;
     bagian.forEach((b, i) => {
-      const { potongan } = this.kelompok[i]!;
+      const kelompok = this.kelompok[i]!;
+      const { potongan } = kelompok;
       const keliling = (jauh: number): [number, number, number] => {
         const sisi = Math.floor(a() * 4);
         const t = antara(a, -0.5, 0.5);
@@ -563,6 +615,11 @@ export class RupaRuangan {
         if (kosong(x, z)) tumpukan.push([x, z]);
       }
       potongan.push(...tulang(tumpukan, a));
+      if (this.tema.air) {
+        const hiasan = hiasBiara(b, a, kosong, this.tema, (x, z) => this.ruangan.lorong.some((l) => Math.abs(x - l.x) < l.lebar / 2 + 1 && Math.abs(z - l.z) < l.dalam / 2 + 1));
+        potongan.push(...hiasan.potongan);
+        for (const [x, y, z] of hiasan.api) kelompok.api.push({ x, y, z, fase: a() * 9 });
+      }
     });
     // Obor di tengah lorong menandai jalan ke ruangan berikutnya.
     for (const l of lorong) {
@@ -570,6 +627,7 @@ export class RupaRuangan {
       const geser = (mendatar ? l.dalam : l.lebar) / 2 - 0.12;
       const [x, z] = mendatar ? [l.x, l.z + geser] : [l.x + geser, l.z];
       const k = this.kelompokDi(l);
+      if (this.tema.air) k.potongan.push(...lengkungLorong(l, a, this.tema));
       k.potongan.push(
         olah(new CylinderGeometry(0.045, 0.03, 0.6, 5), { warna: T.kayu, posisi: [x, 1.75, z] }),
         olah(new CylinderGeometry(0.085, 0.05, 0.14, 6), { warna: 0x2c2622, posisi: [x, 2.05, z] }),
@@ -623,10 +681,12 @@ export class RupaRuangan {
     const m = new Matrix4();
     for (const k of this.kelompok) {
       k.grup.visible = jarakPersegi(k.tempat, x, z) < JARAK_TAMPIL;
+      if (k.nyala) k.nyala.visible = !this.padam;
       if (!k.nyala || !k.grup.visible) continue;
       k.api.forEach((a, i) => k.nyala!.setMatrixAt(i, m.makeScale(1, kedip(waktu, a.fase) * 1.05, 1).setPosition(a.x, a.y, a.z)));
       k.nyala.instanceMatrix.needsUpdate = true;
     }
+    this.air?.normalMap!.offset.set(waktu * 0.012, waktu * 0.019);
     this.apiMakam.forEach((a, i) => a.gerak(waktu, i < this.lilinMakam ? 1 : 0));
     if (this.cahayaMakam) this.cahayaMakam.terang = this.lilinMakam * 2.2;
     for (const k of this.kabut) {

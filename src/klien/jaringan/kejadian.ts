@@ -1,14 +1,15 @@
 import type { IdBunyi } from '../../data/bunyi';
 import type { Debuff } from '../../data/debuff';
 import type { Isyarat } from '../../data/isyarat';
+import type { LapisMonster } from '../../data/monster';
 import type { JenisSenjata } from '../../data/senjata';
 
 export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya' | 'kapak';
-export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk';
+export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk' | 'racun';
 
 /** Bahaya bertanda di lantai sebelum mengenai pemain. */
-export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan';
-export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak';
+export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan' | 'racun' | 'air';
+export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak' | 'padam';
 
 /** Hal sesaat yang ditampilkan dan dibunyikan setiap klien. */
 export type Kejadian =
@@ -37,4 +38,8 @@ export type Kejadian =
   | { j: 'bos'; m: number; tanda: TandaBos; lama: number }
   /** Voice seluruh tim tertutup. */
   | { j: 'bungkam'; lama: number }
+  /** Lilin padam setelah `ancang` detik, selama `lama` detik. Lama nol berarti batal. */
+  | { j: 'padam'; ancang: number; lama: number }
+  /** Lapisan pelindung monster pecah. */
+  | { j: 'pecah'; m: number; jenis: LapisMonster['jenis']; x: number; z: number }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };

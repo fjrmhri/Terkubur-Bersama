@@ -113,15 +113,15 @@ export class Tempur {
     }
   }
 
-  /** Damage dari monster ke pemain, setelah ditangkis, ditahan, dan diserap perisai. */
-  lukai(p: PemainSimulasi, dari: Monster | null, damage: number, berat: boolean, arahX: number, arahZ: number, debuff?: Debuff): void {
-    if (this.sim.tumbang(p) || p.gerak.sisaHindar > 0) return;
+  /** Damage dari monster ke pemain, setelah ditangkis, ditahan, dan diserap perisai. Mengembalikan true kalau mengenai badannya. */
+  lukai(p: PemainSimulasi, dari: Monster | null, damage: number, berat: boolean, arahX: number, arahZ: number, debuff?: Debuff): boolean {
+    if (this.sim.tumbang(p) || p.gerak.sisaHindar > 0) return false;
     const { khas } = p.sifat;
     const depan = selisihSudut(Math.atan2(arahX, arahZ), p.terakhir.putar) <= (TAHAN.sudut / 2) * RADIAN;
 
     if (dari && depan && p.gerak.sisaTangkis > 0) {
       this.tangkis(p, dari);
-      return;
+      return false;
     }
 
     let tahan = 0;
@@ -155,6 +155,7 @@ export class Tempur {
     if (berat && tahan < TAHAN.perisai) dorong(p.gerak, arahX, arahZ);
     this.sim.catat({ j: 'luka', id: p.id, hasil: tahan ? 'tahan' : 'kena', berat, jumlah: Math.round(sisa) });
     if (p.nyawa <= 0) this.jatuhkan(p);
+    return !tahan && !teman;
   }
 
   pukul(oleh: PemainSimulasi | null, m: Monster, h: Hantaman): number {
@@ -180,13 +181,15 @@ export class Tempur {
     }
     let damage = oleh ? damageAkhir({ damage: h.damage, buff, critical, titikLemah: !!h.titikLemah }) : h.damage;
     if (oleh && m.mengikat === oleh.id && this.sim.berdiri.some((t) => t !== oleh && !t.debuff.terikat)) damage *= IKATAN.potongSendiri;
+    damage = this.sim.watak.lewatiLapis(m, h.titikLemah ? 'lemah' : h.jenis === 'jurus' || h.jenis === 'palu' || h.jenis === 'lonceng' ? h.jenis : 'lain', damage);
     if (m.pemilik) this.pukulPemain(oleh, m, damage * DUEL.damage);
     else m.nyawa -= damage;
-    const di = h.di ?? { x: m.x, y: m.data.tinggi * 0.6, z: m.z };
+    const di = h.di ?? { x: m.x, y: m.dasar + m.data.tinggi * 0.6, z: m.z };
     this.sim.catat({ j: 'kena', m: m.id, oleh: oleh?.id ?? 0, jumlah: Math.round(damage), keras: critical || !!h.titikLemah, ...di });
     if (oleh) {
       this.tempelkan(oleh, m, h, damage, belakang);
       m.terluka({ id: oleh.id, x: oleh.gerak.x, z: oleh.gerak.z });
+      this.sim.watak.terpukul(m, oleh.id);
     }
     if (m.nyawa <= 0) this.matikan(m, oleh);
     return damage;
@@ -277,6 +280,7 @@ export class Tempur {
 
   private matikan(m: Monster, oleh: PemainSimulasi | null): void {
     this.hancurkan(m);
+    this.sim.watak.mati(m);
     this.sim.bos.mati(m);
     const { pengaruh } = this.sim;
     if (m.bakar.sisa > 0) {
@@ -481,7 +485,7 @@ export class Tempur {
   private peluruKena(q: Peluru, m: Monster, di: Titik3): void {
     const oleh = this.sim.pemain.get(q.oleh) ?? null;
     const khas = oleh?.sifat.khas ?? {};
-    this.pukul(oleh, m, { damage: q.damage, jenis: 'peluru', panah: q.jenis === 'panah', titikLemah: di.y >= m.data.tinggi * TITIK_LEMAH.tinggi, di });
+    this.pukul(oleh, m, { damage: q.damage, jenis: 'peluru', panah: q.jenis === 'panah', titikLemah: di.y >= m.dasar + m.data.tinggi * TITIK_LEMAH.tinggi, di });
     const lambatTanda = oleh?.sifat.daya.lambatTanda;
     if (q.jenis === 'tanda' && oleh && lambatTanda) this.lambatkan(oleh, m, { kuat: lambatTanda, lama: JURUS.tandaScholar.lama });
     if (q.jenis === 'tanda') {
@@ -592,7 +596,7 @@ export class Tempur {
       const dz = m.z - p.gerak.z;
       const dekat = Math.hypot(dx, dz) < m.data.jariJari + 0.4;
       if (!dekat && selisihSudut(Math.atan2(-dx, -dz), p.terakhir.putar) > (sudut / 2) * RADIAN) return false;
-      return !this.sim.fisika.terhalang(mata, { x: m.x, y: m.data.tinggi * 0.7, z: m.z });
+      return !this.sim.fisika.terhalang(mata, { x: m.x, y: m.dasar + m.data.tinggi * 0.7, z: m.z });
     });
   }
 
@@ -617,7 +621,7 @@ export class Tempur {
   private bidikKepala(p: PemainSimulasi, m: Monster): boolean {
     const d = Math.hypot(m.x - p.gerak.x, m.z - p.gerak.z);
     const y = this.mata(p).y + Math.tan(p.terakhir.angguk) * d;
-    return y >= m.data.tinggi * TITIK_LEMAH.tinggi && y <= m.data.tinggi * 1.08;
+    return y >= m.dasar + m.data.tinggi * TITIK_LEMAH.tinggi && y <= m.dasar + m.data.tinggi * 1.08;
   }
 
   /** Titik di lantai yang dibidik. Berhenti di monster atau dinding pertama. */
@@ -634,11 +638,12 @@ export class Tempur {
     const datar = arah.x * arah.x + arah.z * arah.z;
     const hasil: { m: Monster; t: number; di: Titik3 }[] = [];
     for (const m of this.sim.monster.values()) {
-      if (!this.lawan(oleh, m)) continue;
+      // Lintah di punggung sendiri tidak menghalangi bidikan.
+      if (!this.lawan(oleh, m) || (m.menempel && m.mengikat === oleh)) continue;
       const r = m.data.jariJari + radius;
       const t = datar < 1e-6 ? 0 : Math.min(jauh, Math.max(0, ((m.x - dari.x) * arah.x + (m.z - dari.z) * arah.z) / datar));
       const di = { x: dari.x + arah.x * t, y: dari.y + arah.y * t, z: dari.z + arah.z * t };
-      if (Math.hypot(m.x - di.x, m.z - di.z) > r || di.y > m.data.tinggi + radius || di.y < -radius) continue;
+      if (Math.hypot(m.x - di.x, m.z - di.z) > r || di.y > m.dasar + m.data.tinggi + radius || di.y < m.dasar - radius) continue;
       hasil.push({ m, t, di });
     }
     return hasil.sort((a, b) => a.t - b.t);

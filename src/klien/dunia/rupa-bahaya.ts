@@ -3,12 +3,14 @@ import type { JenisBahaya, Kejadian } from '../jaringan/kejadian';
 import { gabungBersama, olah } from './bentuk';
 import { akarLancip } from './rupa-dasar';
 
-type Letusan = 'paku' | 'gelombang' | 'debu';
+type Letusan = 'paku' | 'gelombang' | 'debu' | 'tangan';
 const RUPA: Record<JenisBahaya, { warna: number; letusan: Letusan }> = {
   akar: { warna: 0xff7a3a, letusan: 'paku' },
   sulur: { warna: 0xf04a2c, letusan: 'paku' },
   tumbuh: { warna: 0xa8b04a, letusan: 'debu' },
   teriakan: { warna: 0x8fd0f0, letusan: 'gelombang' },
+  racun: { warna: 0xa6d04a, letusan: 'debu' },
+  air: { warna: 0x6fe0dc, letusan: 'tangan' },
 };
 const LAMA_LETUS = 0.75;
 
@@ -19,6 +21,21 @@ const paku = () => Array.from({ length: 11 }, (_, i) => {
   const t = 1.5 - r * 0.9;
   return olah(akarLancip([[x, -0.1, z], [x * 1.15, t * 0.5, z * 1.1], [x * 1.5 + 0.1, t, z * 1.4]], 0.11, 0.012, 6, 5), { warna: i % 2 ? 0x4a3b29 : 0x2c2218, goyang: 0.03, ragam: 0.35 });
 });
+
+/** Tangan orang tenggelam yang menjulur dari air. */
+const tangan = () => Array.from({ length: 7 }, (_, i) => {
+  const s = i * 2.4 + 0.6;
+  const r = i ? 0.32 + (i % 3) * 0.2 : 0;
+  const [x, z] = [Math.cos(s) * r, Math.sin(s) * r];
+  const t = 1.25 - r * 0.6;
+  const warna = i % 2 ? 0xb4beb0 : 0x8f9c92;
+  return [
+    olah(akarLancip([[x, -0.1, z], [x * 1.05 + 0.04, t * 0.5, z], [x * 0.95, t, z * 0.95]], 0.075, 0.05, 6, 6), { warna, goyang: 0.012, ragam: 0.25 }),
+    ...[-2, -1, 0, 1, 2].map((j) => olah(akarLancip([[x * 0.95 + j * 0.02, t, z * 0.95], [x * 0.93 + j * 0.05, t + 0.12, z * 0.92 - 0.02], [x * 0.85 + j * 0.055, t + 0.22 - Math.abs(j) * 0.025, z * 0.8]], 0.02, 0.008, 4, 4), { warna, goyang: 0.003 })),
+  ];
+}).flat();
+
+const NAIK: Partial<Record<Letusan, () => BufferGeometry[]>> = { paku, tangan };
 
 /** Lingkaran di lantai yang terisi sampai bahayanya datang. */
 export class ZonaBahaya {
@@ -57,7 +74,7 @@ export class ZonaBahaya {
     if (awal) this.letuskan();
     const t = (this.umur - lama) / LAMA_LETUS;
     this.isi.material.opacity = this.cincin.material.opacity = Math.max(0, 0.5 - t);
-    if (this.jenis === 'paku') {
+    if (NAIK[this.jenis]) {
       const naik = t < 0.15 ? t / 0.15 : 1 - Math.max(0, t - 0.45) / 0.55;
       this.letusan!.position.y = -1.6 * (1 - Math.max(0, naik));
     } else if (this.jenis === 'gelombang') {
@@ -72,8 +89,9 @@ export class ZonaBahaya {
   private letuskan(): void {
     this.meletus = true;
     this.isi.scale.setScalar(1);
-    if (this.jenis === 'paku') {
-      this.letusan = gabungBersama('bahaya:paku', paku);
+    const naik = NAIK[this.jenis];
+    if (naik) {
+      this.letusan = gabungBersama(`bahaya:${this.jenis}`, naik);
       this.letusan.scale.setScalar(this.k.r);
     } else if (this.jenis === 'gelombang') {
       this.letusan = new Mesh(new CylinderGeometry(1, 1, 2.4, 40, 1, true).translate(0, 1.2, 0), new MeshBasicMaterial({ color: RUPA[this.k.jenis].warna, transparent: true, opacity: 0.6, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }));

@@ -2,6 +2,7 @@ import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry } from 'three
 import type { IdMonster } from '../../data/monster';
 import type { PotretMonster } from '../jaringan/simulasi';
 import { gabungBersama, olah } from './bentuk';
+import { RupaBiarawan, RupaKepalaBiara, RupaLintah, RupaLoncengBerjalan, RupaPenjagaLonceng, RupaSisaKepalaBiara } from './rupa-biara';
 import { RupaMonster } from './rupa-dasar';
 import { RupaAkarIkat, RupaIbuAkar, RupaPerayap, RupaRusa, RupaSisaIbuAkar, RupaTelinga, RupaTelingaRaksasa } from './rupa-hutan';
 
@@ -53,6 +54,12 @@ const RUPA: Record<IdMonster, new () => RupaMonster> = {
   ibuAkar: RupaIbuAkar,
   sisaIbuAkar: RupaSisaIbuAkar,
   telingaRaksasa: RupaTelingaRaksasa,
+  lintahDoa: RupaLintah,
+  biarawanKembung: RupaBiarawan,
+  penjagaLonceng: RupaPenjagaLonceng,
+  kepalaBiara: RupaKepalaBiara,
+  sisaKepalaBiara: RupaSisaKepalaBiara,
+  loncengBerjalan: RupaLoncengBerjalan,
   akarIkat: RupaAkarIkat,
   boneka: RupaBoneka,
   lawan: RupaBoneka,

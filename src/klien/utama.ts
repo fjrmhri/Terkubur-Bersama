@@ -125,6 +125,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (k.j === 'kabar') return main.beriKabar(k.teks);
     if (k.j === 'bungkam') return voice.bungkam(k.lama);
     adegan.terima(k, s.id);
+    if (k.j === 'padam') main.padamkan(k.ancang, k.lama);
     if (k.j === 'isyarat' && k.id === s.id) main.beriKabar(`Isyarat: ${TEKS_ISYARAT[k.jenis]}`);
     if (k.j === 'luka' && k.id === s.id && k.hasil === 'kena') {
       adegan.terpukul();
@@ -409,9 +410,9 @@ function cariBenda(p: { x: number; z: number }): Objek | null {
 }
 
 /** Bos yang sudah bangun, untuk bilah nyawanya. */
-function bosAktif(dunia: Potret | null): { jenis: IdBos; nyawa: number; nyawaMaks: number } | null {
+function bosAktif(dunia: Potret | null): { jenis: IdBos; nyawa: number; nyawaMaks: number; lapis: number } | null {
   const m = dunia?.monster.find((n) => adalahBos(n.jenis) && !(n.efek & EFEK.tidur));
-  return m && adalahBos(m.jenis) ? { jenis: m.jenis, nyawa: m.nyawa, nyawaMaks: m.nyawaMaks } : null;
+  return m && adalahBos(m.jenis) ? { jenis: m.jenis, nyawa: m.nyawa, nyawaMaks: m.nyawaMaks, lapis: m.lapis } : null;
 }
 
 function bunyikan(dt: number, telinga: Pendengar | null, dunia: Potret | null): void {

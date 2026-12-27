@@ -1,6 +1,6 @@
 import type { JenisAdegan } from '../../data/adegan';
 import type { NomorWilayah } from '../../data/wilayah';
-import { akar, antara, di, jepit, latar, LEBAR, lemparan, nisan, orang, pohon, raja, segel, TANAH, tanah, TINGGI, tutupTanah, type Kuas } from './siluet';
+import { air, akar, antara, biara, di, jepit, latar, LEBAR, lemparan, lilin, nisan, orang, pohon, raja, segel, TANAH, tanah, tanganBawah, TINGGI, tutupTanah, type Kuas } from './siluet';
 
 /** Satu babak cerita. `t` dihitung dari awal babak. */
 interface Babak {
@@ -136,6 +136,54 @@ const SEGEL: Partial<Record<NomorWilayah, Babak[]>> = {
         orang(c, LEBAR / 2 + 90, TANAH + 40 - naik * 200, 130, 'mengangkat', null, Math.sin(t * 2));
         tanah(c, TANAH, 14);
         raja(c, LEBAR / 2 - 150, TANAH + 6, 280, 0.9);
+      },
+    },
+  ],
+  2: [
+    segelTerbuka(4),
+    {
+      // Anaknya pulang tanpa suara. Para biarawan berdoa untuknya.
+      sampai: 11,
+      gambar: (c, t) => {
+        latar(c, t);
+        biara(c, TANAH, 560, 5);
+        tanah(c, TANAH, 26);
+        raja(c, 450, TANAH + 6, 300);
+        orang(c, 575, TANAH + 6, 135, 'berdiri');
+        for (let i = 0; i < 4; i++) {
+          const muncul = antara(t, 0.8 + i * 0.6, 1.8 + i * 0.6);
+          c.globalAlpha = muncul;
+          orang(c, 860 + i * 175, TANAH + 6, 215, 'berlutut', null, 0, true);
+          c.globalAlpha = 1;
+          lilin(c, 775 + i * 175, TANAH + 6, 52, muncul, t);
+        }
+      },
+    },
+    {
+      // Yang menjawab doa itu bukan anaknya.
+      sampai: 16,
+      gambar: (c, t) => {
+        latar(c, t, 0.9 - 0.35 * antara(t, 1, 4));
+        biara(c, TANAH, 560, 5);
+        const naik = antara(t, 0.6, 4);
+        for (const [i, x] of [230, 640, 1010, 1400].entries()) tanganBawah(c, x, TANAH + 40, 470 - (i % 2) * 90, naik * (0.9 + (i % 2) * 0.1), i > 1);
+        tanah(c, TANAH, 26);
+        for (let i = 0; i < 4; i++) {
+          orang(c, 430 + i * 250, TANAH + 6, 200, 'berlutut', null, 0, i > 1);
+          lilin(c, 345 + i * 250, TANAH + 6, 52, 1 - antara(t, 1 + i * 0.5, 1.6 + i * 0.5), t);
+        }
+      },
+    },
+    {
+      // Raja mengunci pintu dan mengalirkan sungai.
+      sampai: 20,
+      gambar: (c, t) => {
+        latar(c, t, 0.8);
+        biara(c, TANAH, 560, 5);
+        tanah(c, TANAH, 26);
+        const y = TANAH - antara(t, 0, 3.6) * 330;
+        for (let i = 0; i < 4; i++) orang(c, 480 + i * 320, TANAH + 6 - Math.max(0, TANAH - y - 150) * 0.8, 215, 'mengangkat', null, Math.sin(t * 5 + i));
+        air(c, y, t);
       },
     },
   ],

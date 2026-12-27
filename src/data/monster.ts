@@ -21,6 +21,19 @@ export interface GerakanMonster {
   fase?: number;
 }
 
+/** Cara serangan mengenai lapisan: titik lemah, jurus, palu, lonceng, atau yang lain. */
+export type JenisHantam = 'lemah' | 'jurus' | 'palu' | 'lonceng' | 'lain';
+
+/** Lapisan yang melindungi monster sampai pecah. */
+export interface LapisMonster {
+  jenis: 'lonceng';
+  nyawa: number;
+  /** Pengali damage ke lapisan dan ke badan selama lapisannya utuh. */
+  kena: Readonly<Record<JenisHantam, readonly [lapis: number, badan: number]>>;
+  /** Pengali kecepatan setelah pecah. */
+  marah?: number;
+}
+
 export interface DataMonster {
   nama: string;
   wilayah: number;
@@ -41,9 +54,18 @@ export interface DataMonster {
   /** Tertanam di tanah dan tidak bisa digeser. */
   tetap?: boolean;
   gerakan: GerakanMonster[];
+  /** Meledak sesaat setelah mati, lalu meninggalkan awan racun. */
+  ledakMati?: { jeda: number; r: number; damage: number; awan: number };
+  /** Pukulannya menempel di badan pemain sampai dilepas. */
+  hisap?: boolean;
+  lapis?: LapisMonster;
 }
 
 const INDRA = { buta: false, jarakPandang: 12, sudutPandang: 100, pandangJongkok: 0.5 };
+
+const INDRA_BOS = { buta: false, jarakPandang: 40, sudutPandang: 360, pandangJongkok: 1 };
+/** Lonceng di atas kepala: hanya rusak kalau dibidik, atau oleh jurus dan gema lonceng lain. */
+const LONCENG = { jenis: 'lonceng', kena: { lemah: [1, 0.5], jurus: [0.6, 1], palu: [0, 1], lonceng: [1, 1], lain: [0, 1] } } as const;
 
 export const MONSTER = {
   perayapAkar: {
@@ -88,6 +110,49 @@ export const MONSTER = {
     tinggiTelinga: 3, jariJari: 0.8, tinggi: 3.6,
     gerakan: [{ jenis: 'pukul', damage: 26, berat: true, dari: 0, sampai: 2.4, ancang: 0.8, lama: 0, laju: 0, pulih: 1, jeda: 3, debuff: 'tuli' }],
   },
+  lintahDoa: {
+    nama: 'Lintah Doa', wilayah: 2, kelas: 'kecil', poin: 1, nyawa: 110, ...INDRA,
+    kecepatanPatroli: 1.3, kecepatanCuriga: 2.2, kecepatanKejar: 3,
+    tinggiTelinga: 0.4, jariJari: 0.32, tinggi: 0.6,
+    gerakan: [{ jenis: 'pukul', damage: 12, berat: false, dari: 0, sampai: 1.7, ancang: 0.55, lama: 0, laju: 0, pulih: 0.6, jeda: 2.2 }],
+    hisap: true,
+  },
+  biarawanKembung: {
+    nama: 'Biarawan Kembung', wilayah: 2, kelas: 'sedang', poin: 2, nyawa: 150, ...INDRA,
+    kecepatanPatroli: 0.9, kecepatanCuriga: 1.8, kecepatanKejar: 2.5,
+    tinggiTelinga: 1.6, jariJari: 0.55, tinggi: 1.8,
+    gerakan: [{ jenis: 'pukul', damage: 14, berat: false, dari: 0, sampai: 1.8, ancang: 0.7, lama: 0, laju: 0, pulih: 0.6, jeda: 1.9 }],
+    ledakMati: { jeda: 0.8, r: 2.8, damage: 25, awan: 6 },
+  },
+  penjagaLonceng: {
+    nama: 'Penjaga Lonceng', wilayah: 2, kelas: 'elite', poin: 6, nyawa: 900, ...INDRA, jarakPandang: 14,
+    kecepatanPatroli: 1.1, kecepatanCuriga: 2.2, kecepatanKejar: 3,
+    tinggiTelinga: 1.9, jariJari: 0.6, tinggi: 2.6,
+    gerakan: [{ jenis: 'pukul', damage: 32, berat: true, dari: 0, sampai: 2.3, ancang: 0.85, lama: 0, laju: 0, pulih: 0.9, jeda: 2.4 }],
+    lapis: { ...LONCENG, nyawa: 260 },
+  },
+  kepalaBiara: {
+    nama: 'Kepala Biara', wilayah: 2, kelas: 'bos', poin: 0, nyawa: 5600, ...INDRA_BOS,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.6,
+    tinggiTelinga: 2.8, jariJari: 0.9, tinggi: 3.8,
+    gerakan: [
+      { jenis: 'seruduk', damage: 36, berat: true, dari: 5, sampai: 13, ancang: 1.1, lama: 1.3, laju: 9, pulih: 1.6, jeda: 9, fase: 2 },
+      { jenis: 'pukul', damage: 38, berat: true, dari: 0, sampai: 3.2, ancang: 1.05, lama: 0, laju: 0, pulih: 1.1, jeda: 3.4 },
+    ],
+  },
+  sisaKepalaBiara: {
+    nama: 'Sisa Kepala Biara', wilayah: 2, kelas: 'bos', poin: 0, nyawa: 3000, ...INDRA_BOS,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.8,
+    tinggiTelinga: 2, jariJari: 0.75, tinggi: 2.9,
+    gerakan: [{ jenis: 'pukul', damage: 30, berat: true, dari: 0, sampai: 2.6, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.1 }],
+  },
+  loncengBerjalan: {
+    nama: 'Lonceng Berjalan', wilayah: 2, kelas: 'bos', poin: 0, nyawa: 2300, ...INDRA_BOS,
+    kecepatanPatroli: 1.1, kecepatanCuriga: 2, kecepatanKejar: 2.7,
+    tinggiTelinga: 2.4, jariJari: 1, tinggi: 3.6,
+    gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 2.7, ancang: 1, lama: 0, laju: 0, pulih: 1, jeda: 3 }],
+    lapis: { ...LONCENG, nyawa: 600, marah: 1.35 },
+  },
   /** Akar yang mengikat satu pemain sampai dipotong. */
   akarIkat: {
     nama: 'Akar pengikat', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 55, ...INDRA, buta: true, tetap: true,
@@ -124,4 +189,19 @@ export const PERILAKU = {
   jedaPatroli: 1.5,
   jedaPeriksa: 2,
   radiusPeriksa: 3.5,
+};
+
+/** Memanggil monster lain. `banyak` menurut jumlah pemain yang berdiri. */
+export interface Panggilan {
+  monster: readonly IdMonster[];
+  banyak: readonly [number, number, number, number];
+  /** Panggilan terbanyak yang hidup bersamaan. */
+  maks: number;
+  /** Hanya selama lapisannya masih utuh. */
+  perluLapis?: boolean;
+}
+
+/** Monster biasa yang memanggil bantuan selama mengejar. */
+export const PEMANGGIL: Partial<Record<IdMonster, Panggilan & { awal: number; jeda: number }>> = {
+  penjagaLonceng: { awal: 3, jeda: 14, monster: ['lintahDoa', 'biarawanKembung'], banyak: [2, 2, 3, 3], maks: 4, perluLapis: true },
 };

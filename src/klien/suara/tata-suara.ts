@@ -86,10 +86,13 @@ interface JejakPemain {
 
 const BUNYI_TANDA: Record<Tanda, IdBunyi> = { api: 'tandaApi', es: 'tandaEs', darah: 'tandaDarah', cahaya: 'tandaCahaya', gema: 'tandaGema', bayangan: 'tandaBayangan' };
 const BUNYI_AREA: Partial<Record<JenisArea, IdBunyi>> = {
-  api: 'api', panah: 'busur', cahaya: 'cahaya', ledakan: 'ledakan', doa: 'sembuh', irama: 'lonceng', pancingan: 'jeritan', perisai: 'tahan', uap: 'uap', jeritan: 'jeritan', umpan: 'umpan', tunjuk: 'lilin',
+  api: 'api', panah: 'busur', cahaya: 'cahaya', ledakan: 'ledakan', doa: 'sembuh', irama: 'lonceng', pancingan: 'jeritan', perisai: 'tahan', uap: 'uap', jeritan: 'jeritan', umpan: 'umpan', tunjuk: 'lilin', racun: 'ledakBasah',
 };
-const BUNYI_BAHAYA: Record<JenisBahaya, IdBunyi | null> = { akar: 'akarNaik', sulur: null, tumbuh: 'akarNaik', teriakan: null };
-const BUNYI_TANDA_BOS: Record<TandaBos, IdBunyi> = { fase: 'raungIbuAkar', ikat: 'derit', semburan: 'semburan', panggil: 'panggilan', teriak: 'teriakan' };
+/** `tumbuh` mengikuti wilayahnya. */
+const BUNYI_BAHAYA: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'akarNaik', air: 'airNaik', racun: 'perutBergolak' };
+/** Bunyi saat bahaya meletus. */
+const BUNYI_LETUS: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'letusTanah', sulur: 'letusTanah', tumbuh: 'letusTanah', air: 'letusAir' };
+const BUNYI_TANDA_BOS: Record<TandaBos, IdBunyi> = { padam: 'loncengPadam', fase: 'raungBesar', ikat: 'derit', semburan: 'semburan', panggil: 'panggilan', teriak: 'teriakan' };
 const BUNYI_BENDA: Record<string, IdBunyi> = { pintu: 'pintu', peti: 'peti', sumber: 'panen', altar: 'altar' };
 const LAPIS_DIAM: Record<LapisMusik, number> = { tenang: 1, waspada: 0, bertarung: 0, bos: 0 };
 
@@ -113,6 +116,8 @@ export class TataSuara {
   private readonly pemain = new Map<number, JejakPemain>();
   private readonly terakhirTeks = new Map<IdBunyi, number>();
   private waktu = 0;
+  /** Musik berhenti selama semua lilin padam. */
+  private sisaPadam = 0;
   private sesekali = 12;
   private sisaTarung = 0;
   private sisaWaspada = 0;
@@ -260,18 +265,22 @@ export class TataSuara {
       case 'armorHancur': return this.bunyikan('armorHancur', { di: p });
       case 'petir': return this.bunyikan('petir', { di: { x: k.ke[0], y: k.ke[1], z: k.ke[2] } });
       case 'bahaya': {
-        const id = BUNYI_BAHAYA[k.jenis];
+        const id = k.jenis === 'tumbuh' ? this.ruang?.tumbuh : BUNYI_BAHAYA[k.jenis];
+        const letus = BUNYI_LETUS[k.jenis];
         const di = { x: k.x, y: 0.2, z: k.z };
         if (id) this.bunyikan(id, { di, laju: Math.min(1.5, 1.25 / Math.max(0.5, k.lama)) });
-        if (k.jenis !== 'teriakan') this.bunyikan('letusTanah', { di, tunda: k.lama, senyapTeks: true });
+        if (letus) this.bunyikan(letus, { di, tunda: k.lama, senyapTeks: true });
         return;
       }
       case 'bos': {
         const m = this.monster.get(k.m);
-        const besar = !m || m.jenis === 'ibuAkar';
-        const id = BUNYI_TANDA_BOS[k.tanda];
-        return this.bunyikan(id === 'raungIbuAkar' && !besar ? 'raungBesar' : id, { di: m && { x: m.x, y: dataMonster(m.jenis).tinggi * 0.7, z: m.z }, laju: m && BUNYI_MONSTER[m.jenis]?.laju });
+        const milik: Partial<Record<TandaBos, IdBunyi>> | undefined = m && BUNYI_MONSTER[m.jenis]?.tanda;
+        return this.bunyikan(milik?.[k.tanda] ?? BUNYI_TANDA_BOS[k.tanda], { di: m && { x: m.x, y: dataMonster(m.jenis).tinggi * 0.7, z: m.z }, laju: m && BUNYI_MONSTER[m.jenis]?.laju });
       }
+      case 'padam':
+        this.sisaPadam = k.lama && k.ancang + k.lama;
+        return k.lama ? undefined : this.bunyikan('lilin');
+      case 'pecah': return this.bunyikan('loncengPecah', { di: { x: k.x, y: 2, z: k.z } });
       case 'kabar': return k.bunyi && this.bunyikan(k.bunyi);
       default: return;
     }
@@ -324,6 +333,7 @@ export class TataSuara {
 
   gerak(k: KeadaanSuara): void {
     this.waktu += k.dt;
+    this.sisaPadam = Math.max(0, this.sisaPadam - k.dt);
     this.telinga = k.telinga;
     this.idSaya = k.idSaya;
     this.melayang = adalahHantu(k.tim?.pemain[k.idSaya]);
@@ -371,7 +381,7 @@ export class TataSuara {
         j.khas -= k.dt * (m.keadaan === 'mengejar' ? 1.6 : 1);
         if (j.khas <= 0) {
           j.khas = acak(...b.khas.jeda);
-          this.bunyikan(b.khas.id, { di, laju: b.laju });
+          this.bunyikan(b.khas.id, { di: { ...di, y: b.khas.tinggi ?? di.y }, laju: b.laju });
         }
       }
       if (m.gerakan !== j.gerakan) {
@@ -496,7 +506,8 @@ export class TataSuara {
       ? { tenang: 0, waspada: 0, bertarung: 0, bos: 0.7 }
       : { tenang: this.sisaTarung > 0 ? 0.3 : 1, waspada: this.sisaTarung > 0 ? 0 : this.sisaWaspada > 0 ? 0.8 : 0, bertarung: this.sisaTarung > 0 ? 0.6 : 0, bos: 0 });
     // Voice selalu paling utama.
+    const hening = this.hening || this.sisaPadam > 0;
     const bicara = k.bicara >= VOLUME.ambang || dunia?.pemain.some((p) => p.id !== k.idSaya && p.volume >= VOLUME.ambang);
-    j.musik.gain.setTargetAtTime(this.aturan.musik * (this.hening ? 0 : bicara ? ATURAN_BUNYI.musikSaatBicara : 1), konteksAudio().currentTime, bicara || this.hening ? 0.12 : 0.9);
+    j.musik.gain.setTargetAtTime(this.aturan.musik * (hening ? 0 : bicara ? ATURAN_BUNYI.musikSaatBicara : 1), konteksAudio().currentTime, bicara || hening ? 0.12 : 0.9);
   }
 }

@@ -1,7 +1,7 @@
 import { BAHAN, type Hasil } from '../data/bahan';
 import { JATAH_MONSTER, LOKASI, TITIK_PANEN } from '../data/lokasi';
 import { dataMonster, ID_MONSTER, type IdMonster } from '../data/monster';
-import { PERSENJATAAN, POTONGAN, type Potongan } from '../data/potongan';
+import { PERSENJATAAN, POTONGAN, type Potongan, type UkuranPerabot } from '../data/potongan';
 import type { NomorWilayah } from '../data/wilayah';
 import { ambilAcak, buatAcak, bulatAcak, kocok, type Acak } from './acak';
 import type { Simpul } from './peta';
@@ -127,7 +127,7 @@ interface IsiRuang {
 }
 
 /** Mengubah huruf potongan menjadi benda di tempatnya, sudah diputar. */
-function isiRuang(r: Terpasang, acak: Acak): IsiRuang {
+function isiRuang(r: Terpasang, acak: Acak, perabot: UkuranPerabot): IsiRuang {
   const hasil: IsiRuang = { benda: [], lilin: [], jaga: [], peti: [], panen: [], muncul: [] };
   const { peta } = r.potongan;
   const sudut = (r.putar * Math.PI) / 2;
@@ -156,7 +156,13 @@ function isiRuang(r: Terpasang, acak: Acak): IsiRuang {
         case 'P': hasil.benda.push({ jenis: 'pilar', ...t, lebar: 0.95, dalam: 0.95, tinggi: 4.6 }); break;
         case 'p': hasil.benda.push({ jenis: 'pilar', ...t, lebar: 0.95, dalam: 0.95, tinggi: 1.2 + acak() * 1.4 }); break;
         case 'T': hasil.benda.push({ jenis: 'pohon', x: t.x + geser(0.7), z: t.z + geser(0.7), lebar: 0.75, dalam: 0.75, tinggi: 5.4 + acak() * 1.6 }); break;
-        case 'n': hasil.benda.push({ jenis: 'nisan', x: t.x + geser(0.4), z: t.z + geser(0.3), lebar: 0.7 + acak() * 0.2, dalam: 0.25, tinggi: 0.8 + acak() * 0.5, putar: sudut + geser(0.5) }); break;
+        case 'n': {
+          const { lebar, dalam, tinggi, rapi } = perabot;
+          const antara = ([min, maks]: readonly [number, number]) => min + acak() * (maks - min);
+          const serong = rapi ? 0.12 : 1;
+          hasil.benda.push({ jenis: 'nisan', x: t.x + geser(0.4) * serong, z: t.z + geser(0.3) * serong, lebar: antara(lebar), dalam, tinggi: antara(tinggi), putar: sudut + geser(0.5) * serong });
+          break;
+        }
         case 'b': {
           const tinggi = 0.6 + acak() * 0.7;
           hasil.benda.push({ jenis: 'batu', x: t.x + geser(0.5), z: t.z + geser(0.5), lebar: 1.1 + acak() * 0.5, dalam: 1 + acak() * 0.5, tinggi, putar: acak() * 3 });
@@ -278,7 +284,7 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
   const bagian: Bagian[] = [];
   const pasang = (o: Omit<Objek, 'id'>) => objek.push({ id: objek.length + 1, ...o });
   let munculPemain: Titik[] = [];
-  const isiSemua = ruang.map((r) => isiRuang(r, acak));
+  const isiSemua = ruang.map((r) => isiRuang(r, acak, POTONGAN[wilayah]!.perabot));
 
   const berpeti = ['tempur', 'zirah', 'elite'].includes(simpul.jenis) ? ruang.flatMap((r, i) => (r.jenis === 'umum' ? [i] : [])) : [];
   const isiPeti = bagiHasil(simpul.hasil, Math.max(1, berpeti.length));

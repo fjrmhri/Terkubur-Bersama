@@ -27,6 +27,10 @@ const MASUK: Partial<Record<NomorWilayah, Narasi[]>> = {
     { di: 0.5, teks: 'Hutan Bangkai' },
     { di: 4, teks: 'Akarnya tumbuh dari mereka yang dikubur di sini.' },
   ],
+  2: [
+    { di: 0.5, teks: 'Biara Tenggelam' },
+    { di: 4, teks: 'Airnya sudah setinggi altar. Doanya belum juga berhenti.' },
+  ],
 };
 
 const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
@@ -35,6 +39,12 @@ const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
     { di: 4, teks: 'Kalian ingat wajahnya. Raja itu dulu menanam pohon untuk setiap anak yang lahir.' },
     { di: 11, teks: 'Lalu anaknya sendiri mati, dan ia menyuruh hutan itu mengembalikannya.' },
     { di: 16, teks: 'Hutan menurut. Itulah awal mulanya.' },
+  ],
+  2: [
+    { di: 0.5, teks: 'Segel kedua terbuka.' },
+    { di: 4, teks: 'Anak itu pulang, tetapi tidak bersuara. Raja menyuruh para biarawan berdoa siang dan malam.' },
+    { di: 11, teks: 'Sesuatu menjawab doa mereka. Bukan anaknya.' },
+    { di: 16, teks: 'Mereka ingin berhenti. Raja mengunci pintunya, lalu mengalirkan sungai ke dalam.' },
   ],
 };
 

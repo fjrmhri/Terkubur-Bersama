@@ -1,6 +1,7 @@
-import type { PotonganWilayah } from './bentuk';
+import { NISAN, type PotonganWilayah } from './bentuk';
 
 export const HUTAN: PotonganWilayah = {
+  perabot: NISAN,
   umum: [
     {
       nama: 'Pekuburan tua', memutar: true, peta: [

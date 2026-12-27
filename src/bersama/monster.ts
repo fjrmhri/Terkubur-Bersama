@@ -71,8 +71,13 @@ export class Monster {
   bagian = 0;
   /** Pemain yang diwakilinya di Arena Latihan, atau nol untuk monster biasa. */
   pemilik = 0;
-  /** Pemain yang diikatnya, untuk akar Ibu Akar. */
+  /** Pemain yang diikat akar ini, atau yang punggungnya ditempeli lintah ini. */
   mengikat = 0;
+  /** Tinggi kaki dari lantai, untuk yang menempel di punggung. */
+  dasar = 0;
+  /** Sisa nyawa lapisan pelindung. */
+  lapis: number;
+  readonly lapisMaks: number;
   buta: boolean;
   /** Pengali kecepatan dan nomor fase, diatur mekanik bos. */
   cepat = 1;
@@ -116,6 +121,7 @@ export class Monster {
     this.x = patroli[0]!.x;
     this.z = patroli[0]!.z;
     this.nyawa = this.nyawaMaks = Math.round(this.data.nyawa * pengaliNyawa);
+    this.lapis = this.lapisMaks = Math.round((this.data.lapis?.nyawa ?? 0) * pengaliNyawa);
     this.jeda = this.data.gerakan.map(() => 0);
     this.tujuan = patroli[0]!;
   }
@@ -131,6 +137,11 @@ export class Monster {
   /** Sedang menerjang dan bisa melukai siapa pun yang dilewati. */
   get menerjang(): boolean {
     return this.sisaTerjang > 0;
+  }
+
+  /** Sedang menghisap di punggung pemain. */
+  get menempel(): boolean {
+    return !!this.data.hisap && this.mengikat > 0;
   }
 
   get sadar(): boolean {
@@ -155,6 +166,18 @@ export class Monster {
     this.kebalOleng = this.sisaOleng + (this.besar ? EFEK_MONSTER.oleng.kebalBesar : EFEK_MONSTER.oleng.kebal);
     this.batalkanSerangan();
     return true;
+  }
+
+  /** Terhuyung selama waktu tertentu, sebagai celah yang didapat tim. */
+  goyahkan(lama: number): void {
+    this.batalkanSerangan();
+    this.sisaRapal = 0;
+    this.sisaOleng = lama;
+  }
+
+  tempel(t: Titik, arah: number, dasar: number): void {
+    this.batalkanSerangan();
+    Object.assign(this, { x: t.x, z: t.z, arah, dasar, laju: 0 });
   }
 
   lambatkan(kuat: number, lama: number): void {

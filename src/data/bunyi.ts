@@ -84,7 +84,25 @@ export const BUNYI = {
   semburan: { jauh: 40, kuat: 0.6, teks: 'Sulur menyembur' },
   panggilan: { jauh: 60, kuat: 0.7, teks: 'Panggilan dari dalam tanah' },
   teriakan: { jauh: 60, kuat: 0.85, teks: 'Teriakan yang menulikan', kejut: true },
+  // Biara Tenggelam
+  langkahAir: { jauh: 20, kuat: 0.34 },
+  perutBergolak: { jauh: 18, kuat: 0.5, teks: 'Perut bergolak' },
+  muntah: { jauh: 20, kuat: 0.55 },
+  ledakBasah: { jauh: 34, kuat: 0.75, teks: 'Tubuh kembung meledak', kejut: true },
+  bisikDoa: { jauh: 18, kuat: 0.42, teks: 'Bisikan doa dari langit-langit' },
+  isap: { jauh: 18, kuat: 0.55 },
+  merayapBasah: { jauh: 12, kuat: 0.3 },
+  loncengKecil: { jauh: 26, kuat: 0.42, teks: 'Lonceng kecil berdentang' },
+  loncengBesar: { jauh: 50, kuat: 0.65, teks: 'Lonceng besar memanggil' },
+  loncengPadam: { jauh: 60, kuat: 0.8, teks: 'Lonceng berdentang. Semua lilin padam' },
+  loncengPecah: { jauh: 50, kuat: 0.8, teks: 'Lonceng pecah' },
+  airNaik: { jauh: 26, kuat: 0.55, teks: 'Air bergolak di bawah kakimu' },
+  letusAir: { jauh: 34, kuat: 0.65 },
+  doaAbas: { jauh: 40, kuat: 0.5, teks: 'Doa yang digumamkan' },
+  raungAbas: { jauh: 60, kuat: 0.85, teks: 'Kepala Biara melolong', kejut: true },
   // Suasana sesekali
+  tetes: { jauh: 40, kuat: 0.25 },
+  nyanyianJauh: { jauh: 60, kuat: 0.16 },
   derit: { jauh: 40, kuat: 0.25 },
   burungHantu: { jauh: 60, kuat: 0.2 },
   // Antarmuka
@@ -100,7 +118,7 @@ export const dataBunyi = (id: IdBunyi): DataBunyi => BUNYI[id];
 
 export interface BunyiMonster {
   /** Bunyi yang mengenalkan monster sebelum terlihat, dengan jeda acak dalam detik. */
-  khas?: { id: IdBunyi; jeda: readonly [number, number]; /** Hanya saat bergerak. */ gerak?: boolean; /** Berhenti begitu mendengar sesuatu. */ heningSaatCuriga?: boolean };
+  khas?: { id: IdBunyi; jeda: readonly [number, number]; /** Hanya saat bergerak. */ gerak?: boolean; /** Berhenti begitu mendengar sesuatu. */ heningSaatCuriga?: boolean; /** Tinggi asal bunyinya dari lantai, kalau bukan dari badannya. */ tinggi?: number };
   /** Jarak satu langkah dalam meter. */
   langkah?: { id: IdBunyi; tiap: number };
   /** Bunyi ancang-ancang setiap gerakan, sesuai urutan di data monster. */
@@ -108,16 +126,24 @@ export interface BunyiMonster {
   mati: IdBunyi;
   /** Pengali kecepatan putar, jadi makhluk besar bersuara lebih rendah. */
   laju?: number;
+  /** Pengganti bunyi tanda bos yang umum. */
+  tanda?: { fase?: IdBunyi; semburan?: IdBunyi; panggil?: IdBunyi; teriak?: IdBunyi };
 }
 
 export const BUNYI_MONSTER: Partial<Record<IdMonster, BunyiMonster>> = {
   perayapAkar: { khas: { id: 'gesekAkar', jeda: [0.9, 1.8], gerak: true }, serang: ['serangAkar'], mati: 'matiKecil' },
   rusaTanpaKulit: { khas: { id: 'dengusRusa', jeda: [4, 8] }, langkah: { id: 'hentakKaki', tiap: 1.1 }, serang: ['serudukRusa', 'dengusRusa'], mati: 'matiBesar' },
   siTelinga: { khas: { id: 'decak', jeda: [1.4, 3.2], heningSaatCuriga: true }, langkah: { id: 'langkahTelinga', tiap: 1 }, serang: ['serangTelinga'], mati: 'matiBesar' },
-  ibuAkar: { khas: { id: 'derit', jeda: [2, 4] }, langkah: { id: 'langkahRaksasa', tiap: 1.7 }, serang: ['raungBesar', 'ayunBesar'], mati: 'raungIbuAkar', laju: 0.8 },
+  ibuAkar: { khas: { id: 'derit', jeda: [2, 4] }, langkah: { id: 'langkahRaksasa', tiap: 1.7 }, serang: ['raungBesar', 'ayunBesar'], mati: 'raungIbuAkar', laju: 0.8, tanda: { fase: 'raungIbuAkar', panggil: 'panggilan' } },
   sisaIbuAkar: { khas: { id: 'derit', jeda: [2, 4] }, langkah: { id: 'langkahRaksasa', tiap: 1.4 }, serang: ['ayunBesar'], mati: 'matiBesar' },
   telingaRaksasa: { khas: { id: 'decak', jeda: [1.2, 2.6], heningSaatCuriga: true }, langkah: { id: 'langkahRaksasa', tiap: 1.5 }, serang: ['serangTelinga'], mati: 'matiBesar', laju: 0.72 },
   akarIkat: { serang: [], mati: 'matiKecil' },
+  biarawanKembung: { khas: { id: 'perutBergolak', jeda: [2.2, 4.5] }, langkah: { id: 'langkahAir', tiap: 1 }, serang: ['muntah'], mati: 'muntah', laju: 0.9 },
+  lintahDoa: { khas: { id: 'bisikDoa', jeda: [2.6, 5], tinggi: 3.6 }, langkah: { id: 'merayapBasah', tiap: 1.2 }, serang: ['isap'], mati: 'matiKecil' },
+  penjagaLonceng: { langkah: { id: 'loncengKecil', tiap: 1.3 }, serang: ['ayunBesar'], mati: 'matiBesar', tanda: { panggil: 'loncengBesar' } },
+  kepalaBiara: { khas: { id: 'doaAbas', jeda: [6, 10] }, langkah: { id: 'langkahRaksasa', tiap: 1.7 }, serang: ['ayunBesar', 'raungAbas'], mati: 'raungAbas', tanda: { fase: 'raungAbas', semburan: 'doaAbas', panggil: 'loncengBesar' } },
+  sisaKepalaBiara: { khas: { id: 'doaAbas', jeda: [6, 10] }, langkah: { id: 'langkahRaksasa', tiap: 1.4 }, serang: ['ayunBesar'], mati: 'raungAbas', laju: 1.15, tanda: { panggil: 'loncengBesar' } },
+  loncengBerjalan: { langkah: { id: 'loncengBesar', tiap: 2.4 }, serang: ['ayunBesar'], mati: 'matiBesar', laju: 0.8, tanda: { panggil: 'loncengBesar', teriak: 'loncengPadam' } },
 };
 
 export const ATURAN_BUNYI = {

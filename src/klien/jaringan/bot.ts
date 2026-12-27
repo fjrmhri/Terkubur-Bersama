@@ -19,6 +19,8 @@ export class Bot {
   private tahanTarik = 0;
   private arahPutar = 1;
   private jurusLalu = false;
+  private padamLalu: Simulasi['bos']['padam'] = null;
+  private lalai = false;
 
   constructor(private readonly sim: Simulasi, readonly id: number, private readonly acak: () => number) {}
 
@@ -44,7 +46,17 @@ export class Bot {
       const slot = this.sim.tim.pemain[this.id]!.bekal.indexOf('potionNyawa');
       if (slot >= 0) this.sim.aksi(this.id, { a: 'bekal', slot });
     }
+    // Saat lilin padam ia berjongkok diam, walau kadang terlambat menyadarinya.
+    const { padam } = this.sim.bos;
+    if (padam !== this.padamLalu) {
+      this.padamLalu = padam;
+      this.lalai = this.acak() < 0.15;
+    }
+    if (padam && !this.lalai) return { ...m, jongkok: true };
     if (this.hindariBahaya(m, p)) return m;
+    if (p.debuff.dihisap && this.sim.berdiri.length === 1 && p.gerak.stamina > 25) {
+      return { ...m, hindar: true, maju: 1 };
+    }
     // Bos baru bangun setelah semua pemain masuk ke arenanya.
     if (musuh.tidur) {
       this.dekati(m, musuh, 7);
@@ -100,7 +112,7 @@ export class Bot {
   private hindariBahaya(m: Masukan, p: PemainSimulasi): boolean {
     const { x, z } = p.gerak;
     // Kadang terlambat bereaksi, seperti pemain sungguhan.
-    const b = this.sim.bos.bahaya.find((b) => b.jenis !== 'tumbuh' && b.sisa < 0.9 && Math.sin(b.x * 91 + b.z * 47 + this.id) > -0.4 && Math.hypot(b.x - x, b.z - z) < b.r + 0.5);
+    const b = this.sim.bahaya.isi.find((b) => b.jenis !== 'tumbuh' && b.sisa < 0.9 && Math.sin(b.x * 91 + b.z * 47 + this.id) > -0.4 && Math.hypot(b.x - x, b.z - z) < b.r + 0.5);
     if (!b) return false;
     m.putar = Math.hypot(b.x - x, b.z - z) < 0.05 ? this.acak() * 6 : Math.atan2(b.x - x, b.z - z);
     m.maju = 1;

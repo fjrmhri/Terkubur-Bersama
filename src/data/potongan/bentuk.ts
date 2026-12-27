@@ -22,7 +22,17 @@ export interface PotonganWilayah {
   altar: Potongan;
   pedagang: Potongan;
   bos: Potongan;
+  perabot: UkuranPerabot;
 }
+
+/** Ukuran perabot huruf `n`. Yang rapi berjajar lurus dengan ruangannya. */
+export interface UkuranPerabot {
+  lebar: readonly [number, number];
+  dalam: number;
+  tinggi: readonly [number, number];
+  rapi: boolean;
+}
+export const NISAN: UkuranPerabot = { lebar: [0.7, 0.9], dalam: 0.25, tinggi: [0.8, 1.3], rapi: false };
 
 export const PERSENJATAAN: Potongan = {
   nama: 'Ruang Persenjataan',

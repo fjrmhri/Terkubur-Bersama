@@ -16,7 +16,7 @@ export class KumpulanLampu {
     this.grup.add(...this.lampu.map((l) => l.cahaya));
   }
 
-  gerak(waktu: number, dt: number, mata: Vector3, sumber: readonly SumberCahaya[]): void {
+  gerak(waktu: number, dt: number, mata: Vector3, sumber: readonly SumberCahaya[], redup = 1): void {
     const jarak = (s: SumberCahaya) => Math.hypot(s.x - mata.x, s.z - mata.z);
     const ingin = sumber.filter((s) => s.terang > 0 && jarak(s) < JAUH).sort((a, b) => jarak(a) - jarak(b)).slice(0, BANYAK);
     const sisa = ingin.filter((s) => !this.lampu.some((l) => l.milik === s));
@@ -29,7 +29,7 @@ export class KumpulanLampu {
         if (l.milik) l.cahaya.color.set(l.milik.warna);
       }
       if (l.milik) l.cahaya.position.set(l.milik.x, l.milik.y, l.milik.z);
-      l.cahaya.intensity = l.milik ? l.milik.terang * l.kuat * kedip(waktu, l.milik.fase) : 0;
+      l.cahaya.intensity = l.milik ? l.milik.terang * l.kuat * redup * kedip(waktu, l.milik.fase) : 0;
     }
   }
 

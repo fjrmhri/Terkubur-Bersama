@@ -1,25 +1,19 @@
 import { Monster } from '../../bersama/monster';
-import { diDalam, type Titik } from '../../bersama/ruangan';
+import type { Titik } from '../../bersama/ruangan';
 import { suaraTerkeras } from '../../bersama/suara';
 import { kocok } from '../../bersama/acak';
-import { adalahBos, dataBos, JARAK_PANGGIL, LAMA_RAPAL_PANGGIL, type DataBos, type FaseBos, type Mekanik } from '../../data/bos';
-import type { IdMonster } from '../../data/monster';
-import type { JenisBahaya } from './kejadian';
+import { adalahBos, dataBos, LAMA_RAPAL_PANGGIL, PADAM, type DataBos, type FaseBos, type Mekanik } from '../../data/bos';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
-interface Bahaya extends Titik {
-  jenis: JenisBahaya;
-  r: number;
-  sisa: number;
-  kena: (p: PemainSimulasi[]) => void;
-}
+type MekanikPadam = Extract<Mekanik, { jenis: 'padam' }>;
 
 /** Jarak akar pengikat dari pemain yang diikatnya. */
 const JARAK_AKAR = 0.9;
 
 /** Mekanik bos dan mini boss di host. Pukulan biasanya tetap diatur kelas `Monster`. */
 export class PengaturBos {
-  bahaya: Bahaya[] = [];
+  /** Lilin yang sedang padam. `sampai` adalah waktu sebelum gelapnya benar-benar datang. */
+  padam: { sampai: number; sisa: number; data: MekanikPadam; bersuara: boolean; jeda: Map<number, number> } | null = null;
   private fase = 0;
   /** Sisa jeda setiap mekanik di fase ini. */
   private jeda: number[] = [];
@@ -38,7 +32,7 @@ export class PengaturBos {
   }
 
   kosongkan(): void {
-    this.bahaya = [];
+    this.padam = null;
     this.fase = 0;
     this.jeda = [];
   }
@@ -52,13 +46,8 @@ export class PengaturBos {
     const bos = this.bos;
     const data = this.data;
     if (!bos || !data || bos.tidur) return;
+    if (this.padam) return this.dengarkan(bos, this.padam, dt);
     this.aturFase(bos, data);
-    this.bahaya = this.bahaya.filter((b) => {
-      b.sisa -= dt;
-      if (b.sisa > 0) return true;
-      b.kena(this.sim.berdiri.filter((p) => Math.hypot(p.gerak.x - b.x, p.gerak.z - b.z) <= b.r));
-      return false;
-    });
     const { mekanik } = data.fase[this.fase - 1]!;
     mekanik.forEach((m, i) => {
       this.jeda[i]! -= dt;
@@ -71,7 +60,9 @@ export class PengaturBos {
   /** Setelah bos mati, semua panggilannya ikut hancur. */
   mati(m: Monster): void {
     if (!adalahBos(m.jenis) || this.bos) return;
-    this.bahaya = [];
+    this.sim.bahaya.kosongkan();
+    if (this.padam) this.sim.catat({ j: 'padam', ancang: 0, lama: 0 });
+    this.padam = null;
     for (const s of [...this.sim.monster.values()]) if (s.bagian === m.bagian) this.sim.tempur.hancurkan(s);
     this.jagaIkatan();
     this.sim.catat({ j: 'kabar', teks: `${dataBos(m.jenis).nama} kalah.` });
@@ -102,15 +93,12 @@ export class PengaturBos {
       case 'semburan':
         return this.sembur(bos, m);
       case 'panggil':
-        return this.panggil(bos, m);
+        return this.sim.watak.panggil(bos, m);
       case 'teriak':
         return this.teriak(bos, m);
+      case 'padam':
+        return this.padamkan(bos, m);
     }
-  }
-
-  private pasang(b: Omit<Bahaya, 'sisa'>, lama: number): void {
-    this.bahaya.push({ ...b, sisa: lama });
-    this.sim.catat({ j: 'bahaya', jenis: b.jenis, x: b.x, z: b.z, r: b.r, lama });
   }
 
   private menurutPemain(daftar: readonly number[]): number {
@@ -130,7 +118,7 @@ export class PengaturBos {
     this.sim.catat({ j: 'bos', m: bos.id, tanda: 'ikat', lama: ancang });
     for (const { gerak } of kocok(this.sim.acak, bebas).slice(0, this.menurutPemain(sasaran))) {
       const t = { x: gerak.x, z: gerak.z };
-      this.pasang({ jenis: 'akar', ...t, r, kena: (kena) => {
+      this.sim.bahaya.pasang({ jenis: 'akar', ...t, r, kena: (kena) => {
         for (const p of kena) {
           if (p.debuff.terikat || p.gerak.sisaHindar > 0) continue;
           this.lukaiDariTitik(bos, t, p, damage, false);
@@ -164,7 +152,7 @@ export class PengaturBos {
     for (const p of this.sim.pemain.values()) if (p.debuff.terikat && !terikat.has(p.id)) delete p.debuff.terikat;
   }
 
-  private sembur(bos: Monster, { ancang, r, damage, banyak }: Extract<Mekanik, { jenis: 'semburan' }>): boolean {
+  private sembur(bos: Monster, { ancang, r, damage, banyak, wujud }: Extract<Mekanik, { jenis: 'semburan' }>): boolean {
     const suara = this.sim.berdiri.filter((p) => p.jarakSuara > 0).map((p) => ({ id: p.id, x: p.gerak.x, y: 1.5, z: p.gerak.z, jangkauan: p.jarakSuara }));
     const keras = suaraTerkeras({ x: bos.x, y: bos.data.tinggiTelinga, z: bos.z }, suara, () => false);
     if (!keras) return false;
@@ -172,44 +160,55 @@ export class PengaturBos {
     for (let i = 0; i < banyak; i++) {
       const s = this.sim.acak() * Math.PI * 2;
       const t = { x: keras.x + Math.cos(s) * r * 1.4 * Math.min(1, i), z: keras.z + Math.sin(s) * r * 1.4 * Math.min(1, i) };
-      this.pasang({ jenis: 'sulur', ...t, r, kena: (kena) => {
+      this.sim.bahaya.pasang({ jenis: wujud ?? 'sulur', ...t, r, kena: (kena) => {
         for (const p of kena) this.lukaiDariTitik(bos, t, p, damage, true);
       } }, ancang);
     }
     return true;
   }
 
-  private panggil(bos: Monster, { monster, banyak, maks }: Extract<Mekanik, { jenis: 'panggil' }>): boolean {
-    const { sim } = this;
-    const ada = [...sim.monster.values()].filter((m) => m.bagian === bos.bagian && (monster as readonly IdMonster[]).includes(m.jenis)).length;
-    const n = Math.min(this.menurutPemain(banyak), maks - ada);
-    if (n <= 0) return false;
-    const b = sim.ruangan.bagian[bos.bagian]!;
-    const titik: Titik[] = [];
-    for (let coba = 0; coba < 60 && titik.length < n; coba++) {
-      const t = { x: b.x + (sim.acak() - 0.5) * (b.lebar - 3), z: b.z + (sim.acak() - 0.5) * (b.dalam - 3) };
-      if (sim.titikBebas(t) && diDalam(b, t) && sim.berdiri.every((p) => Math.hypot(p.gerak.x - t.x, p.gerak.z - t.z) >= JARAK_PANGGIL)) titik.push(t);
-    }
-    if (!titik.length) return false;
-    bos.rapal(LAMA_RAPAL_PANGGIL);
-    sim.catat({ j: 'bos', m: bos.id, tanda: 'panggil', lama: LAMA_RAPAL_PANGGIL });
-    titik.forEach((t, i) => this.pasang({ jenis: 'tumbuh', ...t, r: 0.8, kena: () => {
-      const m = new Monster(sim.nomorMonster(), monster[i % monster.length]!, [t], sim.pengaliNyawa);
-      m.bagian = bos.bagian;
-      sim.monster.set(m.id, m);
-      const tujuan = sim.berdiri[i % Math.max(1, sim.berdiri.length)];
-      if (tujuan) m.datangi(tujuan.gerak);
-    } }, LAMA_RAPAL_PANGGIL));
+  /** Lonceng berdentang, lalu semua lilin padam. Bos dan umatnya berlutut mendengarkan. */
+  private padamkan(bos: Monster, m: MekanikPadam): boolean {
+    this.sim.watak.lepaskanSemua();
+    for (const s of this.sim.monster.values()) if (s.bagian === bos.bagian) s.rapal(m.ancang + m.lama);
+    this.padam = { sampai: m.ancang, sisa: m.lama, data: m, bersuara: false, jeda: new Map() };
+    this.sim.catat({ j: 'bos', m: bos.id, tanda: 'padam', lama: m.ancang });
+    this.sim.catat({ j: 'padam', ancang: m.ancang, lama: m.lama });
     return true;
+  }
+
+  private dengarkan(bos: Monster, p: NonNullable<PengaturBos['padam']>, dt: number): void {
+    if (p.sampai > 0) {
+      p.sampai -= dt;
+      return;
+    }
+    p.sisa -= dt;
+    const { lama, ambang, r, damage, hadiah } = p.data;
+    for (const t of lama - p.sisa > PADAM.jedaAwal ? this.sim.berdiri : []) {
+      const jeda = (p.jeda.get(t.id) ?? 0) - dt;
+      p.jeda.set(t.id, jeda);
+      if (jeda > 0 || t.jarakSuara <= ambang) continue;
+      p.jeda.set(t.id, PADAM.jedaSerang);
+      p.bersuara = true;
+      const di = { x: t.gerak.x, z: t.gerak.z };
+      this.sim.bahaya.pasang({ jenis: 'air', ...di, r, kena: (kena) => {
+        for (const k of kena) this.lukaiDariTitik(bos, di, k, damage, true);
+      } }, PADAM.ancang);
+    }
+    if (p.sisa > 0) return;
+    this.padam = null;
+    if (p.bersuara) return;
+    bos.goyahkan(hadiah);
+    this.sim.catat({ j: 'kabar', teks: `Tidak ada yang bersuara. ${bos.data.nama} kehilangan mangsanya.` });
   }
 
   private teriak(bos: Monster, { ancang, r, damage, bungkam }: Extract<Mekanik, { jenis: 'teriak' }>): boolean {
     bos.rapal(ancang + 0.6);
     this.sim.catat({ j: 'bos', m: bos.id, tanda: 'teriak', lama: ancang });
     const t = { x: bos.x, z: bos.z };
-    this.pasang({ jenis: 'teriakan', ...t, r, kena: (kena) => {
+    this.sim.bahaya.pasang({ jenis: 'teriakan', ...t, r, kena: (kena) => {
       for (const p of kena) this.lukaiDariTitik(bos, t, p, damage, true);
-      this.sim.catat({ j: 'bungkam', lama: bungkam });
+      if (bungkam) this.sim.catat({ j: 'bungkam', lama: bungkam });
     } }, ancang);
     return true;
   }

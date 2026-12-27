@@ -1,4 +1,5 @@
 import { type BufferAttribute, type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, type MeshLambertMaterial, Sprite, SpriteMaterial, TubeGeometry, Vector3 } from 'three';
+import { dataMonster } from '../../data/monster';
 import { EFEK, type PotretMonster } from '../jaringan/simulasi';
 import { BAHAN_DASAR, gabungBersama, olah, teksturPendar } from './bentuk';
 
@@ -7,6 +8,8 @@ export const KULIT_GELAP = 0x454039;
 export const DAGING = 0x4d1712;
 export const TULANG = 0xa8a390;
 
+/** Letak lintah di punggung pemain, dari lantai. */
+const TINGGI_PUNGGUNG = 0.85;
 const LAMA_KILAT = 0.16;
 const LAMA_MATI = 1.6;
 
@@ -26,15 +29,25 @@ export abstract class RupaMonster {
   protected laju = 0;
   protected fase = Math.random() * 6;
   private kilat = 0;
+  private hentak = 0;
+  private gerakanLalu = 0;
   private mati = 0;
   private nadi: Sprite | null = null;
 
   /** Menggerakkan bagian tubuh. `pukul` 0 sampai 1 selama ancang-ancang serangan. */
   protected abstract animasi(m: PotretMonster, waktu: number, dt: number): void;
 
+  /** Kemajuan ancang-ancang, dan hentakan singkat tepat saat pukulannya mendarat. Keduanya 0 sampai 1. */
+  protected pukulan(m: PotretMonster, dt: number): { siap: number; hentak: number } {
+    const g = m.gerakan ? dataMonster(m.jenis).gerakan[m.gerakan - 1] : undefined;
+    this.hentak = this.gerakanLalu && !m.gerakan && !(m.efek & EFEK.merapal) ? 1 : Math.max(0, this.hentak - dt * 3.2);
+    this.gerakanLalu = g?.jenis === 'pukul' ? m.gerakan : 0;
+    return { siap: g && g.jenis === 'pukul' ? 1 - Math.min(1, m.ancang / g.ancang) ** 2 : 0, hentak: this.hentak };
+  }
+
   gerak(m: PotretMonster, lantai: number, waktu: number, dt: number): void {
     const beku = !!(m.efek & (EFEK.beku | EFEK.oleng));
-    this.grup.position.set(m.x, lantai, m.z);
+    this.grup.position.set(m.x, lantai + (m.efek & EFEK.menempel ? TINGGI_PUNGGUNG : 0), m.z);
     this.grup.rotation.y = m.arah;
     this.laju += (m.laju - this.laju) * Math.min(1, dt * 8);
     this.grup.rotation.z += ((m.efek & EFEK.oleng ? 0.22 : 0) - this.grup.rotation.z) * Math.min(1, dt * 9);

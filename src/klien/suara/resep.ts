@@ -1,28 +1,10 @@
 import type { IdBunyi } from '../../data/bunyi';
+import type { RuangSuara } from '../../data/ruang-suara';
+import { desir, gedebuk, geraman, KACA, langkah, LOGAM, LONCENG, remah, tetesan } from './bahan-bunyi';
+import { RESEP_BIARA } from './resep-biara';
 import {
   amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
 } from './sintesis';
-
-const LOGAM = [[1, 1, 0.5], [2.76, 0.6, 0.32], [5.4, 0.4, 0.2], [8.93, 0.25, 0.12], [13.3, 0.12, 0.07]] as const;
-const LONCENG = [[0.5, 0.5, 1.4], [1, 1, 1], [1.19, 0.55, 0.8], [1.5, 0.35, 0.6], [2, 0.5, 0.5], [2.74, 0.25, 0.3], [3.76, 0.15, 0.2]] as const;
-const KACA = [[1, 1, 0.25], [2.32, 0.7, 0.18], [4.25, 0.45, 0.12], [6.63, 0.3, 0.08]] as const;
-
-/** Dentum rendah yang dijenuhkan, supaya nada atasnya terdengar juga di pengeras suara kecil. */
-const gedebuk = (f: number, lama: number): Gelombang => pudar(jenuh(pudar(sinus((t) => f * (0.6 + 0.9 * Math.exp(-t * 34)), lama), 0.002, lama * 0.3), 3.2), 0.001, lama * 0.3);
-const desir = (lama: number, dari: number, ke: number, seed: number, q = 1.4): Gelombang =>
-  amplop(saring(derau(lama, seed), 'pita', (t) => dari * (ke / dari) ** (t / lama), q), [0, 0], [lama * 0.35, 1], [lama, 0]);
-const remah = (lama: number, f: number, seed: number): Gelombang => amplop(saring(derak(lama, 900, 0.003, seed), 'pita', f, 0.8), [0, 1], [lama, 0]);
-
-/** Suara tenggorokan: gergaji kasar lewat rongga mulut yang berubah bentuk. */
-function geraman(lama: number, f: (t: number) => number, kasar: number, seed: number, mulut: readonly (readonly [number, number, number])[] = [[320, 3, 1], [720, 4, 0.7], [1_500, 5, 0.35]]): Gelombang {
-  const g = goyah(34, seed);
-  const pelan = goyah(5, seed + 1);
-  const sumber = gergaji((t) => f(t) * (1 + g(t) * kasar + pelan(t) * 0.06), lama);
-  return jenuh(campur(lama, [rongga(sumber, mulut), 0, 2.2], [rongga(derau(lama, seed + 2), mulut), 0, 0.9]), 1.6);
-}
-
-const langkah = (f: number, renyah: number, seed: number) => (): Gelombang =>
-  campur(0.26, [gedebuk(f, 0.22), 0, 0.9], [remah(0.13, renyah, seed), 0.004, 1.3], [pudar(saring(derau(0.2, seed + 1), 'bawah', 420), 0.002, 0.03), 0, 0.8]);
 
 /** Setiap bunyi dibentuk dari rumus, jadi permainan tidak perlu mengunduh berkas suara. */
 export const RESEP: Record<IdBunyi, () => Gelombang> = {
@@ -109,9 +91,10 @@ export const RESEP: Record<IdBunyi, () => Gelombang> = {
   kayu: () => campur(0.16, [denting(410, 0.15, [[1, 1, 0.022], [2.6, 0.5, 0.012], [5.1, 0.2, 0.006]]), 0, 1], [pudar(saring(derau(0.05, 581), 'pita', 1_800, 1), 0.0008, 0.005), 0, 0.6]),
   lilin: () => campur(0.6, [desir(0.4, 500, 2_400, 591, 0.7), 0, 1.2], [remah(0.35, 3_100, 592), 0.1, 0.6]),
   besi: () => campur(0.5, [denting(560, 0.5, LOGAM), 0, 0.6], [denting(730, 0.35, LOGAM), 0.07, 0.4], [remah(0.04, 2_600, 601), 0, 0.8]),
+  ...RESEP_BIARA,
 };
 
-export type IdLatar = 'anginHutan' | 'apiUnggun';
+export type IdLatar = NonNullable<RuangSuara['latar']>;
 /** Bunyi latar yang terus diulang. */
 export const LATAR: Record<IdLatar, () => Gelombang> = {
   anginHutan: () => {
@@ -120,6 +103,13 @@ export const LATAR: Record<IdLatar, () => Gelombang> = {
     return ulangi(campur(9, [saring(x, 'pita', (t) => 330 + 170 * a(t) + 60 * b(t), 1.1), 0, 1], [saring(x, 'pita', (t) => 900 + 380 * b(t), 3), 0, 0.22], [saring(x, 'bawah', 110), 0, 0.7]), 1.5);
   },
   apiUnggun: () => ulangi(campur(7, [saring(derau(7, 711), 'bawah', 260), 0, 0.55], [saring(derak(7, 22, 0.004, 712), 'pita', 2_300, 0.8), 0, 2.2], [saring(derak(7, 5, 0.012, 713), 'pita', 900, 0.8), 0, 2]), 0.8),
+  /** Air yang pelan bergerak di lorong batu, dengan tetesan dari langit-langit. */
+  airBiara: () => {
+    const [a, b] = [goyah(0.6, 721), goyah(1.4, 722)];
+    const x = derau(11, 723);
+    const tetes = [0.4, 1.9, 2.3, 4.1, 5.6, 6.2, 8.3, 9.5].map((t, i) => [tetesan(620 + ((i * 347) % 700), 0.8), t, 0.5 + (i % 3) * 0.2] as const);
+    return ulangi(campur(11, [saring(x, 'bawah', (t) => 210 + 90 * a(t)), 0, 0.8], [saring(x, 'pita', (t) => 620 + 260 * b(t), 2.4), 0, 0.12], ...tetes), 1.2);
+  },
 };
 
 export const bentukBunyi = (id: IdBunyi): Gelombang => rapikan(RESEP[id]());

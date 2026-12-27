@@ -1,4 +1,5 @@
 import type { IdAlat } from '../../data/musik/bentuk';
+import { tetesan } from './bahan-bunyi';
 import { amplop, campur, denting, derak, derau, goyah, jenuh, nada, petik, pudar, rapikan, rongga, saring, sinus, type Gelombang } from './sintesis';
 
 export interface DataAlat {
@@ -31,6 +32,13 @@ const suaraManusia = (f: number, seed: number): Gelombang => {
   return campur(lama, [rongga(campur(lama, ...orang), [[520, 5, 1], [880, 6, 0.7], [2_500, 7, 0.22]]), 0, 1], [saring(derau(lama, seed + 9), 'pita', 1_500, 1), 0, 0.03]);
 };
 
+const pipa = (f: number, seed: number): Gelombang => {
+  const lama = 7;
+  const g = goyah(2.2, seed);
+  const satu = (kali: number, geser: number) => nada((t) => f * kali * (1 + geser + 0.0022 * g(t + kali)), lama, (n) => [1, 0.35, 0.42, 0.12, 0.2, 0.05, 0.1][n - 1] ?? 0, 7);
+  return campur(lama, [satu(1, 0), 0, 0.7], [satu(2, 0.0015), 0, 0.32], [satu(3, -0.001), 0, 0.13], [satu(4, 0.002), 0, 0.1], [saring(derau(lama, seed + 1), 'pita', f * 5, 0.8), 0, 0.05]);
+};
+
 export const ALAT = {
   cello: { contoh: [33, 38, 45, 52, 59], bentuk: (f) => gesek(f, 11, 0.004, 801), naik: 0.35, lepas: 0.6, kuat: 0.5 },
   /** Gesekan pendek yang menggigit. */
@@ -43,6 +51,9 @@ export const ALAT = {
   detak: { contoh: [31], bentuk: (f) => pudar(jenuh(pudar(sinus((t) => f * (0.9 + 0.5 * Math.exp(-t * 30)), 0.7), 0.006, 0.14), 3), 0.004, 0.14), kuat: 0.7 },
   kayu: { contoh: [50], bentuk: () => campur(1.4, [amplop(rongga(derak(1.3, 90, 0.01, 861), [[540, 8, 1], [1_120, 9, 0.8], [1_840, 9, 0.4]]), [0, 0], [0.4, 1], [1.3, 0]), 0, 1]), kuat: 0.35 },
   lonceng: { contoh: [50, 62], bentuk: (f) => denting(f, 4, [[0.5, 0.5, 1.6], [1, 1, 1.2], [1.19, 0.5, 0.9], [1.5, 0.35, 0.7], [2, 0.45, 0.6], [2.74, 0.2, 0.3]]), kuat: 0.34 },
+  /** Organ pipa yang kemasukan air: sedikit goyah, dengan desis udara. */
+  organ: { contoh: [36, 43, 50, 57, 64], bentuk: (f) => pipa(f, 871), naik: 0.14, lepas: 0.6, kuat: 0.4 },
+  tetes: { contoh: [74, 83], bentuk: (f) => tetesan(f, 1.1), kuat: 0.26 },
 } as const satisfies Record<IdAlat, DataAlat>;
 
 export const bentukAlat = (id: IdAlat, contoh: number): Gelombang => rapikan((ALAT[id] as DataAlat).bentuk(frekuensi(contoh)), 0.16);

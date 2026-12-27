@@ -6,6 +6,7 @@ import type { TandaAktif } from '../../bersama/tanda';
 import { dataAnomali } from '../../data/anomali';
 import { dataArmor } from '../../data/armor';
 import { dataBekal, RAMUAN } from '../../data/bekal';
+import { dataMonster } from '../../data/monster';
 import { dataBos, type IdBos } from '../../data/bos';
 import { DATA_DEBUFF, DEBUFF } from '../../data/debuff';
 import { ISYARAT, TEKS_ISYARAT, type Isyarat } from '../../data/isyarat';
@@ -45,7 +46,7 @@ export interface KeadaanHud {
   roda: { terbuka: boolean; irama: number };
   isyarat: { terbuka: boolean; pilih: Isyarat | null };
   /** Bos yang sedang dilawan. */
-  bos: { jenis: IdBos; nyawa: number; nyawaMaks: number } | null;
+  bos: { jenis: IdBos; nyawa: number; nyawaMaks: number; /** Sisa lapisan pelindungnya, 0 sampai 1. */ lapis: number } | null;
   /** Voice tim sedang tertutup teriakan bos. */
   bungkam: boolean;
   /** Baris keadaan mini game atau duel. */
@@ -101,7 +102,12 @@ export class LayarMain {
   private readonly rodaIsyarat = el('div', { class: 'roda isyarat', hidden: true }, ...ISYARAT.map((i) => el('div', { class: `irama ${i}` }, ikonIsyarat(i), el('span', {}, TEKS_ISYARAT[i]))));
   private readonly nyawaBos = el('i', {});
   private readonly bos = el('div', { class: 'bos', role: 'status', hidden: true });
+  private readonly lapisBos = el('i', {});
   private bosTampil: IdBos | null = null;
+  private readonly sisaDiam = el('i', {});
+  private readonly diam = el('div', { class: 'diam', role: 'alert', hidden: true }, el('strong', {}, 'Diam'), el('span', {}, 'Jangan bicara, berlari, atau menyerang sampai lilin menyala.'), el('span', { class: 'bar' }, this.sisaDiam));
+  private lamaDiam = 0;
+  private waktuDiam = 0;
   private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
   private readonly permainan = el('p', { class: 'permainan', role: 'status' });
   private readonly kabar = el('ul', { class: 'kabar', role: 'status' });
@@ -144,7 +150,7 @@ export class LayarMain {
     this.unsur = el('main', { class: 'layar main' },
       el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, this.bunyi.lingkar, this.bunyi.teks, el('div', { class: 'tim' }, this.teman, this.absen),
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.petunjukBaru, this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
+      this.petunjukBaru, this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.diam, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -314,6 +320,9 @@ export class LayarMain {
     this.rodaIsyarat.hidden = !k.isyarat.terbuka;
     ISYARAT.forEach((s, i) => this.rodaIsyarat.children[i]!.classList.toggle('dipilih', s === k.isyarat.pilih));
     this.tampilkanBos(k.bos);
+    this.waktuDiam = Math.max(0, this.waktuDiam - k.dt);
+    this.diam.hidden = this.waktuDiam <= 0;
+    if (this.waktuDiam > 0) this.sisaDiam.style.width = `${(this.waktuDiam / this.lamaDiam) * 100}%`;
 
     this.sisaGugur = k.saya?.jatuh ? this.sisaGugur - k.dt : JATUH.lama;
     this.gugur.hidden = !k.saya?.jatuh;
@@ -327,18 +336,26 @@ export class LayarMain {
     }
   }
 
+  /** Semua lilin padam. Lama nol berarti lilinnya sudah menyala lagi. */
+  padamkan(ancang: number, lama: number): void {
+    this.lamaDiam = this.waktuDiam = lama && ancang + lama;
+  }
+
   private tampilkanBos(b: KeadaanHud['bos']): void {
     this.bos.hidden = !b;
     if (!b) return;
     if (b.jenis !== this.bosTampil) {
       this.bosTampil = b.jenis;
       const { nama, fase } = dataBos(b.jenis);
+      const berlapis = !!dataMonster(b.jenis).lapis;
       this.bos.replaceChildren(
         el('strong', {}, nama),
         el('span', { class: 'bar' }, this.nyawaBos, ...fase.slice(1).map((f) => el('b', { style: `left:${f.mulai * 100}%` }))),
+        ...(berlapis ? [el('span', { class: 'bar lapis' }, this.lapisBos)] : []),
       );
     }
     this.nyawaBos.style.width = `${(b.nyawa / b.nyawaMaks) * 100}%`;
+    this.lapisBos.style.width = `${b.lapis * 100}%`;
   }
 
   private tampilkanArmor(sisa: number): void {

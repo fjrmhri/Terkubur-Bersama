@@ -228,6 +228,65 @@ export function tanah(c: Kuas, y: number, biji: number, lubang?: { x: number; le
   c.fill();
 }
 
+/** Air bergelombang sampai tepi bawah. */
+export function air(c: Kuas, y: number, t: number, warna = 'rgba(23,13,7,0.72)'): void {
+  c.fillStyle = warna;
+  c.beginPath();
+  c.moveTo(-10, TINGGI + 10);
+  for (let x = -10; x <= LEBAR + 20; x += 20) c.lineTo(x, y + Math.sin(x * 0.012 + t * 1.6) * 7 + Math.sin(x * 0.031 - t * 2.3) * 4);
+  c.lineTo(LEBAR + 10, TINGGI + 10);
+  c.fill();
+  c.strokeStyle = 'rgba(232,184,110,0.5)';
+  c.lineWidth = 2.5;
+  c.beginPath();
+  for (let x = -10; x <= LEBAR + 20; x += 20) c.lineTo(x, y + Math.sin(x * 0.012 + t * 1.6) * 7 + Math.sin(x * 0.031 - t * 2.3) * 4);
+  c.stroke();
+}
+
+/** Deretan tiang dan lengkung runcing sebuah biara. */
+export function biara(c: Kuas, y: number, tinggi: number, banyak: number): void {
+  const l = LEBAR / banyak;
+  c.fillStyle = TINTA;
+  c.beginPath();
+  c.rect(-10, -10, LEBAR + 20, y + 10);
+  for (let i = 0; i < banyak; i++) {
+    const [kiri, kanan, tengah] = [i * l + l * 0.1, (i + 1) * l - l * 0.1, (i + 0.5) * l];
+    c.moveTo(kiri, y);
+    c.lineTo(kiri, y - tinggi * 0.55);
+    c.quadraticCurveTo(kiri, y - tinggi * 0.86, tengah, y - tinggi);
+    c.quadraticCurveTo(kanan, y - tinggi * 0.86, kanan, y - tinggi * 0.55);
+    c.lineTo(kanan, y);
+    c.closePath();
+  }
+  c.fill('evenodd');
+}
+
+/** Lilin menyala. `nyala` 0 sampai 1. */
+export function lilin(c: Kuas, x: number, y: number, tinggi: number, nyala: number, t: number): void {
+  c.fillStyle = TINTA;
+  c.fillRect(x - tinggi * 0.09, y - tinggi, tinggi * 0.18, tinggi);
+  if (nyala <= 0) return;
+  const r = tinggi * 1.7 * nyala * (0.92 + 0.08 * Math.sin(t * 11 + x));
+  const g = c.createRadialGradient(x, y - tinggi * 1.15, 1, x, y - tinggi * 1.15, r);
+  g.addColorStop(0, 'rgba(255,238,180,0.95)');
+  g.addColorStop(0.2, 'rgba(255,196,100,0.55)');
+  g.addColorStop(1, 'rgba(255,160,60,0)');
+  c.fillStyle = g;
+  c.fillRect(x - r, y - tinggi * 1.15 - r, r * 2, r * 2);
+}
+
+/** Tangan raksasa yang menjulur dari bawah. `naik` 0 sampai 1. */
+export function tanganBawah(c: Kuas, x: number, y: number, tinggi: number, naik: number, balik = false): void {
+  di(c, x, y + tinggi * (1 - naik), tinggi, () => {
+    garis(c, 0.2, [0, 0.3], [0.02, -0.42]);
+    c.beginPath();
+    c.ellipse(0.02, -0.52, 0.15, 0.17, 0, 0, Math.PI * 2);
+    c.fill();
+    ([[-0.13, -0.58, -0.24, -0.78, -0.15, -0.95], [-0.05, -0.64, -0.09, -0.9, 0, -1.08], [0.05, -0.65, 0.07, -0.92, 0.14, -1.08], [0.13, -0.6, 0.2, -0.82, 0.25, -0.98], [0.14, -0.46, 0.3, -0.52, 0.36, -0.68]] as const)
+      .forEach(([a, b, d, e, f, g]) => garis(c, 0.052, [a, b], [d, e], [f, g]));
+  }, balik);
+}
+
 export function nisan(c: Kuas, x: number, y: number, tinggi: number): void {
   di(c, x, y, tinggi, () => {
     c.beginPath();
