@@ -56,11 +56,9 @@ export class BarisTingkat {
   atur({ markas: m, lakukan }: Konteks): void {
     const kini = m.bangunan[this.id];
     const { tingkat } = BANGUNAN[this.id];
+    const guna = el('span', {}, tingkat[kini - 1] ?? '');
+    if (kini >= TINGKAT_MAKS) return isiUlang(this.unsur, guna, el('span', { class: 'redup' }, 'Sudah di tingkat tertinggi.'));
     const harga = biayaTingkat(this.id, kini + 1);
-    isiUlang(this.unsur,
-      el('span', {}, tingkat[kini - 1] ?? ''),
-      ...(kini >= TINGKAT_MAKS
-        ? [el('span', { class: 'redup' }, 'Sudah di tingkat tertinggi.')]
-        : [el('span', { class: 'redup' }, `Berikutnya: ${tingkat[kini]}`), tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id: this.id }), { kecil: true, bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga)]));
+    isiUlang(this.unsur, guna, el('span', { class: 'redup' }, `Berikutnya: ${tingkat[kini]}`), tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id: this.id }), { kecil: true, bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga));
   }
 }
