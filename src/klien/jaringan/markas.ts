@@ -12,7 +12,7 @@ import { ID_BEKAL, dataBekal, type IdBekal } from '../../data/bekal';
 import type { IdArmor } from '../../data/armor';
 import { BADAN } from '../../data/gerak';
 import { dataKostum, ID_KOSTUM, type IdKostum } from '../../data/hadiah';
-import { BANGUN, BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_POTONGAN, ID_UPGRADE, UPGRADE, type IdBangunan, type IdPotongan, type IdSantai, type IdUpgrade } from '../../data/markas';
+import { adalahKursi, BANGUN, BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_POTONGAN, ID_UPGRADE, KURSI, UPGRADE, type IdBangunan, type IdPotongan, type IdSantai, type IdUpgrade } from '../../data/markas';
 import { dataArmor } from '../../data/armor';
 import { dataSenjata, type IdSenjata } from '../../data/senjata';
 import { TINGKAT_KUTUKAN, type TingkatKutukan } from '../../data/kutukan';
@@ -35,6 +35,8 @@ export type AksiMarkas =
   | { a: 'arsip'; id: IdPerlengkapan; naik: 'level' | 'rarity' }
   | { a: 'kostum'; id: IdKostum | null }
   | { a: 'siap' }
+  /** Duduk di kursi bernomor `n`, atau berdiri kalau sedang duduk. */
+  | { a: 'duduk'; n: number }
   | { a: 'tujuan'; wilayah: NomorWilayah }
   | { a: 'kutukan'; tingkat: TingkatKutukan }
   | { a: 'berangkat' }
@@ -55,6 +57,23 @@ export function diPotongan(p: Pick<Potongan, 'jenis' | 'putar' | 'x' | 'z'>, t: 
   const lx = dx * Math.cos(s) - dz * Math.sin(s);
   const lz = dx * Math.sin(s) + dz * Math.cos(s);
   return Math.abs(lx) <= l / 2 + tepi && Math.abs(lz) <= d / 2 + tepi;
+}
+
+/** Semua tempat duduk di satu kursi: letak kakinya dan arah hadapnya. */
+export function tempatDuduk(q: Pick<Potongan, 'jenis' | 'putar' | 'x' | 'z'>): { x: number; z: number; arahX: number; arahZ: number }[] {
+  if (!adalahKursi(q.jenis)) return [];
+  const { titik, jauh } = KURSI[q.jenis];
+  return [0, Math.PI].flatMap((sisi) => titik.map(([lx, lz]) => {
+    const s = sudutPutar(q.putar) + jauh + sisi;
+    const [c, sn] = [Math.cos(s), Math.sin(s)];
+    return { x: q.x + lx * c + lz * sn, z: q.z - lx * sn + lz * c, arahX: sn, arahZ: c };
+  }));
+}
+
+/** Kursi yang tempat duduknya berada tepat di titik ini. */
+export function kursiDi(semua: Iterable<Potongan>, di: Titik): Potongan | null {
+  for (const q of semua) if (adalahKursi(q.jenis) && selesai(q) && tempatDuduk(q).some((t) => Math.hypot(t.x - di.x, t.z - di.z) < 0.08)) return q;
+  return null;
 }
 
 /** Badan pemain bertabrakan dengan potongan kalau potongannya jadi padat sekarang. */
@@ -173,7 +192,10 @@ export class PengaturMarkas {
   }
 
   langkah(dt: number): void {
-    if (this.aktif) this.santai.langkah(dt);
+    if (!this.aktif) return;
+    this.santai.langkah(dt);
+    // Kursinya dibongkar atau dipindahkan selagi diduduki.
+    for (const p of this.sim.pemain.values()) if (p.gerak.dikursi && !kursiDi(this.bangunan.semua.values(), p.gerak)) p.gerak = { ...p.gerak, dikursi: false };
   }
 
   aksi(p: PemainSimulasi, a: AksiMarkas): void {
@@ -186,6 +208,8 @@ export class PengaturMarkas {
         return this.bongkar(p, a.n);
       case 'isi':
         return this.mulaiIsi(p, a.n);
+      case 'duduk':
+        return this.duduk(p, a.n);
       case 'tingkat':
         if (ID_BANGUNAN.includes(a.id) && this.dekat(p, a.id) && naikkanTingkat(m, a.id)) {
           this.kabar(`${BANGUNAN[a.id].nama} naik ke tingkat ${m.bangunan[a.id]}.`);
@@ -293,6 +317,20 @@ export class PengaturMarkas {
   dekat(p: PemainSimulasi, jenis: IdBangunan | IdSantai): boolean {
     const b = this.bangunan.cari(jenis);
     return !!b && selesai(b) && diPotongan(b, p.gerak, BANGUN.jangkauPakai + LEBIH);
+  }
+
+  /** Memilih tempat kosong terdekat di sisi kursi yang dihampiri pemain. */
+  private duduk(p: PemainSimulasi, n: number): void {
+    if (p.gerak.dikursi) {
+      p.gerak = { ...p.gerak, dikursi: false };
+      return;
+    }
+    const q = this.bangunan.semua.get(n);
+    if (!q || !adalahKursi(q.jenis) || !selesai(q) || p.kerja || !diPotongan(q, p.gerak, BANGUN.jangkauPakai + LEBIH)) return;
+    const kosong = tempatDuduk(q).filter((t) => [...this.sim.pemain.values()].every((o) => o === p || Math.hypot(o.gerak.x - t.x, o.gerak.z - t.z) > 0.45));
+    const t = kosong.sort((a, b) => Math.hypot(a.x - p.gerak.x, a.z - p.gerak.z) - Math.hypot(b.x - p.gerak.x, b.z - p.gerak.z))[0];
+    if (!t) return this.sim.kabari(p.id, 'Tempat duduknya penuh.');
+    p.gerak = { ...p.gerak, x: t.x, y: q.y, z: t.z, arahX: t.arahX, arahZ: t.arahZ, dikursi: true, jongkok: false, vy: 0, menapak: true, sisaHindar: 0, sisaDorong: 0 };
   }
 
   hadiah(jenis: 'hiasan' | 'kostum', id: IdPotongan | IdKostum): void {

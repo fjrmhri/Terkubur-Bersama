@@ -99,6 +99,20 @@ export const ID_HIASAN = Object.keys(HIASAN) as IdHiasan[];
 export const dataHiasan = (id: IdHiasan): DataHiasan => HIASAN[id];
 export const HIASAN_HADIAH = ID_HIASAN.filter((id) => dataHiasan(id).hadiah);
 
+/**
+ * Hiasan yang bisa diduduki. `titik` adalah tempat kaki orang yang duduk di sisi depan (+z) dalam meter,
+ * dan sisi belakangnya adalah cerminannya. `tinggi` adalah tinggi dudukannya.
+ */
+export const KURSI = {
+  bangku: { tinggi: 0.45, titik: [[-0.33, 0.52], [0.33, 0.52]], jauh: 0 },
+  dipan: { tinggi: 0.5, titik: [[-0.5, 0.82], [0.5, 0.82]], jauh: Math.PI / 2 },
+  peti: { tinggi: 0.6, titik: [[0, 0.62]], jauh: 0 },
+  tikar: { tinggi: 0, titik: [[-0.4, 0], [0.4, 0]], jauh: 0 },
+  perahu: { tinggi: 0.5, titik: [[-0.7, 0.87], [0.7, 0.87]], jauh: Math.PI / 2 },
+} as const satisfies Partial<Record<IdHiasan, { tinggi: number; titik: readonly (readonly [number, number])[]; /** Putaran sisi duduknya terhadap hiasannya. */ jauh: number }>>;
+export type IdKursi = keyof typeof KURSI;
+export const adalahKursi = (id: string): id is IdKursi => id in KURSI;
+
 export type IdPotongan = IdStruktur | IdBangunan | IdSantai | IdHiasan;
 /** Urutannya dipakai di simpanan, jadi hanya boleh ditambah di belakang. */
 export const ID_POTONGAN: readonly IdPotongan[] = [...ID_STRUKTUR, ...ID_BANGUNAN, ...ID_SANTAI, ...ID_HIASAN];
@@ -134,6 +148,8 @@ export const BANGUN = {
   /** Jarak dari tepi potongan untuk mengisi bahan dan memakai bangunan. */
   jangkauIsi: 4,
   jangkauPakai: 2.2,
+  /** Jarak ke tengah kursi supaya bisa diduduki, dalam meter. */
+  jangkauKursi: 1.9,
   /** Daerah muncul pemain yang harus tetap kosong. */
   muncul: { x: 0, z: 16, lebar: 6, dalam: 6 },
   /** Putaran bebas hiasan dibulatkan ke seperdua puluh empat lingkaran. */

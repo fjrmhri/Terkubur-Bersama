@@ -32,6 +32,8 @@ export interface KeadaanGerak extends Titik3, KeadaanTubuh {
   vy: number;
   menapak: boolean;
   jongkok: boolean;
+  /** Duduk di kursi. Arah hadap badannya ada di `arahX` dan `arahZ`. */
+  dikursi: boolean;
   sisaHindar: number;
   jedaHindar: number;
   sisaDorong: number;
@@ -47,6 +49,7 @@ export function keadaanAwal(x: number, y: number, z: number): KeadaanGerak {
     vy: 0,
     menapak: true,
     jongkok: false,
+    dikursi: false,
     sisaHindar: 0,
     jedaHindar: 0,
     sisaDorong: 0,
@@ -202,7 +205,9 @@ export const MASUKAN_DIAM: Masukan = {
  * Serangan dan jurus yang terjadi di langkah ini ditambahkan ke `aksi`.
  */
 export function langkahGerak(fisika: Fisika, k: KeadaanGerak, m: Masukan, dt: number, sifat: SifatTubuh = SIFAT_BAWAAN, aksi: Aksi[] = []): KeadaanGerak {
-  const b = { ...k };
+  // Bergerak ke mana pun membuat pemain berdiri dari kursinya.
+  if (k.dikursi && !m.maju && !m.samping && !m.lompat && !m.hindar && !m.jongkok) return { ...k, vy: 0, menapak: true };
+  const b = { ...k, dikursi: false };
   b.jedaHindar = Math.max(0, k.jedaHindar - dt);
 
   if (m.jongkok) b.jongkok = true;

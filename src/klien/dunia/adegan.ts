@@ -101,6 +101,10 @@ const SAMPING_BULAN = new Vector3(0, 1, 0).cross(ARAH_BULAN).normalize();
 const ATAS_BULAN = ARAH_BULAN.clone().cross(SAMPING_BULAN).normalize();
 
 export interface PandanganSaya extends KeadaanTangan {
+  /** Sedang duduk di kursi, menghadap ke `arahX` dan `arahZ`. */
+  dikursi?: boolean;
+  arahX?: number;
+  arahZ?: number;
   x: number;
   y: number;
   z: number;
@@ -167,6 +171,8 @@ export class Adegan {
   private waktu = 0;
   private fase = 0;
   private mata = tinggiMata(false);
+  /** Jarak mata dari tempat kaki saat duduk di kursi. */
+  private mundurKursi = 0;
   private guncang = 0;
   private jatuh = 0;
   /** Pilihan kenyamanan pemain. */
@@ -593,7 +599,7 @@ export class Adegan {
     rupa?.aturSenjata(senjata?.id ?? null, senjata?.tanda, senjata?.rarity);
     rupa?.aturKostum(this.kostum(p.id));
     rupa?.aturArmor(p.armor > 0 && !p.hantu ? (this.tim?.pemain[p.id]?.armor?.id ?? null) : null);
-    rupa?.gerak({ ...p, duduk: p.jongkok && !!this.markas?.dekatApi(p), bicara: p.volume >= VOLUME.ambang }, this.waktu, dt, this.kamera.position, this.kuatLentera, batas);
+    rupa?.gerak({ ...p, kursi: p.dikursi ? (this.markas?.tinggiKursi(p) ?? 0.45) : null, duduk: p.jongkok && !!this.markas?.dekatApi(p), bicara: p.volume >= VOLUME.ambang }, this.waktu, dt, this.kamera.position, this.kuatLentera, batas);
     if (rupa) this.pancarkanTanda(rupa, dt);
   }
 
@@ -769,14 +775,18 @@ export class Adegan {
   }
 
   private gerakKamera(dt: number, p: PandanganSaya, terang: number): void {
-    this.mata += (tinggiMata(p.jongkok) - this.mata) * Math.min(1, dt * 12);
+    // Di kursi, mata lebih rendah dan mundur ke atas dudukannya.
+    const kursi = p.dikursi ? (this.markas?.tinggiKursi(p) ?? 0.45) : null;
+    this.mata += ((kursi === null ? tinggiMata(p.jongkok) : Math.max(1, kursi + 0.86)) - this.mata) * Math.min(1, dt * (kursi === null ? 12 : 6));
+    this.mundurKursi += ((kursi === null ? 0 : kursi ? 0.38 : 0.08) - this.mundurKursi) * Math.min(1, dt * 7);
     this.fase += dt * p.laju * 1.9;
     const ayun = p.menapak ? Math.min(1, p.laju / 5) : 0;
     this.guncang = Math.max(0, this.guncang - dt * 2.2);
     const g = this.guncang * this.guncang * 0.09 * this.aturan.guncangan;
     const acak = (n: number) => Math.sin(this.waktu * 47 * n + n) * g;
     this.jatuh += ((p.jatuh ? 1 : 0) - this.jatuh) * Math.min(1, dt * 6);
-    this.kamera.position.set(p.x, p.y + this.mata * (1 - this.jatuh * 0.8) + Math.abs(Math.sin(this.fase)) * 0.045 * ayun, p.z);
+    const { arahX = 0, arahZ = 0 } = p;
+    this.kamera.position.set(p.x - arahX * this.mundurKursi, p.y + this.mata * (1 - this.jatuh * 0.8) + Math.abs(Math.sin(this.fase)) * 0.045 * ayun, p.z - arahZ * this.mundurKursi);
     this.kamera.rotation.set(p.angguk + acak(1.1), p.putar + acak(0.9), Math.sin(this.fase) * 0.006 * ayun + acak(1.4) + this.jatuh * 1.1, 'YXZ');
     this.aturFov(dt, p.membidik ? PANDANG_BIDIK : this.aturan.pandang);
     this.tangan.grup.visible = !p.jatuh && !p.hantu;

@@ -171,6 +171,11 @@ export interface SikapPemain {
   putar: number;
   angguk: number;
   jongkok: boolean;
+  /** Tinggi kursi yang sedang diduduki, atau kosong kalau tidak duduk di kursi. */
+  kursi?: number | null;
+  /** Arah hadap badan selama duduk di kursi. */
+  arahX?: number;
+  arahZ?: number;
   /** Duduk di dekat api unggun. */
   duduk?: boolean;
   tarik?: number;
@@ -243,6 +248,9 @@ export class RupaPemain {
   private fase = 0;
   private rendah = 0;
   private rendahDuduk = 0;
+  /** 0 berdiri dan 1 duduk di kursi, beserta tinggi kursinya. */
+  private naikKursi = 0;
+  private tinggiKursi = 0.45;
   private laju = 0;
   private lalu: { x: number; z: number } | null = null;
 
@@ -453,28 +461,34 @@ export class RupaPemain {
     this.lalu = { x: p.x, z: p.z };
     if (!!p.hantu !== this.hantu) this.aturHantu(!!p.hantu);
     this.grup.position.set(p.x, p.y, p.z);
-    this.grup.rotation.y = p.putar;
+    // Di kursi, badannya menghadap ke depan kursi dan hanya kepalanya yang menoleh.
+    const dikursi = p.kursi !== undefined && p.kursi !== null;
+    if (dikursi) this.tinggiKursi = p.kursi!;
+    this.naikKursi += ((dikursi ? 1 : 0) - this.naikKursi) * Math.min(1, dt * 7);
+    const hadap = dikursi ? Math.atan2(-(p.arahX ?? 0), -(p.arahZ ?? 1)) : p.putar;
+    this.grup.rotation.y = hadap;
+    this.kepala.rotation.y = dikursi ? Math.max(-1.25, Math.min(1.25, Math.atan2(Math.sin(p.putar - hadap), Math.cos(p.putar - hadap)))) : 0;
     this.fase += dt * (2.5 + this.laju * 1.9) * this.arahFase;
     const ayun = Math.min(1, this.laju / 3.5);
     const s = Math.sin(this.fase);
     this.rendah += ((p.jongkok ? 1 : 0) - this.rendah) * Math.min(1, dt * 12);
     this.rendahDuduk += ((p.duduk ? 1 : 0) - this.rendahDuduk) * Math.min(1, dt * 6);
-    const tinggi = 1 - this.rendah * (1 - BADAN.tinggiJongkok / BADAN.tinggiBerdiri) - this.rendahDuduk * 0.12;
+    const tinggi = 1 - this.rendah * (1 - BADAN.tinggiJongkok / BADAN.tinggiBerdiri) - this.rendahDuduk * 0.12 - this.naikKursi * (0.35 - Math.max(0, this.tinggiKursi - 0.45) * 0.5) * (this.tinggiKursi ? 1 : 1.3);
     const jongkok = this.rendah * (1 - this.rendahDuduk);
     const condong = 0.03 + 0.1 * ayun + jongkok * 0.62 + this.rendahDuduk * 0.1;
     const pinggul = this.hantu
       ? KAKI.pinggul + 0.14 + Math.sin(waktu * 1.4) * 0.08
-      : KAKI.pinggul - 0.015 - ayun * 0.035 - jongkok * 0.46 - this.rendahDuduk * 0.6 + Math.abs(Math.cos(this.fase)) * 0.035 * ayun;
+      : KAKI.pinggul - 0.015 - ayun * 0.035 - jongkok * 0.46 - this.rendahDuduk * 0.6 - this.naikKursi * (KAKI.pinggul - 0.015 - Math.max(0.19, this.tinggiKursi + 0.1)) + Math.abs(Math.cos(this.fase)) * 0.035 * ayun;
     // Badan berputar di pinggul, dan saat jongkok pinggulnya mundur supaya tetap seimbang.
     this.badan.rotation.set(-condong, s * 0.07 * ayun, s * 0.025 * ayun);
-    this.badan.position.set(0, pinggul - KAKI.pinggul * Math.cos(condong), KAKI.pinggul * Math.sin(condong) + jongkok * 0.2);
+    this.badan.position.set(0, pinggul - KAKI.pinggul * Math.cos(condong), KAKI.pinggul * Math.sin(condong) + this.mundur(jongkok));
     this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7)) + condong * 0.9;
     this.kepala.rotation.z += ((p.miring ?? 0) - this.kepala.rotation.z) * Math.min(1, dt * 7);
     this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun + condong - this.rebah * 1.15;
     this.lampu.rotation.x = condong - this.tangan.rotation.x + s * 0.07 * ayun;
     // Mantel tergantung lurus ke bawah, lalu tertiup ke belakang saat berlari.
     this.mantel!.rotation.x = condong * 0.75 - this.laju * 0.045 + Math.sin(waktu * 1.7) * 0.012;
-    this.mantel!.scale.y = 1 - jongkok * 0.36 - this.rendahDuduk * 0.4;
+    this.mantel!.scale.y = 1 - jongkok * 0.36 - this.rendahDuduk * 0.4 - this.naikKursi * (this.tinggiKursi ? 0.42 : 0.6);
     if (this.isyarat && (this.isyarat.umur += dt) > ATURAN_ISYARAT.lama) this.isyarat = null;
     this.gerakSenjata(p, dt, s, ayun, condong);
     this.rebah += ((p.jatuh ? 1 : 0) - this.rebah) * Math.min(1, dt * 7);
@@ -524,6 +538,11 @@ export class RupaPemain {
     });
   }
 
+  /** Pinggul mundur saat jongkok, dan sampai di atas dudukan saat duduk di kursi. */
+  private mundur(jongkok: number): number {
+    return jongkok * 0.2 + this.naikKursi * (this.tinggiKursi ? 0.44 : 0.1);
+  }
+
   /** Melipat paha dan betis supaya telapaknya sampai di tempat pijaknya. */
   private langkahkan(i: number, pinggul: number, jongkok: number, ayun: number): void {
     const { paha, betis, telapak } = this.kaki[i]!;
@@ -531,16 +550,17 @@ export class RupaPemain {
     const jangkau = Math.min(0.4, this.laju * 0.12);
     // Telapak terangkat selama bergerak ke depan, yaitu ke -z.
     const angkat = Math.max(0, -Math.cos(fase)) * 0.15 * ayun;
-    const z = Math.sin(fase) * jangkau + (jongkok * (i ? 0.1 : -0.16) - this.rendahDuduk * 0.44) * (1 - ayun * 0.6);
+    const z = Math.sin(fase) * jangkau + (jongkok * (i ? 0.1 : -0.16) - this.rendahDuduk * 0.44 - this.naikKursi * (this.tinggiKursi ? 0.04 - i * 0.05 : 0.38)) * (1 - ayun * 0.6);
     // Kaki yang tertinggal dan kaki yang jongkok bertumpu di ujungnya, jadi tumitnya naik.
     const jinjit = Math.max(0, Math.sin(fase)) * 0.75 * ayun + jongkok * (i ? 0.75 : 0.2) * (1 - ayun);
     const y = KAKI.tumit + angkat + Math.sin(jinjit) * 0.15;
-    const [turun, maju] = [pinggul - y, jongkok * 0.2 - z];
+    const mundur = this.mundur(jongkok);
+    const [turun, maju] = [pinggul - y, mundur - z];
     const [a, b] = [KAKI.paha, KAKI.betis];
     const jarak = Math.min(a + b - 0.002, Math.max(0.16, Math.hypot(turun, maju)));
     const naik = Math.atan2(maju, turun) + Math.acos((a * a + jarak * jarak - b * b) / (2 * a * jarak));
     const lutut = Math.PI - Math.acos((a * a + b * b - jarak * jarak) / (2 * a * b));
-    paha.position.set(paha.position.x, pinggul, jongkok * 0.2);
+    paha.position.set(paha.position.x, pinggul, mundur);
     paha.rotation.x = naik;
     betis.rotation.x = -lutut;
     telapak.rotation.x = lutut - naik - jinjit;

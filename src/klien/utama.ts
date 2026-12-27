@@ -539,7 +539,7 @@ function gambar(kini: number): void {
   if (dt > 0) laju += (Math.min(8, Math.hypot(p.x - posisiLama.x, p.z - posisiLama.z) / dt) - laju) * Math.min(1, dt * 12);
   posisiLama = p;
   const dunia = sesi.dunia();
-  const { jongkok, menapak, tarik, menahan, sisaTangkis, sisaAncang, stamina, jedaJurus } = prediksi.kini;
+  const { jongkok, dikursi, arahX, arahZ, menapak, tarik, menahan, sisaTangkis, sisaAncang, stamina, jedaJurus } = prediksi.kini;
   const busur = prediksi.sifat.jenis === 'busur';
   const membidik = busur && kendali.membidik;
   kendali.kepekaan = setelan.pengaturan.kepekaan * (membidik ? 0.6 : 1);
@@ -555,7 +555,7 @@ function gambar(kini: number): void {
     adegan.bacaBuku(markas.bangun.terbuka);
     adegan.gambarMain(
       dt,
-      { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },
+      { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, dikursi, arahX, arahZ, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },
       id, dunia, sesi.anggota,
     );
   }
@@ -580,7 +580,7 @@ function gambar(kini: number): void {
   dilihat = tumbang || tawaran || !sesi.tim?.ekspedisi ? null : cariBenda(p);
   const diMarkas = sesi.bangunan && sesi.tim?.tempat.jenis === 'markas' && !tawaran && !tumbang;
   const petunjuk = diMarkas
-    ? markas.gerak({ tim: sesi.tim!, id, bangunan: sesi.bangunan!, rupa: adegan.markas, mata: { x: p.x, y: p.y + tinggiMata(jongkok), z: p.z }, kerja: saya?.kerja ?? 0 })
+    ? markas.gerak({ tim: sesi.tim!, id, bangunan: sesi.bangunan!, rupa: adegan.markas, mata: { x: p.x, y: p.y + tinggiMata(jongkok), z: p.z }, kerja: saya?.kerja ?? 0, dikursi })
     : dilihat && buatPetunjuk(dilihat, sesi.tim!, tempatKini, dunia, id, (i) => sesi!.anggota.find((a) => a.id === i)?.nama ?? '');
   ekspedisi.gerak(dunia?.waktu ?? 0);
   petunjukBaru.gerak(dt, sesi.tim!, id, sesi.ruangan, dunia, kendali.tombol, setelan.pengaturan.petunjuk && kendali.aktif && !memakaiKursor());

@@ -4,7 +4,7 @@ import type { KeadaanTim } from '../bersama/perlengkapan';
 import { goyangKapak } from '../bersama/santai';
 import type { Titik3 } from '../bersama/suara';
 import { KAPAK } from '../data/hadiah';
-import { BANGUN } from '../data/markas';
+import { adalahKursi, BANGUN } from '../data/markas';
 import { PANDANG_BANGUNAN } from '../data/tampilan';
 import { arahLihat, potonganDibidik } from './antarmuka/bidik-markas';
 import type { Kendali } from './antarmuka/kendali';
@@ -13,7 +13,7 @@ import { ModeBangun } from './antarmuka/mode-bangun';
 import type { Petunjuk } from './antarmuka/petunjuk';
 import { bangunanDipakai, latihan, petunjukBangunan, petunjukBongkar, petunjukRancangan } from './antarmuka/petunjuk-markas';
 import type { RupaMarkas } from './dunia/rupa-markas';
-import { diPotongan } from './jaringan/markas';
+import { diPotongan, kursiDi, tempatDuduk } from './jaringan/markas';
 import type { AksiTim } from './jaringan/simulasi';
 
 
@@ -25,6 +25,8 @@ export interface DuniaMarkas {
   /** Titik mata pemain. */
   mata: Titik3;
   kerja: number;
+  /** Sedang duduk di kursi. */
+  dikursi: boolean;
 }
 
 /** Letak mata dan titik yang dilihat di dunia untuk sebuah bangunan, dari sisi tempat pemain berdiri. */
@@ -68,7 +70,7 @@ export class KendaliMarkas {
   }
 
   private get duduk(): boolean {
-    return this.kendali.jongkok && this.dipakai?.jenis === 'apiUnggun';
+    return !!this.dunia?.dikursi || (this.kendali.jongkok && this.dipakai?.jenis === 'apiUnggun');
   }
 
   /** Mengembalikan true kalau tombolnya sudah ditangani di sini. */
@@ -94,6 +96,7 @@ export class KendaliMarkas {
     const q = this.dipakai;
     const d = this.dunia;
     if (!q || !d || this.bangun.terbuka) return;
+    if (adalahKursi(q.jenis)) return this.duduki(q, d);
     switch (q.jenis) {
       case 'apiUnggun': {
         const berdiri = this.duduk;
@@ -114,6 +117,15 @@ export class KendaliMarkas {
     }
   }
 
+  /** Kamera ikut berbalik membelakangi kursinya. */
+  private duduki(q: Potongan, d: DuniaMarkas): void {
+    this.onAksi({ a: 'duduk', n: q.n });
+    if (d.dikursi) return;
+    this.kendali.jongkok = false;
+    const [t] = tempatDuduk(q).sort((a, b) => Math.hypot(a.x - d.mata.x, a.z - d.mata.z) - Math.hypot(b.x - d.mata.x, b.z - d.mata.z));
+    if (t) this.kendali.putar = Math.atan2(-t.arahX, -t.arahZ);
+  }
+
   /** Dihitung setiap bingkai: rancangan yang dibidik, bangunan yang dilihat, dan petunjuknya. */
   gerak(d: DuniaMarkas): Petunjuk | null {
     this.dunia = d;
@@ -121,7 +133,7 @@ export class KendaliMarkas {
     const arah = arahLihat(kendali.putar, kendali.angguk);
     const dibidik = potonganDibidik(d.bangunan, d.mata, arah, BANGUN.jangkau);
     this.rancangan = dibidik && !selesai(dibidik) && diPotongan(dibidik, d.mata, BANGUN.jangkauIsi) ? dibidik : null;
-    this.dipakai = bangunanDipakai(d.bangunan, dibidik, { x: d.mata.x, z: d.mata.z });
+    this.dipakai = (d.dikursi && kursiDi(d.bangunan.semua.values(), d.mata)) || bangunanDipakai(d.bangunan, dibidik, { x: d.mata.x, z: d.mata.z }, arah);
     if (this.bangun.terbuka) {
       const { p, alasan } = this.bangun.bidik(d.mata, arah, d.bangunan, dibidik);
       // Rancangan yang sedang dibidik tidak ditutupi hantu yang tidak bisa ditaruh.

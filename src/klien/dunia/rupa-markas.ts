@@ -6,8 +6,8 @@ import { selesai, sudutPutar, type Potongan } from '../../bersama/bangun';
 import type { KeadaanSantai } from '../../bersama/santai';
 import type { Titik3 } from '../../bersama/suara';
 import { KAPAK } from '../../data/hadiah';
-import { HIASAN, type IdBangunan, type IdPotongan } from '../../data/markas';
-import type { PerubahanBangunan } from '../jaringan/markas';
+import { HIASAN, KURSI, type IdBangunan, type IdKursi, type IdPotongan } from '../../data/markas';
+import { kursiDi, type PerubahanBangunan } from '../jaringan/markas';
 import { BAHAN_DASAR, buangSisi, gabung, olah } from './bentuk';
 import { BIBIR_KUALI } from './olahan';
 import { BAHAN_API, batangLilin, kedip, LIDAH_API, type SumberCahaya } from './rupa-ruangan';
@@ -474,6 +474,12 @@ export class RupaMarkas {
 
   get letakApi(): { x: number; z: number } | null {
     return this.cari('apiUnggun') ?? null;
+  }
+
+  /** Tinggi kursi yang tempat duduknya ada di titik ini, atau null kalau tidak ada. */
+  tinggiKursi(p: Pick<Titik3, 'x' | 'z'>): number | null {
+    const q = kursiDi(this.semua.values(), p);
+    return q ? KURSI[q.jenis as IdKursi].tinggi : null;
   }
 
   /** Pemain yang jongkok di dekat api unggun terlihat duduk. */

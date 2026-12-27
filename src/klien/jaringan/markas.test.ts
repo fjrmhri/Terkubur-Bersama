@@ -436,3 +436,44 @@ describe('ganti host di markas', () => {
     expect(baru.markas.kotor).toEqual({ data: true, potongan: true, segera: true });
   });
 });
+
+describe('duduk di kursi', () => {
+  it('menempati sisi yang dihampiri, tetap diam, lalu berdiri begitu bergerak', () => {
+    const t = new Markas3d(['Sari', 'Budi', 'Tono']);
+    const n = t.bangun('bangku', 6, 6);
+    const di = (id: number) => t.sim.pemain.get(id)!.gerak;
+    for (const [id, x] of [[1, 5.8], [2, 6.4], [3, 6.1]] as const) Object.assign(di(id), { x, y: 0, z: 7.2 });
+    t.aksi(1, { a: 'duduk', n });
+    t.aksi(2, { a: 'duduk', n });
+    expect([di(1).dikursi, di(2).dikursi]).toEqual([true, true]);
+    expect(di(1)).toMatchObject({ x: 5.67, z: 6.52, arahX: 0, arahZ: 1 });
+    expect(di(2).x).toBeCloseTo(6.33, 5);
+    // Dua tempat di sisi itu sudah terisi, jadi yang ketiga duduk di sisi seberangnya.
+    t.aksi(3, { a: 'duduk', n });
+    expect(di(3).arahZ).toBeCloseTo(-1, 5);
+
+    t.jalan(1);
+    expect(di(1)).toMatchObject({ x: 5.67, z: 6.52, dikursi: true });
+    t.jalan(0.3, { 1: { maju: -1 } });
+    expect(di(1).dikursi).toBe(false);
+    expect(di(1).z).toBeGreaterThan(6.7);
+    t.aksi(2, { a: 'duduk', n });
+    expect(di(2).dikursi).toBe(false);
+
+    // Kursi yang dibongkar tidak meninggalkan orang yang duduk di udara.
+    t.sim.markas.bangunan.semua.delete(n);
+    t.jalan(0.1);
+    expect(di(3).dikursi).toBe(false);
+  });
+
+  it('hanya kursi yang bisa diduduki, dan hanya dari dekat', () => {
+    const t = new Markas3d(['Sari']);
+    const [bangku, rak] = [t.bangun('bangku', 6, 6), t.bangun('rak', 10, 6)];
+    const { gerak } = t.sim.pemain.get(1)!;
+    Object.assign(gerak, { x: 10, y: 0, z: 7 });
+    t.aksi(1, { a: 'duduk', n: rak });
+    Object.assign(gerak, { x: 14, y: 0, z: 14 });
+    t.aksi(1, { a: 'duduk', n: bangku });
+    expect(t.sim.pemain.get(1)!.gerak.dikursi).toBe(false);
+  });
+});
