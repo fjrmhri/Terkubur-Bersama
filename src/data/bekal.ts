@@ -49,3 +49,8 @@ export const RAMUAN = ['potionAmarah', 'potionSenyap'] as const satisfies readon
 export type Ramuan = (typeof RAMUAN)[number];
 /** Harga di Pedagang dibanding biaya resepnya. */
 export const PENGALI_PEDAGANG = 2;
+export const UCAPAN_PEDAGANG = {
+  sapa: ['Yang hidup selalu membayar lebih mahal.', 'Bahan dari bawah sini, untuk barang dari atas sana.', 'Lihat saja dulu. Aku tidak akan ke mana-mana.', 'Kalian yang pertama turun malam ini. Mungkin yang terakhir.'],
+  beli: ['Pilihan yang bijak.', 'Semoga cukup sampai kalian naik lagi.', 'Timbangannya tidak pernah berbohong.', 'Ambil. Jangan ditoleh lagi.'],
+  penuh: 'Tasmu sudah penuh. Kembalilah kalau sudah longgar.',
+} as const;

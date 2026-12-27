@@ -15,6 +15,7 @@ export interface RupaObjek {
   lama?: number;
   /** `n` adalah 0 untuk keadaan awal dan 1 setelah dipakai. `arah` dan `jauh` menunjuk ke pemain. */
   atur(n: number, waktu: number, arah: number, jauh: number): void;
+  angguk?(): void;
 }
 
 interface Corak {

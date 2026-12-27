@@ -79,6 +79,8 @@ export const TITIK_OLAH = {
   altarJiwa: { titik: [0, 1.24, 0], jari: 0.2, warna: 0 },
 } as const satisfies Partial<Record<IdPotongan, { titik: Titik; jari: number; warna: number }>>;
 export type TempatOlah = keyof typeof TITIK_OLAH;
+/** Letak kamera di depan lapak Pedagang, diukur dari gerobaknya. Penjualnya di kiri, supaya dagangannya muat di kanan. */
+export const KAMERA_LAPAK = { mata: [1.2, 1.62, 2.5], lihat: [2, 1.5, 0], redup: 0.35 } as const;
 /** Warna kuah atau ramuan saat bekal ini dibuat. */
 export const WARNA_BEKAL: Record<IdBekal, number> = {
   potionNyawa: 0xb5332a, potionSenyap: 0x4a6a9a, potionAmarah: 0xd07a28, penawar: 0x6f9a4a, rotiAsap: 0xc08a4a, supTulang: 0xc9b98a,

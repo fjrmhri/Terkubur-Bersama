@@ -194,7 +194,7 @@ function badan(): BufferGeometry[] {
     halus(selongsong([[0, 0.02, 0, 0.202, 0.162], [0, 0.07, 0, 0.2, 0.16]], { sisi: 16 }), { warna: 0x6a3a22 }), logam(new TorusGeometry(0.026, 0.006, 5, 4).rotateZ(Math.PI / 4), KUNINGAN, { posisi: [0, 0.045, -0.163] }),
     ...kalung,
     // Selempang bersulam yang menjuntai dari lehernya.
-    ...[-1, 1].flatMap((s) => [halus(selongsong([[s * 0.07, 0.6, -0.15, 0.036, 0.006], [s * 0.09, 0.49, -0.235, 0.04, 0.006], [s * 0.095, 0.38, -0.243, 0.042, 0.006], [s * 0.09, 0.1, -0.2, 0.044, 0.006], [s * 0.095, -0.2, -0.215, 0.048, 0.006]], { sisi: 4, tutup: 'ujung' }), { warna: 0x7a2430, ragam: 0.08 }, 0.6), ...[0.3, 0.2, -0.02, -0.12].map((y, i) => halus(keping([[0, 0.034], [0.024, 0], [0, -0.034], [-0.024, 0]], 0.004), { warna: 0xc79a42, logam: 0.6, posisi: [s * 0.093, y, [-0.236, -0.221, -0.209, -0.212][i]! - 0.007] }, 0.3))]),
+    ...[-1, 1].flatMap((s) => [halus(selongsong([[s * 0.07, 0.6, -0.15, 0.036, 0.006], [s * 0.09, 0.49, -0.235, 0.04, 0.006], [s * 0.095, 0.38, -0.243, 0.042, 0.006], [s * 0.09, 0.1, -0.2, 0.044, 0.006], [s * 0.095, -0.2, -0.215, 0.048, 0.006]], { sisi: 4, tutup: 'ujung' }), { warna: 0x7a2430, ragam: 0.08 }, 0.6), ...[0.3, 0.2, -0.02, -0.12].map((y, i) => halus(keping([[0, 0.034], [0.024, 0], [0, -0.034], [-0.024, 0]], 0.004), { warna: 0xc79a42, logam: 0.25, posisi: [s * 0.093, y, [-0.236, -0.221, -0.209, -0.212][i]! - 0.007] }, 0.3))]),
     // Lengan kiri bertumpu di meja.
     halus(selongsong([[-0.21, 0.5, -0.03, 0.075], [-0.3, 0.33, -0.08, 0.072], [-0.33, 0.2, -0.14, 0.07]], { sisi: 9, lipat: lipat(0.03, 4) }), { warna: JUBAH, ragam: 0.12 }, 1),
     ...lenganPalsu(new Vector3(-0.24, 0.13, -0.42), new Vector3(-0.33, 0.21, -0.13)),
@@ -262,6 +262,7 @@ export interface Pedagang3d {
   grup: Group;
   /** `arah` adalah arah pemain dilihat dari depan gerobak, dan `jauh` jaraknya. */
   gerak(waktu: number, arah: number, jauh: number): void;
+  angguk(): void;
 }
 
 /** Lapak pedagang: depannya di +z. */
@@ -304,19 +305,23 @@ export function buatPedagang(): Pedagang3d {
     if (o instanceof Mesh && o.geometry.getAttribute('position').count < 1500) o.castShadow = false;
   });
   let toleh = 0;
+  let [kini, mengangguk] = [0, -9];
   return {
     grup,
+    angguk: () => (mengangguk = kini),
     gerak: (w, arah, jauh) => {
+      kini = w;
       const dekat = jauh < JARAK_SAPA;
+      const angguk = Math.max(0, 1 - (w - mengangguk) / 1.1);
       const tuju = dekat && Math.abs(arah) < 2.1 ? Math.max(-TOLEH_MAKS, Math.min(TOLEH_MAKS, arah)) : Math.sin(w * 0.31) * 0.5;
       toleh += (tuju - toleh) * 0.05;
       const napas = Math.sin(w * 1.25);
       dada.scale.set(1 + napas * 0.008, 1, 1 + napas * 0.014);
       dada.rotation.set(-0.03 + napas * 0.008, toleh * 0.28, 0);
       // Kepalanya ikut miring, seperti orang yang menaksir barang.
-      leher.rotation.set(0.06 + Math.sin(w * 0.7) * 0.03, toleh * 0.72, dekat ? 0.13 * Math.sin(w * 0.55) : 0.04, 'YXZ');
+      leher.rotation.set(0.06 + Math.sin(w * 0.7) * 0.03 - 0.34 * Math.sin(angguk * Math.PI * 2) * angguk, toleh * 0.72, dekat ? 0.13 * Math.sin(w * 0.55) : 0.04, 'YXZ');
       siku.rotation.x = 0.05 * Math.sin(w * 0.8);
-      const timbang = Math.sin(w * 0.9) * 0.13 + Math.sin(w * 2.3) * 0.02;
+      const timbang = Math.sin(w * 0.9) * 0.13 + Math.sin(w * 2.3) * 0.02 + 0.3 * Math.sin(w * 13) * angguk;
       palang.rotation.set(-siku.rotation.x, 0, timbang);
       kiri.rotation.z = kanan.rotation.z = -timbang + Math.sin(w * 1.9) * 0.03;
       // Gagak mematuk sesekali.

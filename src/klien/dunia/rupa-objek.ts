@@ -135,8 +135,8 @@ function altar(t: Tema, a: Acak): RupaObjek {
 }
 
 function pedagang(): RupaObjek {
-  const { grup, gerak } = buatPedagang();
-  return { grup, atur: (_, w, arah, jauh) => gerak(w, arah, jauh) };
+  const { grup, gerak, angguk } = buatPedagang();
+  return { grup, angguk, atur: (_, w, arah, jauh) => gerak(w, arah, jauh) };
 }
 
 /** Benda yang bisa dipakai, digambar terpisah karena bentuknya berubah saat dipakai. */
@@ -172,6 +172,11 @@ export class RupaSemuaObjek {
       const sudut = Math.atan2(x - b.o.x, z - b.o.z) - b.o.putar;
       b.rupa.atur(b.kini * b.kini * (3 - 2 * b.kini), waktu, Math.atan2(Math.sin(sudut), Math.cos(sudut)), Math.hypot(b.o.x - x, b.o.z - z));
     }
+  }
+
+  /** Pedagang mengangguk setelah dagangannya laku. */
+  angguk(): void {
+    for (const b of this.isi) b.rupa.angguk?.();
   }
 
   lepas(): void {

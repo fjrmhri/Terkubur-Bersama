@@ -46,7 +46,7 @@ export class KendaliMarkas {
   readonly bangun: ModeBangun;
   onAksi: (a: AksiTim) => void = () => {};
   /** Kamera diminta mendekat ke bangunan yang dipakai. Mengembalikan lama gerakannya, dalam detik. */
-  onDekati: (p: { mata: Titik3; lihat: Titik3; redup: number; bangunan: Potongan }) => number = () => 0;
+  onDekati: (p: { mata: Titik3; lihat: Titik3; redup: number; bangunan?: Potongan }) => number = () => 0;
   private dunia: DuniaMarkas | null = null;
   private rancangan: Potongan | null = null;
   private dipakai: Potongan | null = null;

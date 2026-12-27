@@ -15,7 +15,7 @@ import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
 import { dataMonster } from '../data/monster';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
-import { GRAFIK, IRAMA_BINGKAI, MENDEKAT, MUTU, NAMA_MUTU } from '../data/tampilan';
+import { GRAFIK, IRAMA_BINGKAI, KAMERA_LAPAK, MENDEKAT, MUTU, NAMA_MUTU } from '../data/tampilan';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
 import { LayarAdegan } from './antarmuka/layar-adegan';
@@ -373,7 +373,11 @@ obrolan.onSelesai = () => kanvas.focus();
 kendali.onChat = () => obrolan.buka();
 kendali.onInteraksi = () => {
   if (tawaran) sesi?.lakukan({ a: 'ambil', n: tawaran.n });
-  else if (dilihat?.jenis === 'pedagang') layarMarkas.buka('pedagang');
+  else if (dilihat?.jenis === 'pedagang') {
+    const { x, z, putar } = dilihat;
+    const di = ([a, y, b]: readonly [number, number, number]) => ({ x: x + a * Math.cos(putar) + b * Math.sin(putar), y, z: z - a * Math.sin(putar) + b * Math.cos(putar) });
+    layarMarkas.buka('pedagang', markas.onDekati({ mata: di(KAMERA_LAPAK.mata), lihat: di(KAMERA_LAPAK.lihat), redup: KAMERA_LAPAK.redup }));
+  }
   else if (dilihat) sesi?.lakukan({ a: 'pakai', id: dilihat.id });
   else markas.interaksi();
 };

@@ -1,25 +1,23 @@
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Markas } from '../../bersama/simpanan';
-import { dataBekal, ID_BEKAL } from '../../data/bekal';
 import { dataPotongan, type IdBangunan, type IdSantai } from '../../data/markas';
-import { hargaPedagang } from '../jaringan/ekspedisi';
 import type { KejadianOlah } from '../dunia/olahan';
 import type { AksiTim } from '../jaringan/simulasi';
-import { teksBahan } from './biaya';
 import { AltarJiwa } from './altar-jiwa';
 import { BukuArsip } from './buku-arsip';
 import type { Halaman, Pemotret } from './halaman';
-import { ikonBekal } from './ikon';
+import { Lapak } from './lapak';
 import { layarArena, layarKedai } from './layar-santai';
 import { MejaKerja } from './meja-kerja';
 import { MejaPeta } from './meja-peta';
 import { PapanHasil } from './papan-hasil';
 import { pasRancangan } from './pas-layar';
-import { el, tombol } from './unsur';
+import { el } from './unsur';
 
-type LayarLembar = Extract<IdSantai, 'arena' | 'kedai'> | 'pedagang';
-export type JenisLayar = IdBangunan | LayarLembar;
+type LayarLembar = Extract<IdSantai, 'arena' | 'kedai'>;
+type LayarBenda = IdBangunan | 'pedagang';
+export type JenisLayar = LayarBenda | LayarLembar;
 
 export interface Konteks {
   tim: KeadaanTim;
@@ -30,9 +28,9 @@ export interface Konteks {
   lakukan: (a: AksiTim) => void;
 }
 
-const adalahBangunan = (j: JenisLayar): j is IdBangunan => j in HALAMAN;
+const berupaBenda = (j: JenisLayar): j is LayarBenda => j in HALAMAN;
 /** Bangunan yang layarnya berupa bendanya sendiri. */
-const HALAMAN: Record<IdBangunan, (tutup: () => void, olah: (k: KejadianOlah) => void) => Halaman> = {
+const HALAMAN: Record<LayarBenda, (tutup: () => void, olah: (k: KejadianOlah) => void) => Halaman> = {
   mejaPeta: (tutup) => new MejaPeta(tutup),
   arsip: (tutup) => new BukuArsip(tutup),
   dapur: (tutup, olah) => new MejaKerja('dapur', tutup, olah),
@@ -42,6 +40,7 @@ const HALAMAN: Record<IdBangunan, (tutup: () => void, olah: (k: KejadianOlah) =>
   gudang: (tutup) => new PapanHasil('gudang', tutup),
   kebun: (tutup) => new PapanHasil('kebun', tutup),
   kandang: (tutup) => new PapanHasil('kandang', tutup),
+  pedagang: (tutup, olah) => new Lapak(tutup, olah),
 };
 
 /** Satu layar untuk setiap bangunan, kedai, arena, dan Pedagang di dungeon. */
@@ -92,7 +91,7 @@ export class LayarMarkas {
     this.jenis = jenis;
     if (jenis === 'kedai') this.onAksi({ a: 'kedai', lakukan: 'ikut' });
     this.unsur.hidden = false;
-    this.halaman = adalahBangunan(jenis) ? HALAMAN[jenis](() => this.tutup(), (k) => this.olah(k)) : null;
+    this.halaman = berupaBenda(jenis) ? HALAMAN[jenis](() => this.tutup(), (k) => this.olah(k)) : null;
     this.unsur.classList.toggle('benda', !!this.halaman);
     this.unsur.classList.toggle('mendekat', jeda > 0);
     this.unsur.replaceChildren();
@@ -158,7 +157,7 @@ export class LayarMarkas {
     // Isinya diganti utuh, jadi letak gulir dan fokus dikembalikan sesudahnya.
     const { scrollTop } = this.unsur;
     const lama = [...this.unsur.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
-    if (adalahBangunan(jenis)) return;
+    if (berupaBenda(jenis)) return;
     const isi = this.isi(jenis, k);
     if (baru) isi.classList.add('buka');
     this.unsur.replaceChildren(isi);
@@ -167,29 +166,15 @@ export class LayarMarkas {
     else if (lama >= 0) [...this.unsur.querySelectorAll('button')][lama]?.focus();
   }
 
-  /** Kedai, Arena, dan Pedagang tetap berupa lembar, karena isinya permainan atau daftar. */
+  /** Kedai dan Arena tetap berupa lembar, karena isinya permainan. */
   private isi(jenis: LayarLembar, k: Konteks): HTMLElement {
-    const [nama, badan] = jenis === 'pedagang' ? ['Pedagang', pedagang] as const : [dataPotongan(jenis).nama, jenis === 'arena' ? layarArena : layarKedai] as const;
+    const badan = jenis === 'arena' ? layarArena : layarKedai;
     return el('section', { class: `babak lembar markas ${jenis}` },
       el('header', {},
-        el('h2', {}, nama),
+        el('h2', {}, dataPotongan(jenis).nama),
         el('button', { type: 'button', class: 'tombol kecil tutup', click: () => this.tutup() }, el('kbd', {}, 'E'), ' Tutup'),
       ),
       ...badan(k),
     );
   }
-}
-
-function pedagang({ tim, id, lakukan }: Konteks): HTMLElement[] {
-  const e = tim.ekspedisi!;
-  const penuh = !tim.pemain[id]!.bekal.includes(null);
-  return [
-    el('p', {}, 'Bekal ditukar dengan bahan yang terkumpul di ekspedisi ini.'),
-    el('p', { class: 'redup' }, `Terkumpul: ${teksBahan(e.hasil) || 'belum ada bahan'}.${penuh ? ' Slot bekalmu penuh.' : ''}`),
-    el('ul', { class: 'para-resep' }, ...ID_BEKAL.map((b) => {
-      const harga = hargaPedagang(b);
-      const bisa = !penuh && Object.entries(harga).every(([n, v]) => (e.hasil[n as keyof typeof harga] ?? 0) >= v);
-      return el('li', {}, ikonBekal(b), el('span', { class: 'isi-resep' }, el('b', {}, dataBekal(b).nama), el('small', {}, dataBekal(b).efek)), el('span', { class: 'redup' }, teksBahan(harga)), tombol('Tukar', () => lakukan({ a: 'beli', id: b }), { kecil: true, bisa }));
-    })),
-  ];
 }

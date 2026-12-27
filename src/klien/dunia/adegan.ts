@@ -497,13 +497,13 @@ export class Adegan {
   }
 
   /** Kamera bergerak ke bangunan yang dipakai, atau kembali ke mata pemain kalau kosong. `seketika` tanpa gerakan. */
-  dekatiBangunan(p: { mata: Titik3; lihat: Titik3; redup: number; bangunan: Potongan } | null, seketika = false): void {
+  dekatiBangunan(p: { mata: Titik3; lihat: Titik3; redup: number; bangunan?: Potongan } | null, seketika = false): void {
     this.menujuBangunan = !!p;
     this.olahan?.lepas();
     this.olahan = null;
     if (p) {
-      const { jenis } = p.bangunan;
-      if (adalahTempatOlah(jenis)) {
+      const jenis = p.bangunan?.jenis;
+      if (p.bangunan && jenis && adalahTempatOlah(jenis)) {
         this.olahan = new Olahan(jenis, p.bangunan);
         this.adegan.add(this.olahan.grup);
       }
@@ -517,6 +517,7 @@ export class Adegan {
   /** Memasak, meracik, menempa, atau membakar jiwa di bangunan yang sedang dilihat. */
   olah(k: KejadianOlah): void {
     this.olahan?.terima(k);
+    if (!this.olahan) this.rupaObjek?.angguk();
   }
 
   /** Mode bangun mengganti lentera di tangan dengan buku rancangan. */

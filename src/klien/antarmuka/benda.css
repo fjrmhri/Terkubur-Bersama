@@ -132,6 +132,43 @@
 .papan-tingkat .lewat { opacity: 0.72; }
 .keterangan-hasil { padding: 0.35rem 1.2rem; background: rgb(14 11 9 / 0.86); }
 
+/* Lapak Pedagang: penjualnya di kiri, dan papan dagangannya di kanan. */
+.pilihan-tim.layar-markas.benda:has(.lapak) { background: linear-gradient(90deg, transparent 34%, rgb(10 8 7 / 0.55) 52%, rgb(10 8 7 / 0.72)); }
+.lapak { grid-template-columns: minmax(0, 27fr) minmax(0, 58fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.6rem 1.4rem; }
+.lapak .ucapan { align-self: end; justify-self: start; margin: 0 0 1.4rem; max-width: 23rem; padding: 0.8rem 1.2rem 0.85rem; font: 400 1.3rem/1.25 var(--judul); color: #f6e6c4; background: linear-gradient(rgb(48 26 44 / 0.94), rgb(30 17 29 / 0.94)); border-left: 4px solid #c79a42; box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 0.6); }
+.papan-dagangan { position: relative; grid-column: 2; grid-row: 1 / -1; align-self: center; display: grid; grid-template-rows: auto auto auto; gap: 0.5rem; padding: 1.9rem 1.2rem 0.8rem; background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 5% 95%, rgb(0 0 0 / 0.35)), repeating-linear-gradient(1.5deg, transparent 0 1.1rem, rgb(0 0 0 / 0.16) 1.1rem 1.17rem), #3f2a1a; border: 3px solid #20140b; box-shadow: 0 0.9rem 1.8rem rgb(0 0 0 / 0.7), inset 0 0 2rem rgb(0 0 0 / 0.5); }
+.papan-dagangan::before { content: ''; position: absolute; left: -0.9rem; right: -0.9rem; top: -0.55rem; height: 2.1rem; background: linear-gradient(rgb(255 255 255 / 0.12), transparent 30%, rgb(0 0 0 / 0.35)), repeating-linear-gradient(90deg, #6a2338 0 3.4rem, #b0803a 3.4rem 6.8rem); mask: radial-gradient(1.7rem 1.3rem at 1.7rem 0.8rem, #000 98%, transparent) 0 0 / 3.4rem 100% repeat-x, linear-gradient(#000 0 0) 0 0 / 100% 0.9rem no-repeat; filter: drop-shadow(0 0.25rem 0.25rem rgb(0 0 0 / 0.6)); }
+.baris-bahan, .baris-tas { display: flex; align-items: center; gap: 0.5rem 0.9rem; min-height: 2.3rem; }
+.baris-bahan > span, .baris-tas > span { flex: none; font: 400 1.15rem/1 var(--judul); color: #e6c98e; }
+.baris-tas small { margin-left: 0.5rem; font: 400 0.95rem 'Alegreya Sans', sans-serif; color: var(--tulang-redup); }
+.bahan-lapak { flex: 1; }
+.baris-bahan .tutup { flex: none; display: flex; align-items: center; gap: 0.5rem; background: #20140b; }
+.bahan-lapak, .tas-lapak { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.45rem; }
+.bahan-lapak li { display: flex; gap: 0.4rem; padding: 0.12rem 0.6rem; font-size: 0.98rem; background: rgb(14 9 6 / 0.62); border-radius: 0.25rem; }
+.bahan-lapak b { color: #ffd68a; font-variant-numeric: tabular-nums; }
+.rak-dagangan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem 0.7rem; }
+.golongan { display: contents; }
+.golongan h3 { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; font-size: 1.1rem; color: #e6c98e; }
+.golongan h3::after { content: ''; flex: 1; height: 1px; background: rgb(230 201 142 / 0.3); }
+.golongan > div { display: contents; }
+.golongan.makanan h3 { grid-column: 1 / span 2; grid-row: 3; }
+.golongan.perkakas h3 { grid-column: 3 / span 2; grid-row: 3; }
+.golongan.perkakas .dagangan { grid-column: 3 / span 2; }
+.golongan.makanan .dagangan, .golongan.perkakas .dagangan { grid-row: 4; }
+.dagangan { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; gap: 0.1rem 0.6rem; padding: 0.55rem 0.7rem 0.6rem; text-align: left; font: 400 1rem/1.2 'Alegreya Sans', sans-serif; color: var(--tinta); background: linear-gradient(90deg, var(--cairan) 0 0.28rem, transparent 0.28rem), radial-gradient(ellipse at 50% 30%, #dcbb84, #c0935a); border: 0; box-shadow: 0 0.3rem 0.5rem rgb(0 0 0 / 0.55); cursor: pointer; transition: transform 0.14s, box-shadow 0.14s, filter 0.14s; }
+.dagangan .ikon { width: 2.1rem; height: 2.1rem; color: color-mix(in srgb, var(--cairan) 55%, #2a170b); }
+.dagangan b { align-self: center; font: 400 1.15rem/1.05 var(--judul); }
+.dagangan small { grid-column: 1 / -1; font-size: 0.94rem; line-height: 1.15; }
+.dagangan .harga { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 0.35rem; padding-top: 0.2rem; }
+.dagangan .harga i { padding: 0.05rem 0.45rem; font: 700 0.92rem/1.3 'Alegreya Sans', sans-serif; color: #f4e2c4; background: #3a2212; border-radius: 0.2rem; }
+.dagangan .harga .kurang { color: #ffd9cc; background: #8e1f12; }
+.dagangan:hover:not(:disabled), .dagangan:focus-visible:not(:disabled) { transform: translateY(-3px); box-shadow: 0 0.6rem 0.9rem rgb(0 0 0 / 0.6), 0 0 0 2px #ffd68a; filter: brightness(1.08); }
+.dagangan:active:not(:disabled) { transform: translateY(1px); }
+.dagangan:disabled { cursor: default; filter: saturate(0.55) brightness(0.62); }
+.tas-lapak li { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; background: rgb(14 9 6 / 0.62); border: 1px dashed rgb(230 201 142 / 0.35); }
+.tas-lapak .terisi { border: 1px solid #a5854e; background: #5a3c22; }
+.tas-lapak .ikon { width: 1.6rem; height: 1.6rem; color: #f4e2c4; }
+
 /* Munculnya satu kali setelah kamera sampai. */
 @media (prefers-reduced-motion: no-preference) {
   .layar-benda.buka :is(.papan-bangunan, .baris-tingkat, .regu-peta) { animation: muncul-pelan 0.35s 0.1s backwards; }
@@ -260,6 +297,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .mode-bangun:not([hidden]) .buku-rancangan { animation: angkat-rancangan 0.3s cubic-bezier(.2, .8, .3, 1); }
   .buka .kartu-resep { animation: turun-kartu 0.4s calc(var(--urut) * 0.05s) cubic-bezier(.3, 1.5, .5, 1) backwards; }
+  .buka .papan-dagangan { animation: turun-kartu 0.4s cubic-bezier(.2, .9, .3, 1) backwards; }
+  .buka .ucapan { animation: muncul-pelan 0.4s 0.25s backwards; }
+  .tas-lapak .baru { animation: jatuh-cap 0.3s backwards; }
   .buka .perjamuan { animation: muncul-pelan 0.4s 0.15s backwards; }
   .buka .lempeng { animation: muncul-pelan 0.45s backwards; }
   .buka .papan-tingkat li { animation: turun-kartu 0.4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
