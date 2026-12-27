@@ -4,6 +4,7 @@ import { dataSenjata, DATA_JENIS, type JenisSenjata } from '../../data/senjata';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
 import { cabangBerikut } from '../../bersama/tempat';
+import { JARINGAN } from '../../data/jaringan';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
 const DEKAT: ReadonlySet<JenisSenjata> = new Set(['pedang', 'perisai', 'lonceng']);
@@ -21,6 +22,8 @@ export class Bot {
   private jurusLalu = false;
   private padamLalu: Simulasi['bos']['padam'] = null;
   private lalai = false;
+  /** Lama setiap yang menyamar terlihat dari dekat. */
+  private readonly curiga = new Map<number, number>();
 
   constructor(private readonly sim: Simulasi, readonly id: number, private readonly acak: () => number) {}
 
@@ -204,7 +207,7 @@ export class Bot {
     for (const m of this.sim.monster.values()) {
       // Akar teman didahulukan. Akar sendiri hanya dipotong kalau tidak ada yang bisa menolong.
       if (m.mengikat === this.id && this.sim.berdiri.some((p) => p.id !== this.id && !p.debuff.terikat)) continue;
-      if (m.terkubur) continue;
+      if (m.terkubur || (m.menyamar && !this.curigai(m, x, z))) continue;
       if (terkunci.has(m.bagian) && !diDalam(this.sim.ruangan.bagian[m.bagian]!, { x, z })) continue;
       const n = Math.hypot(m.x - x, m.z - z) - (m.sadar ? 6 : 0) - (m.mengikat ? 40 : 0);
       if (n < nilai) {
@@ -213,6 +216,14 @@ export class Bot {
       }
     }
     return terbaik;
+  }
+
+  /** Seperti pemain yang memanggil dan menunggu jawaban, ia butuh beberapa detik untuk yakin. */
+  private curigai(m: Monster, x: number, z: number): boolean {
+    if (Math.hypot(m.x - x, m.z - z) > 9) return false;
+    const lama = (this.curiga.get(m.id) ?? 0) + 1 / JARINGAN.masukanPerDetik;
+    this.curiga.set(m.id, lama);
+    return lama > 2.5 + (1 + Math.sin(m.id * 78 + this.id)) * 2.5;
   }
 
   private ancaman(id: number, x: number, z: number): Monster | null {

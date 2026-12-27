@@ -105,6 +105,7 @@ export class Tempur {
     p.suaraTempur = p.sisaSuaraTempur > 0 ? Math.max(p.suaraTempur, suara) : suara;
     p.sisaSuaraTempur = LAMA_BUNYI;
     if (a.j === 'serang') {
+      this.sim.bos.salahPukul(p, data.jangkauan, data.sudut ?? 0);
       this.sim.catat({ j: 'serang', id: p.id, kombo: a.kombo });
       this.serang(p, senjata, a.kombo, a.kuat);
     } else {

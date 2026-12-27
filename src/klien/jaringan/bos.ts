@@ -1,4 +1,4 @@
-import { Monster } from '../../bersama/monster';
+import { Monster, selisihSudut } from '../../bersama/monster';
 import { diDalam, type Titik } from '../../bersama/ruangan';
 import { suaraTerkeras } from '../../bersama/suara';
 import { ambilAcak, kocok } from '../../bersama/acak';
@@ -7,9 +7,17 @@ import type { PemainSimulasi, Simulasi } from './simulasi';
 
 type MekanikPadam = Extract<Mekanik, { jenis: 'padam' }>;
 type MekanikRuntuh = Extract<Mekanik, { jenis: 'runtuh' }>;
+type MekanikSalin = Extract<Mekanik, { jenis: 'salin' }>;
 
 /** Jarak akar pengikat dari pemain yang diikatnya. */
 const JARAK_AKAR = 0.9;
+/** Salinan muncul sejauh ini dari pemain, di dalam abu yang masih tebal. */
+const JARAK_SALIN = [2.6, 5.5] as const;
+/** Memukul teman asli paling cepat dihitung sekali per detik. */
+const JEDA_SALAH = 1;
+/** Lebar bidikan senjata jarak jauh saat memeriksa siapa yang dipukul, dalam derajat, dan jarak terjauhnya. */
+const BIDIK_SALAH = { sudut: 9, jauh: 14 };
+const LEDAK_SALINAN = 0.9;
 
 /** Mekanik bos dan mini boss di host. Pukulan biasanya tetap diatur kelas `Monster`. */
 export class PengaturBos {
@@ -17,6 +25,8 @@ export class PengaturBos {
   padam: { sampai: number; sisa: number; data: MekanikPadam; bersuara: boolean; jeda: Map<number, number> } | null = null;
   /** Atap yang sedang retak, dan pilar yang akan bertahan. */
   runtuh: { sisa: number; di: Titik; data: MekanikRuntuh } | null = null;
+  /** Bos sedang menjadi abu, dan salinan pemain berkeliaran. */
+  salin: { sampai: number; sisa: number; data: MekanikSalin; muncul: boolean; jeda: number } | null = null;
   private pilarLalu: Titik | null = null;
   /** Kembaran yang tumbang dan sisa waktunya sebelum bangkit. */
   private tumbang: { m: Monster; sisa: number; nyawa: number } | null = null;
@@ -40,6 +50,7 @@ export class PengaturBos {
   kosongkan(): void {
     this.padam = null;
     this.runtuh = null;
+    this.salin = null;
     this.pilarLalu = null;
     this.tumbang = null;
     this.fase = 0;
@@ -56,6 +67,9 @@ export class PengaturBos {
     const data = this.data;
     if (!bos || !data || bos.tidur) return;
     if (this.padam) return this.dengarkan(bos, this.padam, dt);
+    if (this.salin) return this.awasiSalinan(bos, this.salin, dt);
+    // Host lama pergi di tengah penyalinan.
+    if (bos.terkubur) bos.terkubur = false;
     if (this.runtuh) this.jatuhkanAtap(bos, this.runtuh, dt);
     if (this.tumbang) this.bangkitkan(this.tumbang, dt);
     this.aturFase(bos, data);
@@ -83,6 +97,8 @@ export class PengaturBos {
     this.tumbang = null;
     if (this.runtuh) this.sim.catat({ j: 'runtuh', x: 0, z: 0, r: 0, lama: 0 });
     this.runtuh = null;
+    if (this.salin) this.sim.catat({ j: 'salin', ancang: 0, lama: 0 });
+    this.salin = null;
     if (this.padam) this.sim.catat({ j: 'padam', ancang: 0, lama: 0 });
     this.padam = null;
     for (const s of [...this.sim.monster.values()]) if (s.bagian === m.bagian) this.sim.tempur.hancurkan(s);
@@ -122,6 +138,8 @@ export class PengaturBos {
         return this.padamkan(bos, m);
       case 'runtuh':
         return this.retakkan(bos, m);
+      case 'salin':
+        return this.larutkan(bos, m);
     }
   }
 
@@ -264,6 +282,91 @@ export class PengaturBos {
     if (p.bersuara) return;
     bos.goyahkan(hadiah);
     this.sim.catat({ j: 'kabar', teks: `Tidak ada yang bersuara. ${bos.data.nama} kehilangan mangsanya.` });
+  }
+
+  private get salinan(): Monster[] {
+    return [...this.sim.monster.values()].filter((m) => m.jenis === 'salinanAbu');
+  }
+
+  private larutkan(bos: Monster, m: MekanikSalin): boolean {
+    this.salin = { sampai: m.ancang, sisa: m.lama, data: m, muncul: false, jeda: 0 };
+    bos.rapal(m.ancang);
+    this.sim.catat({ j: 'bos', m: bos.id, tanda: 'salin', lama: m.ancang });
+    this.sim.catat({ j: 'salin', ancang: m.ancang, lama: m.lama });
+    return true;
+  }
+
+  private awasiSalinan(bos: Monster, s: NonNullable<PengaturBos['salin']>, dt: number): void {
+    if (!s.muncul) {
+      s.sampai -= dt;
+      if (s.sampai > 0) return;
+      s.muncul = true;
+      bos.terkubur = true;
+      this.bentukSalinan(bos, this.menurutPemain(s.data.banyak));
+    }
+    bos.rapal(dt * 2);
+    s.sisa -= dt;
+    s.jeda -= dt;
+    const hidup = this.salinan;
+    if (hidup.length && s.sisa > 0) return;
+    this.salin = null;
+    bos.terkubur = false;
+    this.sim.catat({ j: 'salin', ancang: 0, lama: 0 });
+    if (!hidup.length) {
+      bos.goyahkan(s.data.hadiah);
+      this.sim.catat({ j: 'kabar', teks: `Semua salinan hancur. ${bos.data.nama} jatuh dari abunya.` });
+      return;
+    }
+    for (const m of hidup) {
+      const t = { x: m.x, z: m.z };
+      this.sim.tempur.hancurkan(m);
+      this.sim.bahaya.pasang({ jenis: 'bara', ...t, r: s.data.r, kena: (kena) => {
+        for (const p of kena) this.lukaiDariTitik(bos, t, p, s.data.damage, true);
+      } }, LEDAK_SALINAN);
+    }
+  }
+
+  private bentukSalinan(bos: Monster, banyak: number): void {
+    const { sim } = this;
+    const orang = kocok(sim.acak, sim.berdiri);
+    if (!orang.length) return;
+    for (let i = 0; i < banyak; i++) {
+      // Muncul di dekat orang lain, bukan di dekat orang yang ditirunya.
+      const ditiru = orang[i % orang.length]!;
+      const dekat = orang[(i + 1) % orang.length]!;
+      let di: Titik | null = null;
+      for (let coba = 0; coba < 40 && !di; coba++) {
+        const s = sim.acak() * Math.PI * 2;
+        const r = JARAK_SALIN[0] + sim.acak() * (JARAK_SALIN[1] - JARAK_SALIN[0]);
+        const t = { x: dekat.gerak.x + Math.cos(s) * r, z: dekat.gerak.z + Math.sin(s) * r };
+        if (sim.titikBebas(t)) di = t;
+      }
+      const m = new Monster(sim.nomorMonster(), 'salinanAbu', [di ?? { x: bos.x, z: bos.z }], sim.pengaliNyawa);
+      Object.assign(m, { bagian: bos.bagian, terkait: ditiru.id, arah: sim.acak() * 6 });
+      sim.monster.set(m.id, m);
+    }
+  }
+
+  /** Mengayunkan senjata ke teman asli selama salinan berkeliaran memotong waktu yang tersisa. */
+  salahPukul(p: PemainSimulasi, jangkauan: number, sudut: number): void {
+    const { salin } = this;
+    if (!salin?.muncul || salin.jeda > 0) return;
+    const jauh = Math.min(jangkauan, BIDIK_SALAH.jauh);
+    const lebar = ((sudut || BIDIK_SALAH.sudut) / 2) * (Math.PI / 180);
+    const jarak = (t: Titik) => {
+      const [dx, dz] = [t.x - p.gerak.x, t.z - p.gerak.z];
+      const d = Math.hypot(dx, dz);
+      return d <= jauh && selisihSudut(Math.atan2(-dx, -dz), p.terakhir.putar) <= lebar ? d : Infinity;
+    };
+    const teman = this.sim.berdiri.filter((t) => t !== p).sort((a, b) => jarak(a.gerak) - jarak(b.gerak))[0];
+    if (!teman || jarak(teman.gerak) === Infinity) return;
+    // Yang terkena lebih dulu adalah musuh, jadi bukan salah sasaran.
+    if ([...this.sim.monster.values()].some((m) => !m.terkubur && jarak(m) < (sudut ? Infinity : jarak(teman.gerak)))) return;
+    if (this.sim.fisika.terhalang({ x: p.gerak.x, y: 1.5, z: p.gerak.z }, { x: teman.gerak.x, y: 1.5, z: teman.gerak.z })) return;
+    salin.jeda = JEDA_SALAH;
+    salin.sisa -= salin.data.salah;
+    this.sim.catat({ j: 'salin', ancang: 0, lama: Math.max(0.1, salin.sisa) });
+    this.sim.catat({ j: 'kabar', teks: `${this.sim.tim.pemain[teman.id]?.nama ?? 'Temanmu'} yang ini asli. Waktunya terpotong ${salin.data.salah} detik.` });
   }
 
   private teriak(bos: Monster, { ancang, r, damage, bungkam }: Extract<Mekanik, { jenis: 'teriak' }>): boolean {

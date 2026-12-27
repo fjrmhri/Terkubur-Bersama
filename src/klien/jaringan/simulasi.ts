@@ -92,9 +92,11 @@ export interface PotretMonster {
   bagian: number;
   /** Sisa lapisan pelindung, 0 sampai 1. */
   lapis: number;
+  /** Pemain yang ditiru atau diburu, atau nol. */
+  terkait: number;
 }
 
-export const EFEK = { bakar: 1, darah: 2, lambat: 4, beku: 8, oleng: 16, ditandai: 32, menerjang: 64, merapal: 128, faseDua: 256, tidur: 512, menempel: 1024, dikuatkan: 2048, terkubur: 4096 };
+export const EFEK = { bakar: 1, darah: 2, lambat: 4, beku: 8, oleng: 16, ditandai: 32, menerjang: 64, merapal: 128, faseDua: 256, tidur: 512, menempel: 1024, dikuatkan: 2048, terkubur: 4096, menyamar: 8192 };
 
 export interface Potret {
   waktu: number;
@@ -412,6 +414,7 @@ export class Simulasi {
     if (!ISYARAT.includes(jenis) || p.sisaJatuh > 0 || this.waktu - p.isyaratLalu < ATURAN_ISYARAT.jeda * 1000) return;
     p.isyaratLalu = this.waktu;
     this.catat({ j: 'isyarat', id: p.id, jenis });
+    this.watak.dipanggil(p);
     if (jenis === 'tunjuk') this.catat({ j: 'area', jenis: 'tunjuk', ...this.tempur.titikBidik(p, ATURAN_ISYARAT.jauh), r: 0.6, lama: ATURAN_ISYARAT.lama });
   }
 
@@ -459,7 +462,7 @@ export class Simulasi {
   /** Pengali damage monster ke satu pemain. */
   kaliDamage(id: number, m: Monster): number {
     const bos = m.data.kelas === 'bos' ? KALI_DAMAGE_BOS[Math.min(4, this.pemain.size) - 1]! : 1;
-    return bos * (1 + (m.penguat?.damage ?? 0)) * (this.bulanDarah ? 1 + ANGKA_ANOMALI.bulanDarah.damage : 1) * this.kurangLevel(id);
+    return bos * this.watak.kaliKawan(id, m) * (1 + (m.penguat?.damage ?? 0)) * (this.bulanDarah ? 1 + ANGKA_ANOMALI.bulanDarah.damage : 1) * this.kurangLevel(id);
   }
 
   /** Level di bawah saran wilayah membuat damage monster naik. */
@@ -499,9 +502,11 @@ export class Simulasi {
           (m.tidur ? EFEK.tidur : 0) |
           (m.menempel ? EFEK.menempel : 0) |
           (m.penguat ? EFEK.dikuatkan : 0) |
-          (m.terkubur ? EFEK.terkubur : 0),
+          (m.terkubur ? EFEK.terkubur : 0) |
+          (m.menyamar ? EFEK.menyamar : 0),
         bagian: m.bagian,
         lapis: m.lapisMaks ? m.lapis / m.lapisMaks : 0,
+        terkait: m.terkait || m.kunci,
       })),
       pemain: [...this.pemain.values()].map((p) => ({
         ...p.gerak,
@@ -548,7 +553,7 @@ export class Simulasi {
       m.bagian = q.bagian;
       this.monsterKe = Math.max(this.monsterKe, q.id);
       const lapisMaks = Math.round((m.lapisMaks * q.nyawaMaks) / m.nyawaMaks);
-      Object.assign(m, { x: q.x, z: q.z, nyawa: q.nyawa, nyawaMaks: q.nyawaMaks, tidur: !!(q.efek & EFEK.tidur), terkubur: !!(q.efek & EFEK.terkubur), lapisMaks, lapis: lapisMaks * q.lapis });
+      Object.assign(m, { x: q.x, z: q.z, nyawa: q.nyawa, nyawaMaks: q.nyawaMaks, tidur: !!(q.efek & EFEK.tidur), terkubur: !!(q.efek & EFEK.terkubur), menyamar: !!(q.efek & EFEK.menyamar), [m.data.buru ? 'kunci' : 'terkait']: q.terkait, lapisMaks, lapis: lapisMaks * q.lapis });
       if (q.efek & EFEK.menempel) m.mengikat = potret.pemain.filter((p) => p.debuff & (1 << DEBUFF.indexOf('dihisap'))).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]?.id ?? 0;
       m.lanjutkan(q.keadaan, q.arah);
       this.monster.set(q.id, m);

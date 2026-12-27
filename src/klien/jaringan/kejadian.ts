@@ -5,11 +5,11 @@ import type { LapisMonster } from '../../data/monster';
 import type { JenisSenjata } from '../../data/senjata';
 
 export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya' | 'kapak';
-export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk' | 'racun';
+export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk' | 'racun' | 'asap';
 
 /** Bahaya bertanda di lantai sebelum mengenai pemain. */
-export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan' | 'racun' | 'air' | 'batu' | 'getar';
-export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak' | 'padam' | 'runtuh';
+export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan' | 'racun' | 'air' | 'batu' | 'getar' | 'bara';
+export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak' | 'padam' | 'runtuh' | 'salin';
 
 /** Hal sesaat yang ditampilkan dan dibunyikan setiap klien. */
 export type Kejadian =
@@ -44,6 +44,10 @@ export type Kejadian =
   | { j: 'runtuh'; x: number; z: number; r: number; lama: number }
   /** Kembaran bos yang tumbang akan bangkit setelah `lama` detik. Lama nol berarti sudah bangkit atau batal. */
   | { j: 'kembar'; m: number; lama: number }
+  /** Salinan pemain muncul setelah `ancang` detik, selama `lama` detik. Ancang nol berarti waktunya terpotong, dan lama nol berarti selesai. */
+  | { j: 'salin'; ancang: number; lama: number }
+  /** Penyamaran sebuah monster terbuka. */
+  | { j: 'terbongkar'; m: number; x: number; z: number }
   /** Lapisan pelindung monster pecah. */
   | { j: 'pecah'; m: number; jenis: LapisMonster['jenis']; x: number; z: number }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };

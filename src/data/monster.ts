@@ -63,6 +63,38 @@ export interface DataMonster {
   lapis?: LapisMonster;
   terkubur?: DataKubur;
   kuatkan?: DataKuat;
+  asap?: DataAsap;
+  samar?: DataSamar;
+  /** Memburu satu pemain sampai mati: yang pertama dilihat, atau yang terakhir memukulnya. */
+  buru?: 'lihat' | 'penyerang';
+}
+
+/** Berwujud asap yang tidak bisa dipukul, lalu memadat di dekat pemain. */
+export interface DataAsap {
+  /** Sedekat ini dari pemain, asapnya memadat. */
+  jarak: number;
+  /** Lama memadat, saat ia sudah bisa dipukul tetapi belum menyerang. */
+  ancang: number;
+  /** Lama berwujud sebelum larut dan pindah ke sisi lain. */
+  muncul: number;
+  laju: number;
+  /** Damage berkurang ke pemain yang punya teman sedekat `r`. */
+  kawan: { r: number; kali: number };
+}
+
+/** Menyamar sebagai salah satu pemain. Tidak pernah bicara, memberi isyarat, atau menulis. */
+export interface DataSamar {
+  /** Mulai mengikuti pemain dari jarak ini. */
+  sadar: number;
+  /** Jarak yang dijaga selama masih berpura-pura. */
+  jaga: number;
+  /** Lama berpura-pura sebelum menyerang, dari paling cepat sampai paling lama. */
+  lama: readonly [number, number];
+  laju: number;
+  /** Lama terhuyung kalau penyamarannya dibongkar lebih dulu. */
+  terbongkar: number;
+  /** Berhenti dan menoleh selama ini saat dipanggil dari jarak sekian. */
+  dipanggil: { r: number; lama: number; jeda: number };
 }
 
 /** Bergerak di bawah lantai mengikuti getaran langkah, lalu menyembul di bawah kaki pemain. */
@@ -96,6 +128,9 @@ const INDRA_BOS = { buta: false, jarakPandang: 40, sudutPandang: 360, pandangJon
 const ES = { jenis: 'es', kena: { lemah: [0.5, 0.4], jurus: [1, 0.4], palu: [3.5, 0.6], lonceng: [1, 0.4], lain: [0.5, 0.4] } } as const;
 /** Lonceng di atas kepala: hanya rusak kalau dibidik, atau oleh jurus dan gema lonceng lain. */
 const LONCENG = { jenis: 'lonceng', kena: { lemah: [1, 0.5], jurus: [0.6, 1], palu: [0, 1], lonceng: [1, 1], lain: [0, 1] } } as const;
+
+/** Cara berjalan dan reaksi yang sama untuk semua yang menyamar. */
+const SAMAR = { jaga: 3.2, laju: 3.6, terbongkar: 2.2, dipanggil: { r: 9, lama: 1.4, jeda: 5 } };
 
 export const MONSTER = {
   perayapAkar: {
@@ -225,6 +260,63 @@ export const MONSTER = {
     tinggiTelinga: 2, jariJari: 0.65, tinggi: 2.8,
     gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 2.8, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.8 }],
     kuatkan: { r: 6.5, damage: 0.15, tahan: 0.4, cepat: 0.15 },
+  },
+  anakJelaga: {
+    nama: 'Anak Jelaga', wilayah: 4, kelas: 'kecil', poin: 2, nyawa: 240, ...INDRA,
+    kecepatanPatroli: 1.8, kecepatanCuriga: 3.4, kecepatanKejar: 6,
+    tinggiTelinga: 0.9, jariJari: 0.32, tinggi: 1.2,
+    gerakan: [{ jenis: 'pukul', damage: 26, berat: false, dari: 0, sampai: 1.5, ancang: 0.42, lama: 0, laju: 0, pulih: 0.35, jeda: 1.6 }],
+    asap: { jarak: 2.8, ancang: 0.7, muncul: 4.5, laju: 9, kawan: { r: 4, kali: 0.55 } },
+  },
+  peniru: {
+    nama: 'Peniru', wilayah: 4, kelas: 'sedang', poin: 3, nyawa: 480, ...INDRA, jarakPandang: 14,
+    kecepatanPatroli: 1.6, kecepatanCuriga: 3, kecepatanKejar: 4.5,
+    tinggiTelinga: 1.6, jariJari: 0.35, tinggi: 1.8,
+    gerakan: [{ jenis: 'pukul', damage: 42, berat: true, dari: 0, sampai: 1.9, ancang: 0.6, lama: 0, laju: 0, pulih: 0.7, jeda: 2, debuff: 'terkutuk' }],
+    samar: { ...SAMAR, sadar: 13, lama: [9, 15] },
+  },
+  algojoAbu: {
+    nama: 'Algojo Abu', wilayah: 4, kelas: 'elite', poin: 7, nyawa: 2300, ...INDRA, jarakPandang: 14,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.4, kecepatanKejar: 4,
+    tinggiTelinga: 2.1, jariJari: 0.6, tinggi: 2.6,
+    gerakan: [
+      { jenis: 'seruduk', damage: 44, berat: true, dari: 4.5, sampai: 9, ancang: 1, lama: 0.9, laju: 8.5, pulih: 1.5, jeda: 8 },
+      { jenis: 'pukul', damage: 52, berat: true, dari: 0, sampai: 2.5, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 2.8, debuff: 'berdarah' },
+    ],
+    buru: 'lihat',
+  },
+  ratuJelaga: {
+    nama: 'Ratu Jelaga', wilayah: 4, kelas: 'bos', poin: 0, nyawa: 7800, ...INDRA_BOS,
+    kecepatanPatroli: 1.3, kecepatanCuriga: 2.4, kecepatanKejar: 3,
+    tinggiTelinga: 2.6, jariJari: 0.8, tinggi: 3.4,
+    gerakan: [
+      { jenis: 'seruduk', damage: 42, berat: true, dari: 5, sampai: 13, ancang: 1, lama: 1.2, laju: 10, pulih: 1.6, jeda: 9, fase: 2 },
+      { jenis: 'pukul', damage: 46, berat: true, dari: 0, sampai: 3, ancang: 1.05, lama: 0, laju: 0, pulih: 1.1, jeda: 3.7 },
+    ],
+  },
+  sisaRatuJelaga: {
+    nama: 'Sisa Ratu Jelaga', wilayah: 4, kelas: 'bos', poin: 0, nyawa: 4500, ...INDRA_BOS,
+    kecepatanPatroli: 1.3, kecepatanCuriga: 2.4, kecepatanKejar: 3,
+    tinggiTelinga: 2, jariJari: 0.65, tinggi: 2.6,
+    gerakan: [{ jenis: 'pukul', damage: 42, berat: true, dari: 0, sampai: 2.5, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.1 }],
+  },
+  algojoTanpaKepala: {
+    nama: 'Algojo Tanpa Kepala', wilayah: 4, kelas: 'bos', poin: 0, nyawa: 4500, ...INDRA_BOS, buta: true,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.4, kecepatanKejar: 3.8,
+    tinggiTelinga: 2.2, jariJari: 0.75, tinggi: 2.9,
+    gerakan: [
+      { jenis: 'seruduk', damage: 40, berat: true, dari: 5, sampai: 11, ancang: 1.05, lama: 1.1, laju: 9, pulih: 1.6, jeda: 9 },
+      { jenis: 'pukul', damage: 46, berat: true, dari: 0, sampai: 2.8, ancang: 1, lama: 0, laju: 0, pulih: 1.1, jeda: 3.1, debuff: 'berdarah' },
+    ],
+    buru: 'penyerang',
+  },
+  /** Salinan pemain dari abu, dibuat Ratu Jelaga. */
+  salinanAbu: {
+    nama: 'Salinan abu', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 220, ...INDRA_BOS,
+    kecepatanPatroli: 1.6, kecepatanCuriga: 3, kecepatanKejar: 4.5,
+    tinggiTelinga: 1.6, jariJari: 0.35, tinggi: 1.8,
+    gerakan: [{ jenis: 'pukul', damage: 30, berat: true, dari: 0, sampai: 1.9, ancang: 0.65, lama: 0, laju: 0, pulih: 0.8, jeda: 2.4 }],
+    samar: { ...SAMAR, sadar: 60, lama: [8, 13], terbongkar: 1.4 },
   },
   /** Akar yang mengikat satu pemain sampai dipotong. */
   akarIkat: {

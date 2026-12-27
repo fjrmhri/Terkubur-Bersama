@@ -6,7 +6,7 @@ export type Mekanik =
   /** Akar mengikat pemain. Teman harus memotong akarnya. `sasaran` menurut jumlah pemain yang berdiri. */
   | { jenis: 'ikat'; awal: number; jeda: number; ancang: number; r: number; damage: number; sasaran: readonly [number, number, number, number] }
   /** Bahaya muncul dari tanah di tempat bunyi paling keras. */
-  | { jenis: 'semburan'; awal: number; jeda: number; ancang: number; r: number; damage: number; banyak: number; wujud?: 'air' | 'batu'; /** Durability armor yang terkikis. */ aus?: number }
+  | { jenis: 'semburan'; awal: number; jeda: number; ancang: number; r: number; damage: number; banyak: number; wujud?: 'air' | 'batu' | 'bara'; /** Durability armor yang terkikis. */ aus?: number }
   | ({ jenis: 'panggil'; awal: number; jeda: number } & Panggilan)
   /** Gelombang bunyi dari badannya. `bungkam` menutup voice seluruh tim selama sekian detik. */
   | { jenis: 'teriak'; awal: number; jeda: number; ancang: number; r: number; damage: number; bungkam: number }
@@ -15,6 +15,11 @@ export type Mekanik =
    * Kalau semua diam, bos terhuyung selama `hadiah` detik.
    */
   | { jenis: 'padam'; awal: number; jeda: number; ancang: number; lama: number; ambang: number; r: number; damage: number; hadiah: number }
+  /**
+   * Bos larut menjadi abu dan salinan pemain bermunculan selama `lama` detik. Memukul teman asli memotong waktunya sebanyak `salah` detik.
+   * Kalau semua salinan hancur, bos jatuh dan terhuyung selama `hadiah` detik. Kalau tidak, salinan yang tersisa meledak.
+   */
+  | { jenis: 'salin'; awal: number; jeda: number; ancang: number; lama: number; banyak: readonly [number, number, number, number]; salah: number; r: number; damage: number; hadiah: number }
   /** Seluruh atap jatuh kecuali di sekitar satu pilar. Pilar yang sama tidak dipakai dua kali berturut-turut. */
   | { jenis: 'runtuh'; awal: number; jeda: number; ancang: number; r: number; damage: number; aus: number };
 
@@ -184,6 +189,55 @@ export const BOS = {
         mekanik: [
           { jenis: 'panggil', awal: 14, jeda: 40, monster: ['pekerjaBeku'], banyak: [1, 1, 1, 2], maks: 2 },
           { jenis: 'semburan', awal: 12, jeda: 14, ancang: 1.2, r: 1.7, damage: 22, banyak: 1, wujud: 'batu', aus: 2 },
+        ],
+      },
+    ],
+  },
+  ratuJelaga: {
+    nama: 'Ratu Jelaga', julukan: 'Penjaga segel keempat', wilayah: 4, mini: false,
+    petunjuk: 'Ia membuat salinan kalian dari abu. Yang asli bisa bicara, memberi isyarat, dan menulis. Salinannya tidak.',
+    fase: [
+      {
+        mulai: 1,
+        mekanik: [
+          { jenis: 'salin', awal: 15, jeda: 40, ancang: 2, lama: 18, banyak: [2, 2, 3, 4], salah: 2, r: 2.6, damage: 30, hadiah: 5 },
+          { jenis: 'semburan', awal: 6, jeda: 10, ancang: 1.2, r: 1.9, damage: 28, banyak: 1, wujud: 'bara' },
+          { jenis: 'panggil', awal: 26, jeda: 42, monster: ['anakJelaga'], banyak: [1, 1, 1, 2], maks: 2 },
+        ],
+      },
+      {
+        mulai: 0.5, cepat: 1.3, kabar: 'Ratu Jelaga membuka kerudungnya. Di baliknya hanya ada abu.',
+        mekanik: [
+          { jenis: 'salin', awal: 9, jeda: 32, ancang: 1.8, lama: 16, banyak: [2, 3, 4, 5], salah: 2, r: 2.8, damage: 34, hadiah: 5 },
+          { jenis: 'semburan', awal: 5, jeda: 8, ancang: 1.15, r: 1.9, damage: 30, banyak: 2, wujud: 'bara' },
+          { jenis: 'panggil', awal: 20, jeda: 40, monster: ['anakJelaga'], banyak: [1, 1, 2, 2], maks: 2 },
+        ],
+      },
+    ],
+  },
+  sisaRatuJelaga: {
+    nama: 'Sisa Ratu Jelaga', julukan: 'Kerudung yang masih mencari wajah', wilayah: 4, mini: true,
+    petunjuk: 'Ia membuat satu salinan dari salah satu kalian. Panggil temanmu. Yang tidak menjawab bukan temanmu.',
+    fase: [
+      {
+        mulai: 1,
+        mekanik: [
+          { jenis: 'salin', awal: 11, jeda: 30, ancang: 2, lama: 14, banyak: [1, 1, 1, 1], salah: 2, r: 2.6, damage: 30, hadiah: 4 },
+          { jenis: 'semburan', awal: 6, jeda: 11, ancang: 1.2, r: 1.8, damage: 28, banyak: 2, wujud: 'bara' },
+          { jenis: 'panggil', awal: 20, jeda: 38, monster: ['anakJelaga'], banyak: [1, 1, 2, 2], maks: 2 },
+        ],
+      },
+    ],
+  },
+  algojoTanpaKepala: {
+    nama: 'Algojo Tanpa Kepala', julukan: 'Yang mengingat tangan terakhir', wilayah: 4, mini: true,
+    petunjuk: 'Ia memburu siapa pun yang terakhir memukulnya. Bergantianlah memukul supaya ia terus berbalik.',
+    fase: [
+      {
+        mulai: 1,
+        mekanik: [
+          { jenis: 'teriak', awal: 8, jeda: 13, ancang: 1.3, r: 5, damage: 34, bungkam: 0 },
+          { jenis: 'panggil', awal: 22, jeda: 44, monster: ['anakJelaga'], banyak: [1, 1, 2, 2], maks: 2 },
         ],
       },
     ],

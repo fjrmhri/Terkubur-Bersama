@@ -77,6 +77,12 @@ export class Monster {
   dasar = 0;
   /** Sedang di bawah lantai: tidak bisa dilihat, dipukul, atau memukul. */
   terkubur: boolean;
+  /** Sedang menyamar sebagai pemain `terkait`. Geraknya diatur `pura`. */
+  menyamar: boolean;
+  terkait = 0;
+  pura: { ke: Titik; laju: number } | null = null;
+  /** Pemain yang diburu sampai mati, atau nol. */
+  kunci = 0;
   /** Penguatan dari mandor di dekatnya, dihitung ulang setiap langkah. */
   penguat: DataKuat | null = null;
   /** Sisa nyawa lapisan pelindung. */
@@ -122,7 +128,8 @@ export class Monster {
   ) {
     this.data = dataMonster(jenis);
     this.buta = this.data.buta;
-    this.terkubur = !!this.data.terkubur;
+    this.terkubur = !!(this.data.terkubur ?? this.data.asap);
+    this.menyamar = !!this.data.samar;
     this.x = patroli[0]!.x;
     this.z = patroli[0]!.z;
     this.nyawa = this.nyawaMaks = Math.round(this.data.nyawa * pengaliNyawa);
@@ -147,6 +154,11 @@ export class Monster {
   /** Sedang menghisap di punggung pemain. */
   get menempel(): boolean {
     return !!this.data.hisap && this.mengikat > 0;
+  }
+
+  /** Pemain yang sedang memancingnya, atau nol. */
+  get dipancing(): number {
+    return this.sisaPancing > 0 ? this.pemancing : 0;
   }
 
   get sadar(): boolean {
@@ -220,8 +232,13 @@ export class Monster {
     this.laju = 0;
     if (this.tidur || this.sisaBeku > 0 || this.sisaOleng > 0) return [];
 
+    if (this.menyamar) {
+      this.berpura(dt, dunia);
+      return [];
+    }
     const telinga = { x: this.x, y: this.data.tinggiTelinga, z: this.z };
-    const dipancing = this.sisaPancing > 0 ? sasaran.find((s) => s.id === this.pemancing) : undefined;
+    const pasti = this.dipancing || this.kunci;
+    const dipancing = pasti ? sasaran.find((s) => s.id === pasti) : undefined;
     const terdengar = dipancing ?? suaraTerkeras(telinga, suara, dunia.terhalang);
     const terlihat = this.buta ? null : this.lihat(sasaran, telinga, dunia);
     this.rasakan(dt, terdengar, terlihat, !!dipancing, dunia);
@@ -430,6 +447,24 @@ export class Monster {
     return hasil;
   }
 
+  /** Berjalan seperti pemain ke tujuan yang ditentukan pengatur watak. */
+  private berpura(dt: number, dunia: LingkunganMonster): void {
+    this.umurJalur += dt;
+    if (!this.pura || this.sisaRapal > 0) return;
+    const { ke, laju } = this.pura;
+    if (Math.hypot(ke.x - this.x, ke.z - this.z) < 0.3) return;
+    if (this.umurJalur > 0.4) {
+      this.jalur = dunia.cariJalur(this, ke);
+      this.umurJalur = 0;
+    }
+    this.telusuri(dt, laju * (1 - this.lambat));
+  }
+
+  /** Menoleh ke satu titik. */
+  toleh(ke: Titik, dt: number): void {
+    this.hadap(Math.atan2(this.x - ke.x, this.z - ke.z), dt);
+  }
+
   private jalan(dt: number, dunia: LingkunganMonster): void {
     this.umurJalur += dt;
     const jarakTujuan = Math.hypot(this.tujuan.x - this.x, this.tujuan.z - this.z);
@@ -449,6 +484,10 @@ export class Monster {
           ? this.data.kecepatanCuriga
           : this.data.kecepatanPatroli) *
       this.cepat * (1 - this.lambat) * (1 + (this.penguat?.cepat ?? 0));
+    this.telusuri(dt, kecepatan);
+  }
+
+  private telusuri(dt: number, kecepatan: number): void {
     let sisa = kecepatan * dt;
     while (sisa > 0 && this.jalur.length) {
       const t = this.jalur[0]!;
