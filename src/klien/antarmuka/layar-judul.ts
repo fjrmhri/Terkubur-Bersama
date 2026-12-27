@@ -26,7 +26,7 @@ export class LayarJudul {
       el('div', { class: 'buka' },
         el('h1', {}, 'Terkubur Bersama'),
         el('div', { class: 'lembar' },
-          el('p', { class: 'peringatan' }, 'Berisi kekerasan, darah, kematian, dan suara mengejutkan. Khusus usia 21 tahun ke atas.'),
+          el('p', { class: 'batas-usia' }, 'Berisi kekerasan, darah, kematian, dan suara mengejutkan. Khusus usia 21 tahun ke atas.'),
           el('label', { class: 'pilihan' }, this.usia, 'Saya berusia 21 tahun ke atas dan siap melihat isi seperti itu.'),
           el('label', { class: 'bidang' }, el('span', {}, 'Nama'), this.nama),
           buat,
