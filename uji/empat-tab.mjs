@@ -79,17 +79,19 @@ try {
   await tab[0].evaluate(() => [2, 3, 4, 5].forEach((n) => window.uji.sesi.simulasi.monster.delete(n)));
 
   // 1. Sinkron posisi
+  // Di mesin tanpa kartu grafis, satu tab bisa jarang mendapat giliran. Jadi ditunggu sampai pemainnya berpindah.
+  const mulaiDi = [{ x: -1.2, z: 12 }, { x: 1.2, z: 12 }, { x: 3.4, z: 12.2 }, { x: 0, z: 10.4 }];
   await Promise.all(tab.map(async (t, i) => {
     await t.evaluate((p) => (window.uji.kendali.putar = p), -1.2 + i * 0.8);
     await t.keyboard.down('w');
-    await tunggu(900);
+    await sampai('pemain berjalan', async () => jarak((await keadaan(t)).saya, mulaiDi[i]) > 1.1);
     await t.keyboard.up('w');
   }));
   await tunggu(900);
   const akhir = await Promise.all(tab.map(keadaan));
   let beda = 0;
   for (const k of akhir) for (const p of akhir) beda = Math.max(beda, jarak(p.saya, k.dunia.pemain.find((q) => q.id === p.id)));
-  const tempuh = akhir.map((k, i) => jarak(k.saya, [{ x: -1.2, z: 12 }, { x: 1.2, z: 12 }, { x: 3.4, z: 12.2 }, { x: 0, z: 10.4 }][i]));
+  const tempuh = akhir.map((k, i) => jarak(k.saya, mulaiDi[i]));
   assert.ok(beda < 0.05, `beda posisi ${beda}`);
   assert.ok(tempuh.every((t) => t > 1), `jarak tempuh ${tempuh}`);
   await tab[0].screenshot({ path: `${FOLDER_GAMBAR}/empat-tab.png` });
@@ -120,7 +122,7 @@ try {
   await sampai('semua diam', async () => (await keadaan(tab[0])).dunia.pemain.every((p) => p.jongkok && !p.jarakSuara && !p.volume));
   await tunggu(500);
   await pindahMonster(tab[0], 0, -5.4);
-  await tunggu(500);
+  await sampai('tab ketiga melihat letak barunya', async () => { const [m] = (await keadaan(tab[2])).dunia.monster; return ['kembali', 'patroli'].includes(m.keadaan) && jarak(m, { x: 0, z: -5.4 }) < 4; });
   for (let i = 0; i < 12; i++) {
     const { monster: [monster], pemain } = (await keadaan(tab[2])).dunia;
     assert.ok(['kembali', 'patroli'].includes(monster.keadaan), `putaran ${i}: ${JSON.stringify({ monster, pemain: pemain.map(({ id, x, z, jongkok, jarakSuara, volume }) => ({ id, x, z, jongkok, jarakSuara, volume })) })}`);
