@@ -802,10 +802,10 @@ Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU ter
 
 | Mutu | Isi | Waktu gambar terhadap cara lama |
 | --- | --- | --- |
-| Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 33% |
+| Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 34% |
 | Sedang | Penghalus tepi 2x, 9 lampu, bayangan bulan | 92% |
-| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan bertekstur dan berkilau, dan efek layar | 273% |
-| Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 378% |
+| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan bertekstur dan berkilau, dan efek layar | 284% |
+| Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 400% |
 
 Mutu dipilih sendiri saat permainan pertama kali dibuka, dan setiap unsurnya bisa diubah. Jarak pandang, terang kabut, letak monster, dan tanda bahaya sama di semua mutu. FPS bisa dikunci di 30, 60, 90, 120, atau 144. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 

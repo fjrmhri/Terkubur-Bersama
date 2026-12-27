@@ -491,4 +491,4 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Cahaya wilayah 1 dan 3 dinaikkan sedikit supaya rincian barunya terbaca. Kepekatan kabutnya turun 10 persen di wilayah 1 dan 6 persen di wilayah 3 (ASUMSI).
 - Lapisan siluet cutscene tetap digambar kode, lalu disatukan di kartu grafis. Selama cerita tampil, dunia tidak digambar.
 - Batas 150.000 segitiga tetap dipenuhi. Tepi balok yang membulat dihitung di shader, jadi muka rumah Kota Abu cukup memakai lebih sedikit ruas. Pintu hanya menggambar besi di sisi yang menghadap pemain, dan paku serta rantainya hilang di atas 14 meter.
-- Kartu grafis perlu bekerja lebih berat di Ultra: 3,8 kali cara gambar lama, naik dari 2,5 kali. Yang belum lancar bisa turun ke Tinggi, atau memilih Permukaan "Kilau" saja.
+- Kartu grafis perlu bekerja lebih berat di Ultra: 4 kali cara gambar lama, naik dari 2,5 kali. Yang belum lancar bisa turun ke Tinggi, atau memilih Permukaan "Kilau" saja.
