@@ -25,6 +25,8 @@ function nadi(): Sprite {
 /** Yang sama di semua monster: letak, kilat saat terkena, warna efek, dan rebah saat mati. */
 export abstract class RupaMonster {
   readonly grup = new Group();
+  /** Jari-jari bulatan gelap di bawahnya. */
+  lebarKaki = 0.5;
   protected readonly bahan = BAHAN_DASAR.clone();
   protected laju = 0;
   protected fase = Math.random() * 6;
@@ -47,6 +49,7 @@ export abstract class RupaMonster {
 
   gerak(m: PotretMonster, lantai: number, waktu: number, dt: number): void {
     const beku = !!(m.efek & (EFEK.beku | EFEK.oleng));
+    this.lebarKaki = 0.3 + dataMonster(m.jenis).tinggi * 0.26;
     this.grup.position.set(m.x, lantai + (m.efek & EFEK.menempel ? TINGGI_PUNGGUNG : 0), m.z);
     this.grup.rotation.y = m.arah;
     this.laju += (m.laju - this.laju) * Math.min(1, dt * 8);

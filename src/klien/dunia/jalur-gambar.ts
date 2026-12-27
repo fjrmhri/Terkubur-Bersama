@@ -1,0 +1,229 @@
+import {
+  AdditiveBlending, BufferGeometry, DepthTexture, Float32BufferAttribute, HalfFloatType, Matrix4, Mesh, NoBlending, NoToneMapping, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,
+  type Color, type IUniform, type PerspectiveCamera, type PointLight, type WebGLRenderer,
+} from 'three';
+import { EFEK_LAYAR, LAMPU_DUNIA, type PilihanGrafik } from '../../data/tampilan';
+
+const TITIK = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const SALIN = 'varying vec2 vUv; uniform sampler2D warna; void main() { gl_FragColor = vec4(texture2D(warna, vUv).rgb, 1.0); }';
+
+/** Mengecilkan dengan 13 cuplikan supaya titik terang tidak berkedip. Langkah pertama hanya mengambil yang terang. */
+const KECILKAN = `varying vec2 vUv; uniform sampler2D warna; uniform vec2 titik; uniform float ambang;
+vec3 ambil(vec2 g) { return min(texture2D(warna, vUv + g * titik).rgb, vec3(12.0)); }
+void main() {
+  vec3 dalam = ambil(vec2(-1.0, -1.0)) + ambil(vec2(1.0, -1.0)) + ambil(vec2(-1.0, 1.0)) + ambil(vec2(1.0, 1.0));
+  vec3 luar = ambil(vec2(-2.0, -2.0)) + ambil(vec2(2.0, -2.0)) + ambil(vec2(-2.0, 2.0)) + ambil(vec2(2.0, 2.0));
+  vec3 sisi = ambil(vec2(0.0, -2.0)) + ambil(vec2(-2.0, 0.0)) + ambil(vec2(2.0, 0.0)) + ambil(vec2(0.0, 2.0));
+  vec3 c = dalam * 0.125 + luar * 0.03125 + sisi * 0.0625 + ambil(vec2(0.0)) * 0.125;
+  float terang = max(c.r, max(c.g, c.b));
+  float lutut = clamp(terang - ambang * 0.6, 0.0, ambang * 0.8);
+  c *= max(terang - ambang, lutut * lutut / (ambang * 1.6 + 1e-4)) / max(terang, 1e-4);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const BESARKAN = `varying vec2 vUv; uniform sampler2D warna; uniform vec2 titik;
+vec3 ambil(vec2 g) { return texture2D(warna, vUv + g * titik).rgb; }
+void main() {
+  vec3 c = ambil(vec2(0.0)) * 4.0 + (ambil(vec2(-1.0, 0.0)) + ambil(vec2(1.0, 0.0)) + ambil(vec2(0.0, -1.0)) + ambil(vec2(0.0, 1.0))) * 2.0
+    + ambil(vec2(-1.0, -1.0)) + ambil(vec2(1.0, -1.0)) + ambil(vec2(-1.0, 1.0)) + ambil(vec2(1.0, 1.0));
+  gl_FragColor = vec4(c / 16.0, 1.0);
+}`;
+const LETAK = `uniform sampler2D kedalaman; uniform mat4 balik;
+vec3 letak(vec2 p) { vec4 v = balik * vec4(vec3(p, texture2D(kedalaman, p).x) * 2.0 - 1.0, 1.0); return v.xyz / v.w; }`;
+/** Sudut dan celah yang sulit dijangkau cahaya menjadi lebih gelap. */
+const SUDUT = `varying vec2 vUv; uniform mat4 proyeksi; ${LETAK}
+void main() {
+  vec3 p = letak(vUv);
+  if (p.z < -32.0) { gl_FragColor = vec4(1.0); return; }
+  vec3 n = normalize(cross(dFdx(p), dFdy(p)));
+  float mulai = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+  float r = min(0.25, float(${EFEK_LAYAR.sudut.jangkau}) * proyeksi[1][1] / -p.z * 0.5);
+  float gelap = 0.0;
+  for (int i = 0; i < ${EFEK_LAYAR.sudut.cuplikan}; i++) {
+    float t = (float(i) + 0.5) / float(${EFEK_LAYAR.sudut.cuplikan});
+    float s = mulai + float(i) * 2.3999632;
+    vec3 d = letak(vUv + vec2(cos(s) * proyeksi[0][0] / proyeksi[1][1], sin(s)) * r * sqrt(t)) - p;
+    float jauh = length(d);
+    gelap += max(0.0, dot(n, d / max(jauh, 1e-3)) - 0.14) * smoothstep(float(${EFEK_LAYAR.sudut.jangkau * 2}), 0.0, jauh);
+  }
+  gl_FragColor = vec4(vec3(clamp(1.0 - gelap / float(${EFEK_LAYAR.sudut.cuplikan}) * 2.4, 0.0, 1.0)), 1.0);
+}`;
+const AKHIR = `varying vec2 vUv; uniform sampler2D warna; uniform sampler2D sudut; uniform sampler2D pijar; uniform vec2 titik; uniform float benih;
+uniform vec3 letakLampu[${LAMPU_DUNIA.maks}]; uniform vec3 warnaLampu[${LAMPU_DUNIA.maks}];
+${LETAK}
+#include <common>
+#include <tonemapping_pars_fragment>
+void main() {
+  vec3 c = texture2D(warna, vUv).rgb;
+  float gelap = 0.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) gelap += texture2D(sudut, vUv + vec2(x, y) * titik * 1.7).r;
+  c *= mix(1.0, gelap / 9.0, float(${EFEK_LAYAR.sudut.kuat}));
+  // Cahaya yang dihamburkan kabut sepanjang pandangan, dihitung langsung dari rumusnya.
+  vec3 p = letak(vUv);
+  float jauh = length(p);
+  vec3 arah = p / jauh;
+  jauh = min(jauh, 26.0);
+  for (int i = 0; i < ${LAMPU_DUNIA.maks}; i++) {
+    float b = -dot(arah, letakLampu[i]);
+    // Jarak pandangan ke lampu. Di luar jangkauannya cahayanya habis, supaya warna wilayah tidak tertelan.
+    float dekat = max(0.0, dot(letakLampu[i], letakLampu[i]) - b * b);
+    float s = inversesqrt(dekat + float(${EFEK_LAYAR.inti}));
+    c += warnaLampu[i] * exp(-dekat * float(${EFEK_LAYAR.pudar})) * s * (atan((jauh + b) * s) - atan(b * s));
+  }
+  c += texture2D(pijar, vUv).rgb * float(${EFEK_LAYAR.pijar});
+  float terang = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = max(vec3(0.0), mix(vec3(terang), c, float(${EFEK_LAYAR.jenuh})));
+  c = ACESFilmicToneMapping(c * float(${EFEK_LAYAR.terang}));
+  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  // Derau setengah tingkat warna menghapus garis-garis di gradasi gelap.
+  c += (rand(vUv + benih) - 0.5) / 255.0;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const LAPIS_PIJAR = 5;
+
+/**
+ * Warna latar dan kabut tidak ikut dipetakan terangnya kalau digambar langsung ke layar, tetapi ikut kalau lewat efek layar.
+ * Ini kebalikan pemetaannya, supaya keduanya sama terang di semua mutu.
+ */
+export function sebelumNada(warna: Color, pajanan: number): Color {
+  const balik = (y: number) => {
+    const [a, b, c] = [0.983729 * y - 1, 0.432951 * y - 0.0245786, 0.238081 * y + 0.000090537];
+    return (((-b - Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a)) * 0.6) / pajanan;
+  };
+  return warna.setRGB(balik(warna.r), balik(warna.g), balik(warna.b));
+}
+
+type Nilai = Record<string, IUniform>;
+const bahan = (fragmentShader: string, uniforms: Nilai, tambah = false) =>
+  new ShaderMaterial({ vertexShader: TITIK, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, blending: tambah ? AdditiveBlending : NoBlending });
+
+/**
+ * Menggambar dunia ke layar menurut pilihan grafik.
+ * Tanpa penghalus tepi dan efek layar, dunia digambar langsung ke kanvas dan tidak ada langkah tambahan.
+ */
+export class JalurGambar {
+  private readonly layar = new Mesh(new BufferGeometry().setAttribute('position', new Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)).setAttribute('uv', new Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2)));
+  private readonly panggung = new Scene();
+  private readonly mata = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly bersama = { warna: { value: null }, kedalaman: { value: null }, balik: { value: new Matrix4() }, titik: { value: new Vector2() } } satisfies Nilai as Nilai;
+  private readonly salin = bahan(SALIN, { warna: this.bersama.warna! });
+  private readonly kecilkan = bahan(KECILKAN, { warna: { value: null }, titik: { value: new Vector2() }, ambang: { value: 0 } });
+  private readonly besarkan = bahan(BESARKAN, { warna: { value: null }, titik: { value: new Vector2() } }, true);
+  private readonly sudut = bahan(SUDUT, { kedalaman: this.bersama.kedalaman!, balik: this.bersama.balik!, proyeksi: { value: new Matrix4() } });
+  private readonly akhir: ShaderMaterial;
+  private utama: WebGLRenderTarget | null = null;
+  private petaSudut: WebGLRenderTarget | null = null;
+  private pijar: WebGLRenderTarget[] = [];
+  private pilihan: Pick<PilihanGrafik, 'tepi' | 'efekLayar'> = { tepi: 0, efekLayar: false };
+
+  constructor(private readonly penggambar: WebGLRenderer) {
+    this.layar.frustumCulled = false;
+    this.panggung.add(this.layar);
+    const banyak = () => Array.from({ length: LAMPU_DUNIA.maks }, () => new Vector3());
+    this.akhir = bahan(AKHIR, { ...this.bersama, sudut: { value: null }, pijar: { value: null }, benih: { value: 0 }, letakLampu: { value: banyak() }, warnaLampu: { value: banyak() }, toneMappingExposure: { value: penggambar.toneMappingExposure } });
+  }
+
+  atur({ tepi, efekLayar }: PilihanGrafik): void {
+    if (tepi === this.pilihan.tepi && efekLayar === this.pilihan.efekLayar) return;
+    this.pilihan = { tepi, efekLayar };
+    this.lepas();
+  }
+
+  /** `lampu` menyebarkan cahayanya di kabut. `lanjutan` menggambar di atas dunia sebelum efek layar. */
+  gambar(adegan: Scene, kamera: PerspectiveCamera, lampu: readonly PointLight[], waktu: number, lanjutan: (() => void) | null): void {
+    const { penggambar: p, pilihan } = this;
+    if (!pilihan.tepi && !pilihan.efekLayar) {
+      p.setRenderTarget(null);
+      p.render(adegan, kamera);
+      lanjutan?.();
+      return;
+    }
+    this.siapkan();
+    const nada = p.toneMapping;
+    if (pilihan.efekLayar) p.toneMapping = NoToneMapping;
+    p.setRenderTarget(this.utama);
+    p.render(adegan, kamera);
+    lanjutan?.();
+    p.toneMapping = nada;
+    this.bersama.warna!.value = this.utama!.texture;
+    if (!pilihan.efekLayar) return this.lukis(this.salin, null);
+
+    this.bersama.kedalaman!.value = this.utama!.depthTexture;
+    this.bersama.balik!.value.copy(kamera.projectionMatrixInverse);
+    this.sudut.uniforms.proyeksi!.value.copy(kamera.projectionMatrix);
+    this.lukis(this.sudut, this.petaSudut);
+    this.pendarkan();
+    const u = this.akhir.uniforms;
+    u.sudut!.value = this.petaSudut!.texture;
+    u.pijar!.value = this.pijar[0]!.texture;
+    u.benih!.value = waktu % 1;
+    u.titik!.value.set(1 / this.petaSudut!.width, 1 / this.petaSudut!.height);
+    for (let i = 0; i < LAMPU_DUNIA.maks; i++) {
+      const l = lampu[i];
+      const w: Vector3 = u.warnaLampu!.value[i];
+      if (!l?.visible || !l.intensity) w.set(0, 0, 0);
+      else {
+        w.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity * EFEK_LAYAR.sebar);
+        u.letakLampu!.value[i].copy(l.position).applyMatrix4(kamera.matrixWorldInverse);
+      }
+    }
+    this.lukis(this.akhir, null);
+  }
+
+  lepas(): void {
+    for (const t of [this.utama, this.petaSudut, ...this.pijar]) {
+      t?.depthTexture?.dispose();
+      t?.dispose();
+    }
+    this.utama = this.petaSudut = null;
+    this.pijar = [];
+  }
+
+  private siapkan(): void {
+    const { x, y } = this.penggambar.getDrawingBufferSize(new Vector2());
+    if (this.utama?.width === x && this.utama.height === y) return;
+    this.lepas();
+    const { tepi, efekLayar } = this.pilihan;
+    this.utama = new WebGLRenderTarget(x, y, {
+      type: efekLayar ? HalfFloatType : UnsignedByteType, samples: tepi, depthTexture: efekLayar ? new DepthTexture(x, y, UnsignedIntType) : null, resolveDepthBuffer: efekLayar,
+    });
+    if (!efekLayar) {
+      // Dianggap layar oleh three.js, jadi warnanya sudah jadi di penampung 8 bit dan tidak butuh penampung HDR yang mahal.
+      Object.assign(this.utama, { isXRRenderTarget: true });
+      this.utama.texture.colorSpace = SRGBColorSpace;
+      this.utama.texture.internalFormat = 'RGBA8';
+      return;
+    }
+    const buat = (bagi: number) => new WebGLRenderTarget(Math.max(1, Math.round(x / bagi)), Math.max(1, Math.round(y / bagi)), { type: HalfFloatType, depthBuffer: false });
+    this.petaSudut = new WebGLRenderTarget(Math.max(1, x >> 1), Math.max(1, y >> 1), { depthBuffer: false });
+    this.pijar = Array.from({ length: LAPIS_PIJAR }, (_, i) => buat(2 ** (i + 1)));
+  }
+
+  /** Yang terang dikecilkan bertahap, lalu dijumlahkan sambil dibesarkan lagi. */
+  private pendarkan(): void {
+    const [a, b] = [this.kecilkan.uniforms, this.besarkan.uniforms];
+    let asal = this.utama!;
+    this.pijar.forEach((t, i) => {
+      a.warna!.value = asal.texture;
+      a.titik!.value.set(1 / asal.width, 1 / asal.height);
+      a.ambang!.value = i ? 0 : EFEK_LAYAR.ambang;
+      this.lukis(this.kecilkan, t);
+      asal = t;
+    });
+    for (let i = this.pijar.length - 1; i > 0; i--) {
+      const t = this.pijar[i]!;
+      b.warna!.value = t.texture;
+      b.titik!.value.set(1 / t.width, 1 / t.height);
+      this.lukis(this.besarkan, this.pijar[i - 1]!);
+    }
+  }
+
+  private lukis(b: ShaderMaterial, ke: WebGLRenderTarget | null): void {
+    const { penggambar: p } = this;
+    const bersih = p.autoClear;
+    p.autoClear = false;
+    this.layar.material = b;
+    p.setRenderTarget(ke);
+    p.render(this.panggung, this.mata);
+    p.autoClear = bersih;
+  }
+}

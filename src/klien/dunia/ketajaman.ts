@@ -12,15 +12,18 @@ export class Ketajaman {
   private baruNaik = false;
   /** Waktu per bingkai sebelum resolusinya mulai diturunkan. */
   private semula = 0;
+  /** Resolusi terkecil pun belum cukup lancar. */
+  kewalahan = false;
 
   /** Dipanggil saat tempat berganti. */
   tunda(): void {
     this.istirahat = KETAJAMAN.setelahPindah;
     this.jumlah = this.bingkai = 0;
+    this.kewalahan = false;
   }
 
-  /** Mengembalikan true kalau resolusinya berubah. */
-  catat(dt: number): boolean {
+  /** Mengembalikan true kalau resolusinya berubah. `sasaran` adalah FPS yang dikejar. */
+  catat(dt: number, sasaran: number = KETAJAMAN.sasaran): boolean {
     if (this.istirahat > 0) {
       this.istirahat -= dt;
       return false;
@@ -37,8 +40,8 @@ export class Ketajaman {
     const lama = this.jumlah;
     this.jumlah = this.bingkai = 0;
     const awal = this.skala;
-    if (rata > KETAJAMAN.berat) this.turunkan(rata);
-    else if (rata < KETAJAMAN.ringan && this.skala < 1) {
+    if (rata * sasaran > 1 / KETAJAMAN.berat) this.turunkan(rata);
+    else if (rata * sasaran < 1 / KETAJAMAN.ringan && this.skala < 1) {
       this.lancar += lama;
       if (this.lancar >= this.tungguNaik) {
         this.skala = Math.min(1, this.skala / KETAJAMAN.turun);
@@ -55,7 +58,8 @@ export class Ketajaman {
     this.baruNaik = false;
     if (this.skala === 1) this.semula = rata;
     if (this.skala > KETAJAMAN.min) this.skala = Math.max(KETAJAMAN.min, this.skala * KETAJAMAN.turun);
-    else if (rata > this.semula * (1 - KETAJAMAN.bantuanMin)) {
+    else this.kewalahan = true;
+    if (this.kewalahan && rata > this.semula * (1 - KETAJAMAN.bantuanMin)) {
       // Mengaburkan gambar tidak menolong, jadi ketajamannya dikembalikan.
       this.skala = 1;
       this.istirahat = KETAJAMAN.tungguMaks;

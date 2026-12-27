@@ -14,6 +14,7 @@ import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
 import { dataMonster } from '../data/monster';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
+import { GRAFIK, IRAMA_BINGKAI, MUTU, NAMA_MUTU } from '../data/tampilan';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
 import { LayarAdegan } from './antarmuka/layar-adegan';
@@ -31,6 +32,7 @@ import { PetunjukBaru } from './antarmuka/petunjuk-baru';
 import { teksPermainan } from './antarmuka/petunjuk-markas';
 import { el } from './antarmuka/unsur';
 import { Adegan } from './dunia/adegan';
+import { IramaBingkai } from './irama-bingkai';
 import { WARNA_PEMAIN } from './dunia/rupa-pemain';
 import { mulaiDetak } from './jaringan/detak';
 import { ALAMAT_TAB, buatTim, gantiKode } from './jaringan/sambungan';
@@ -42,6 +44,8 @@ import { konteksAudio, Mikrofon, type ModeBicara } from './suara/mikrofon';
 import { TataSuara, type Pendengar } from './suara/tata-suara';
 import { Voice } from './suara/voice';
 
+/** Latar judul digambar beberapa kali dulu, supaya shader-nya sudah siap saat diukur. */
+const BINGKAI_SEBELUM_UKUR = 20;
 const kanvas = document.querySelector<HTMLCanvasElement>('#kanvas')!;
 const lapis = document.querySelector<HTMLElement>('#lapis')!;
 const setelan = bacaSetelan();
@@ -227,6 +231,7 @@ function pindahTempat(): void {
   requestAnimationFrame(() => setTimeout(() => {
     if (sesi !== s || tempatKini === s.ruangan) return;
     tempatKini = s.ruangan;
+    ringankan();
     adegan.pasang(s.ruangan);
     if (s.bangunan) adegan.markas?.atur({ semua: [...s.bangunan.semua.values()] });
     kendali.putar = s.ruangan.arahMuncul;
@@ -263,13 +268,37 @@ function aturMode(mode: ModeBicara): void {
 function terapkanPengaturan(): void {
   const p = setelan.pengaturan;
   document.documentElement.style.fontSize = `${p.teks * 100}%`;
-  adegan.aturan = p;
+  adegan.terapkan(p);
   kendali.tombol = p.tombol;
   voice.kuat = p.voice;
   tataSuara.aturan = p;
   panelFps.tampilkan(p.panelFps);
   main.aturTombol(p.tombol);
 }
+/** Memilih mutu dari kecepatan kartu grafis menggambar latar judul. */
+function pilihMutu(): void {
+  const mutu = adegan.tebakMutu(adegan.ukurBeban());
+  Object.assign(setelan.pengaturan, { mutu, grafik: { ...GRAFIK[mutu] }, mutuOtomatis: true });
+  setelan.grafikDiukur = true;
+  terapkanPengaturan();
+  simpanSetelan(setelan);
+}
+
+/** Mutu pilihan permainan yang ternyata terlalu berat diturunkan di balik layar gelap. */
+function ringankan(): void {
+  const { pengaturan: p } = setelan;
+  const ke = MUTU.findIndex((m) => m === p.mutu);
+  if (!p.mutuOtomatis || ke <= 0 || !adegan.ketajaman.kewalahan) return;
+  const mutu = MUTU[ke - 1]!;
+  Object.assign(p, { mutu, grafik: { ...GRAFIK[mutu] } });
+  terapkanPengaturan();
+  simpanSetelan(setelan);
+  main.beriKabar(`Grafik diturunkan ke ${NAMA_MUTU[mutu]} supaya lancar.`);
+}
+
+const irama = new IramaBingkai();
+pengaturan.kurangMulus = (k) => irama.kurangMulus(k);
+pengaturan.onOtomatis = pilihMutu;
 pengaturan.onUbah = () => {
   terapkanPengaturan();
   simpanSetelan(setelan);
@@ -465,12 +494,20 @@ function bunyikan(dt: number, telinga: Pendengar | null, dunia: Potret | null): 
   });
 }
 
+/** Dunia sedang tertutup menu atau hanya menjadi latar. */
+const hemat = (): boolean => !sesi?.prediksi || pengaturan.terbuka || memakaiKursor() || (!kendali.aktif && !sesi.tim?.adegan);
+
 let bingkaiLalu = performance.now();
+let bingkaiJudul = 0;
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
+  const kunci = setelan.pengaturan.kunciFps;
+  const berhemat = hemat();
+  if (!irama.boleh(kini, berhemat ? Math.min(kunci || Infinity, IRAMA_BINGKAI.hemat) : kunci)) return;
+  if (uji === null && !setelan.grafikDiukur && ++bingkaiJudul === BINGKAI_SEBELUM_UKUR) pilihMutu();
   const dt = Math.min(0.1, Math.max(0, (kini - bingkaiLalu) / 1000));
   const lama = Math.max(0, (kini - bingkaiLalu) / 1000);
-  if (uji === null) adegan.catatBingkai(lama);
+  if (uji === null && !berhemat) adegan.catatBingkai(lama);
   panelFps.gerak(lama, () => adegan.keadaanGambar());
   bingkaiLalu = kini;
   const teks = sesi ? teksStatus(terputus, sesi.statusHost()) : '';
@@ -558,6 +595,10 @@ if (uji !== null) {
       voice,
       suara: tataSuara,
       panelFps,
+      irama,
+      pengaturan: setelan.pengaturan,
+      terapkan: terapkanPengaturan,
+      GRAFIK,
       peta: () => sesi?.tim && petaTim(sesi.tim),
       keadaan: () => ({
         id: sesi?.id,

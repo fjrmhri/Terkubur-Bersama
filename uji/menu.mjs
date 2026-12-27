@@ -36,6 +36,24 @@ try {
   }
   lolos('keempat tab Pengaturan utuh tanpa digulir');
 
+  await tab.click('#tab-grafik');
+  const grafik = () => tab.evaluate(() => ({ mutu: window.uji.pengaturan.mutu, ...window.uji.adegan.grafik }));
+  for (const mutu of ['rendah', 'tinggi', 'sedang']) {
+    await tab.click(`#atur-mutu [data-nilai=${mutu}]`);
+    const g = await grafik();
+    assert.deepEqual(g, { mutu, ...(await tab.evaluate((m) => window.uji.GRAFIK[m], mutu)) });
+    await tunggu(700);
+  }
+  await tab.click('#atur-tepi [data-nilai="4"]');
+  assert.equal((await grafik()).mutu, 'khusus');
+  await tab.click('#atur-tepi [data-nilai="2"]');
+  assert.equal((await grafik()).mutu, 'sedang');
+  await tab.click('#atur-kunciFps [data-nilai="30"]');
+  assert.equal(await tab.evaluate(() => window.uji.pengaturan.kunciFps), 30);
+  await tab.click('#atur-kunciFps [data-nilai="0"]');
+  lolos('mutu grafik dan kunci FPS berlaku langsung tanpa memuat ulang');
+
+  await tab.click('#tab-tombol');
   await tab.click('[data-tombol=jongkok]');
   await tab.keyboard.press('z');
   assert.equal(await tab.textContent('[data-tombol=jongkok]'), 'Z');

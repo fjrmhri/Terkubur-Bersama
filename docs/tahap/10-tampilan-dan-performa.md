@@ -164,9 +164,11 @@ Dasarnya satu cara yang dipakai semua bangunan: menekan E membuat kamera bergera
   Bukti: `uji/menu.mjs`, di jendela 1366 × 650 yang tersisa setelah bilah browser.
 - [x] Panel FPS menampilkan angka yang sama dengan pengukur browser, dengan selisih paling besar 2 FPS.
   Bukti: `uji/menu.mjs`. Waktu kartu grafis hanya tampil kalau browser mengizinkannya, dan belum terlihat di cloud.
-- [ ] Rendah paling sedikit 45% lebih cepat daripada sekarang di `uji/performa.mjs`.
+- [x] Rendah paling sedikit 45% lebih cepat daripada sekarang di `uji/performa.mjs`.
+  Bukti: 70% lebih cepat di Kota Abu, dan `uji/performa.mjs` gagal kalau turun di bawah 45%.
 - [ ] Rendah stabil 60 FPS di laptop pemilik: FPS terendah 1% di atas 50 selama satu dungeon.
-- [ ] Pilihan grafik dan kunci FPS berlaku tanpa memuat ulang.
+- [x] Pilihan grafik dan kunci FPS berlaku tanpa memuat ulang.
+  Bukti: `uji/menu.mjs` dan `src/klien/irama-bingkai.test.ts`.
 - [ ] Keenam tanda bisa dibedakan dari foto senjata tanpa membaca tulisannya.
 - [ ] Meja Peta dan Dapur tampil utuh di 1366 × 768.
 - [ ] Semua tes dan uji browser lolos, dan ZIP rilis tetap di bawah 5 MB.

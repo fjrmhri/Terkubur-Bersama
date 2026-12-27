@@ -477,6 +477,8 @@ export const BAHAN_API = new MeshBasicMaterial({ vertexColors: true, fog: false 
 /** Kaca dan bara tidak menerima cahaya, tetapi tetap tertutup kabut. */
 const BAHAN_MENYALA = new MeshBasicMaterial({ vertexColors: true });
 const JARAK_TAMPIL = 34;
+/** Lapisan kabut yang digambar menurut banyaknya. */
+const LAPIS_KABUT = [[0], [0, 2], [0, 1, 2]] as const satisfies readonly (readonly number[])[];
 /** Lebih jauh dari ini di luar ruangan berarti di balik separuh tebal tembok. */
 const JARAK_LUAR = 0.6;
 
@@ -552,7 +554,11 @@ export class RupaRuangan {
         }
       }
       const dasar = gabungPetak([lantai(l), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a)), ...(bagian.length && hias.atap ? [hias.atap(l, T)] : [])]);
-      for (const m of dasar) m.castShadow = false;
+      for (const m of dasar) {
+        m.castShadow = false;
+        // Digambar terakhir, supaya bagian yang tertutup perabot tidak dihitung dua kali.
+        m.renderOrder = 1;
+      }
       grup.add(...dasar);
       if (this.tema.rumput !== null) grup.add(...rumput(t, ruangan.benda.filter((b) => jarakPersegi(t, b.x, b.z) < 1), this.tema.rumput, a));
       if (api.length) {
@@ -714,6 +720,16 @@ export class RupaRuangan {
       g.rotation.y = o.putar;
       this.meja.add(g);
     });
+  }
+
+  /** Mengurangi lapisan kabut rendah. Yang tersisa dibuat lebih pekat supaya tebalnya tetap terasa sama. */
+  aturKabut(banyak: number): void {
+    const tampil: readonly number[] = LAPIS_KABUT[banyak - 1] ?? LAPIS_KABUT[2];
+    for (const k of this.kabut) {
+      const { lapis } = k.userData as { lapis: number };
+      k.visible = tampil.includes(lapis);
+      k.material.opacity = (0.34 - lapis * 0.08) * (1 + (LAPIS_KABUT.length - tampil.length) * 0.22);
+    }
   }
 
   /** Kabut rendah ikut berubah warna oleh anomali. */

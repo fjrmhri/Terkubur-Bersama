@@ -29,7 +29,9 @@ import type { SumberCahaya } from './rupa-ruangan';
 import { RupaRuntuh } from './rupa-runtuh';
 import { anakPanah, kapakLempar } from './rupa-senjata';
 
-const MAKS_PERCIKAN = 260;
+const MAKS_PERCIKAN = 1200;
+/** Banyak percikan yang dipakai saat angka di berkas ini ditulis. */
+const PERCIKAN_PATOKAN = 260;
 /** Peluru dari kayu dan besi: tidak menyala dan memakai bentuk bersama. */
 const BENDA = (j: JenisPeluru): j is 'panah' | 'kapak' => j === 'panah' || j === 'kapak';
 const WARNA_PELURU: Record<Exclude<JenisPeluru, 'panah'>, number> = { bola: 0xff9a4a, tanda: 0xb8e0a8, cahaya: 0xffe6a0, kapak: 0x9a9488 };
@@ -109,6 +111,7 @@ export class Efek {
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
   private berikut = 0;
+  private percikan: number = PERCIKAN_PATOKAN;
 
   constructor() {
     this.butir.frustumCulled = false;
@@ -118,6 +121,13 @@ export class Efek {
       this.butir.setColorAt(i, putih);
     }
     this.grup.add(this.butir, this.kilat);
+  }
+
+  aturPercikan(banyak: number): void {
+    this.percikan = Math.min(MAKS_PERCIKAN, banyak);
+    this.butir.count = this.percikan;
+    this.percik.length = Math.min(this.percik.length, this.percikan);
+    this.berikut %= this.percikan;
   }
 
   terima(k: Kejadian, { gore, kilatan }: Pick<Pengaturan, 'gore' | 'kilatan'>): void {
@@ -183,13 +193,15 @@ export class Efek {
 
   semburkan(x: number, y: number, z: number, banyak: number, warna: number, laju: number, besar: number, naik = 0): void {
     const c = new Color(warna);
-    for (let i = 0; i < banyak; i++) {
+    const kali = Math.min(2.4, (this.percikan / PERCIKAN_PATOKAN) ** 0.7);
+    const butir = Math.floor(banyak * kali + Math.random());
+    for (let i = 0; i < butir; i++) {
       const s = Math.random() * Math.PI * 2;
       const v = laju * (0.35 + Math.random() * 0.65);
       const t = Math.random() * 0.9;
       const lama = 0.35 + Math.random() * 0.45;
       const n = this.berikut;
-      this.berikut = (n + 1) % MAKS_PERCIKAN;
+      this.berikut = (n + 1) % this.percikan;
       this.percik[n] = {
         x, y, z, vx: Math.cos(s) * v * (1 - t * 0.5), vy: naik ? naik * (0.6 + Math.random()) : v * t, vz: Math.sin(s) * v * (1 - t * 0.5),
         sisa: lama, lama, besar: besar * (0.6 + Math.random() * 0.8), berat: naik ? -0.4 : 7,
@@ -239,6 +251,8 @@ export class Efek {
       this.q.setFromAxisAngle(letak.set(0.4, 0.7, 0.6).normalize(), p.sisa * 14 + i);
       this.butir.setMatrixAt(i, this.m.compose(letak.set(p.x, p.y, p.z), this.q, skala.setScalar(p.besar * Math.min(1, (p.sisa / p.lama) * 2))));
     }
+    this.butir.instanceMatrix.clearUpdateRanges();
+    this.butir.instanceMatrix.addUpdateRange(0, this.percikan * 16);
     this.butir.instanceMatrix.needsUpdate = true;
   }
 

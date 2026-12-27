@@ -16,6 +16,8 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
+  WebGLRenderTarget,
+  type Group,
   type Light,
   type Mesh,
 } from 'three';
@@ -40,7 +42,9 @@ import { KameraAdegan } from './kamera-adegan';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { HujanAbu } from './hujan-abu';
-import { KETAJAMAN } from '../../data/tampilan';
+import { GRAFIK, KETAJAMAN, LAMPU_DUNIA, LAMPU_TETAP, PILIH_OTOMATIS, type Mutu, type PilihanGrafik } from '../../data/tampilan';
+import { BayanganKaki, type JejakKaki } from './bayangan-kaki';
+import { JalurGambar, sebelumNada } from './jalur-gambar';
 import { Ketajaman } from './ketajaman';
 import { KumpulanLampu } from './lampu';
 import { PengukurGpu } from './pengukur-gpu';
@@ -76,7 +80,9 @@ SILUET.onBeforeCompile = (s) => {
 const PEKAT_HABIS = 1.8;
 /** Setengah lebar daerah yang dibayangi bulan di sekitar pemain. */
 const TEPI_BAYANG = 21;
-const PETA_BAYANG = 1536;
+/** Peta sebesar ini dihitung setiap bingkai. */
+const BAYANG_HALUS = 2048;
+const LEBAR_KAKI = 0.42;
 const ARAH_BULAN = new Vector3(9, 16, -6).normalize();
 const SAMPING_BULAN = new Vector3(0, 1, 0).cross(ARAH_BULAN).normalize();
 const ATAS_BULAN = ARAH_BULAN.clone().cross(SAMPING_BULAN).normalize();
@@ -107,6 +113,8 @@ export class Adegan {
   private readonly lampu = new KumpulanLampu();
   private readonly langit = new HemisphereLight();
   private readonly kabut = new FogExp2(0);
+  private readonly warnaKabut = new Color();
+  private readonly latar = new Color();
   private readonly monster = new Map<number, RupaMonster>();
   private readonly rebah = new Set<RupaMonster>();
   /** Monster yang menyamar digambar sebagai pemain yang ditirunya. */
@@ -137,7 +145,12 @@ export class Adegan {
   private guncang = 0;
   private jatuh = 0;
   /** Pilihan kenyamanan pemain. */
-  aturan: Pengaturan = PENGATURAN_AWAL;
+  private aturan: Pengaturan = PENGATURAN_AWAL;
+  private grafik: PilihanGrafik = GRAFIK.sedang;
+  private readonly jalur: JalurGambar;
+  private readonly kaki = new BayanganKaki();
+  /** Nomor tempat semua anggota tim, untuk membagi jatah lampu. */
+  private tempatAnggota: readonly number[] = [0];
   /** Uji browser mematikannya supaya hasil fotonya selalu sama. */
   readonly ketajaman = new Ketajaman();
   private bingkaiKe = 0;
@@ -152,16 +165,17 @@ export class Adegan {
   private idSaya = 0;
 
   constructor(private readonly kanvas: HTMLCanvasElement, private ruangan: Ruangan) {
-    this.penggambar = new WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' });
+    this.penggambar = new WebGLRenderer({ canvas: kanvas, powerPreference: 'high-performance' });
+    this.jalur = new JalurGambar(this.penggambar);
     this.gpu = new PengukurGpu(this.penggambar.getContext() as WebGL2RenderingContext);
     this.penggambar.toneMapping = ACESFilmicToneMapping;
     this.penggambar.toneMappingExposure = 1.15;
     this.penggambar.shadowMap.enabled = true;
     this.penggambar.shadowMap.autoUpdate = false;
     this.adegan.fog = this.kabut;
+    this.adegan.background = this.latar;
 
     this.bulan.castShadow = true;
-    this.bulan.shadow.mapSize.set(PETA_BAYANG, PETA_BAYANG);
     this.bulan.shadow.bias = -0.0015;
     this.bulan.shadow.normalBias = 0.04;
     Object.assign(this.bulan.shadow.camera, { left: -TEPI_BAYANG, right: TEPI_BAYANG, top: TEPI_BAYANG, bottom: -TEPI_BAYANG, near: 1, far: 60 });
@@ -175,7 +189,7 @@ export class Adegan {
     this.debu = this.buatDebu();
     this.kamera.add(this.tangan.grup, this.cahayaSaya);
     this.cahayaSaya.position.set(-0.3, 0.05, -0.35);
-    this.adegan.add(this.lampu.grup, this.efek.grup, this.kamera, this.debu, this.hujan.titik, this.bulan, this.bulan.target, this.langit);
+    this.adegan.add(this.lampu.grup, this.efek.grup, this.kamera, this.debu, this.hujan.titik, this.kaki.mesh, this.bulan, this.bulan.target, this.langit);
     // Jumlah lampu harus sama saat siluet digambar, supaya shader tidak diperiksa ulang setiap bingkai.
     this.adegan.traverse((o) => (o as Light).isLight && o.layers.enable(LAPIS_MONSTER));
     this.kameraAdegan = new KameraAdegan(this.adegan, this.kamera, (k) => this.efek.terima(k, this.aturan));
@@ -184,8 +198,79 @@ export class Adegan {
       this.guncang = Math.max(this.guncang, 0.8 * Math.min(1, 1 - jarak / JAUH_GUNCANG));
     };
     this.pasang(ruangan);
-    this.ukur();
+    this.aturGrafik(this.grafik);
     addEventListener('resize', () => this.ukur());
+  }
+
+  /** Memasang semua pilihan pemain. Yang grafik hanya dipasang ulang kalau berubah. */
+  terapkan(p: Pengaturan): void {
+    this.aturan = p;
+    if (JSON.stringify(p.grafik) !== JSON.stringify(this.grafik)) this.aturGrafik({ ...p.grafik });
+  }
+
+  private aturGrafik(g: PilihanGrafik): void {
+    this.grafik = g;
+    this.jalur.atur(g);
+    this.bulan.castShadow = g.bayangan > 0;
+    if (g.bayangan && this.bulan.shadow.mapSize.x !== g.bayangan) {
+      this.bulan.shadow.mapSize.set(g.bayangan, g.bayangan);
+      this.bulan.shadow.map?.dispose();
+      this.bulan.shadow.map = null;
+    }
+    this.kaki.mesh.visible = !g.bayangan;
+    this.warnaiLatar();
+    this.rupaRuangan.aturKabut(g.kabut);
+    this.efek.aturPercikan(g.percikan);
+    this.bagiLampu();
+    this.ketajaman.tunda();
+    this.bingkaiKe = 0;
+    this.ukur();
+  }
+
+  /** Jatah lampu dibagi antara lentera pemain dan api di dunia. Lentera anggota yang tidak ada tidak ikut dihitung. */
+  private bagiLampu(): void {
+    this.cahayaPemain.forEach((c, i) => (c.visible = this.tempatAnggota.includes(i)));
+    const dunia = Math.max(LAMPU_DUNIA.min, Math.min(LAMPU_DUNIA.maks, this.grafik.lampu - LAMPU_TETAP - this.tempatAnggota.length));
+    this.lampu.atur(dunia, this.grafik.bayanganApi);
+  }
+
+  private aturAnggota(anggota: readonly Anggota[]): void {
+    const tempat = [...new Set(anggota.map((a) => a.tempat % WARNA_PEMAIN.length))].sort();
+    if (!tempat.length || tempat.join() === this.tempatAnggota.join()) return;
+    this.tempatAnggota = tempat;
+    this.bagiLampu();
+  }
+
+  /** Milidetik untuk menggambar satu bingkai percobaan. Menunggu kartu grafis, jadi hanya dipanggil sekali di layar judul. */
+  ukurBeban(): number {
+    const { penggambar: p, adegan, kamera } = this;
+    const gl = p.getContext();
+    const target = new WebGLRenderTarget(PILIH_OTOMATIS.lebar, PILIH_OTOMATIS.tinggi, { samples: GRAFIK.sedang.tepi });
+    const titik = new Uint8Array(4);
+    const gambar = (n: number) => {
+      const mulai = performance.now();
+      p.setRenderTarget(target);
+      for (let i = 0; i < n; i++) p.render(adegan, kamera);
+      p.readRenderTargetPixels(target, 0, 0, 1, 1, titik);
+      return performance.now() - mulai;
+    };
+    gambar(1);
+    const kosong = gambar(1);
+    const penuh = gambar(1 + PILIH_OTOMATIS.ulang);
+    p.setRenderTarget(null);
+    target.dispose();
+    gl.flush();
+    return Math.max(0.05, (penuh - kosong) / PILIH_OTOMATIS.ulang);
+  }
+
+  /** Mutu yang seharusnya lancar di komputer ini, dari hasil `ukurBeban`. */
+  tebakMutu(ms: number): Mutu {
+    const { clientWidth: l, clientHeight: t } = this.kanvas;
+    const perkiraan = (m: 'sedang' | 'tinggi') => {
+      const rasio = Math.min(devicePixelRatio, GRAFIK[m].rasioMaks);
+      return ms * PILIH_OTOMATIS.dungeon * PILIH_OTOMATIS.biaya[m] * ((l * t * rasio * rasio) / (PILIH_OTOMATIS.lebar * PILIH_OTOMATIS.tinggi));
+    };
+    return perkiraan('tinggi') < PILIH_OTOMATIS.jatah ? 'tinggi' : perkiraan('sedang') < PILIH_OTOMATIS.jatah ? 'sedang' : 'rendah';
   }
 
   /** Mengganti seluruh isi dunia dengan tempat baru. */
@@ -201,11 +286,12 @@ export class Adegan {
     this.bingkaiKe = 0;
     this.ruangan = ruangan;
     this.rupaRuangan = new RupaRuangan(ruangan);
+    this.rupaRuangan.aturKabut(this.grafik.kabut);
     const { tema } = this.rupaRuangan;
     this.rupaObjek = new RupaSemuaObjek(ruangan, tema);
-    this.adegan.background = new Color(tema.kabut);
     this.hujan.atur(tema.hujan);
-    this.kabut.color.set(tema.kabut);
+    this.warnaKabut.set(tema.kabut);
+    this.warnaiLatar();
     this.kabut.density = this.pekat = tema.pekat;
     this.batas = null;
     this.langit.color.set(tema.langit[0]);
@@ -259,6 +345,13 @@ export class Adegan {
     this.tim = tim;
   }
 
+  /** Kabut dan langit selalu sewarna, supaya yang jauh hilang dengan cara yang sama di semua mutu. */
+  private warnaiLatar(): void {
+    this.latar.copy(this.warnaKabut);
+    if (this.grafik.efekLayar) sebelumNada(this.latar, this.penggambar.toneMappingExposure);
+    this.kabut.color.copy(this.latar);
+  }
+
   /** Kabut, langit, dan bulan berubah mengikuti anomali di tempat ini. */
   private aturSuasana(tim: KeadaanTim, pandang: number): void {
     const { tema } = this.rupaRuangan;
@@ -279,8 +372,8 @@ export class Adegan {
       this.terangBulan *= s.cahaya ?? 1;
       if (s.bulan) this.bulan.color.set(s.bulan);
     }
-    this.kabut.color.copy(kabut);
-    (this.adegan.background as Color).copy(kabut);
+    this.warnaKabut.copy(kabut);
+    this.warnaiLatar();
     this.rupaRuangan.warnaiKabut(lapisan);
   }
 
@@ -324,6 +417,7 @@ export class Adegan {
     this.hantu = false;
     this.bersihkan();
     this.cahayaSaya.intensity = 0;
+    this.aturAnggota(anggota);
     this.selaraskan(anggota.map((a) => a.id), anggota);
     const berdiri = [[-2.1, -0.9], [-0.2, -2.3], [-1.75, 0.9], [1.9, -0.9]] as const;
     for (const a of anggota) {
@@ -346,6 +440,7 @@ export class Adegan {
     const teman = dunia?.pemain.filter((p) => p.id !== idSaya) ?? [];
     const milik = dunia?.pemain.find((p) => p.id === idSaya);
     const batas = this.aturPandang(dt, saya, dunia);
+    this.aturAnggota(anggota);
     this.selaraskan(teman.map((p) => p.id), anggota);
     this.aturCermin(idSaya, anggota);
     this.cermin?.gerak(dunia?.waktu ?? 0, this.waktu, dt, this.kamera.position, batas);
@@ -563,7 +658,7 @@ export class Adegan {
   /** Bayangan mengikuti kamera dan digeser per titik peta bayangan supaya tepinya tidak berkedip. */
   private geserBulan(): void {
     const p = this.kamera.position;
-    const titik = (2 * TEPI_BAYANG) / PETA_BAYANG;
+    const titik = (2 * TEPI_BAYANG) / this.bulan.shadow.mapSize.x;
     const bulat = (v: Vector3) => Math.round(v.dot(p) / titik) * titik;
     this.bulan.target.position.copy(SAMPING_BULAN).multiplyScalar(bulat(SAMPING_BULAN)).addScaledVector(ATAS_BULAN, bulat(ATAS_BULAN)).addScaledVector(ARAH_BULAN, bulat(ARAH_BULAN));
     this.bulan.position.copy(this.bulan.target.position).addScaledVector(ARAH_BULAN, 30);
@@ -591,12 +686,20 @@ export class Adegan {
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
     this.hujan.gerak(this.waktu, this.kamera.position);
+    if (this.kaki.mesh.visible) this.kaki.atur(this.jejakKaki());
     // Bayangan bulan bergerak pelan, jadi petanya cukup dihitung setiap dua bingkai.
-    this.penggambar.shadowMap.needsUpdate = this.bingkaiKe++ % 2 === 0;
+    this.penggambar.shadowMap.needsUpdate = this.bingkaiKe++ % (this.grafik.bayangan >= BAYANG_HALUS ? 1 : 2) === 0;
     if (this.aturan.panelFps) this.gpu.mulai();
-    this.penggambar.render(this.adegan, this.kamera);
-    if (this.hantu && this.monster.size) this.gambarSiluet();
+    this.jalur.gambar(this.adegan, this.kamera, this.lampu.cahaya, this.waktu, this.hantu && this.monster.size ? () => this.gambarSiluet() : null);
     this.gpu.selesai();
+  }
+
+  private jejakKaki(): JejakKaki[] {
+    const di = (g: Group, r: number): JejakKaki => ({ x: g.position.x, y: this.lantai(g.position.x, g.position.z), z: g.position.z, r });
+    return [
+      ...[...this.monster.values()].map((m) => di(m.grup, m.lebarKaki)),
+      ...[...this.pemain.values(), ...[...this.tiruan.values()].map((t) => t.rupa)].filter((p) => p.grup.visible).map((p) => di(p.grup, LEBAR_KAKI)),
+    ];
   }
 
   /** Menggambar ulang hanya bagian monster yang tertutup benda lain. */
@@ -622,7 +725,7 @@ export class Adegan {
 
   /** Menerima lama bingkai yang sebenarnya, dalam detik. */
   catatBingkai(dt: number): void {
-    if (this.aturan.ketajamanOtomatis ? this.ketajaman.catat(dt) : this.ketajaman.skala !== 1) {
+    if (this.aturan.ketajamanOtomatis ? this.ketajaman.catat(dt, this.aturan.kunciFps || KETAJAMAN.sasaran) : this.ketajaman.skala !== 1) {
       if (!this.aturan.ketajamanOtomatis) this.ketajaman.skala = 1;
       this.ukur();
     }
@@ -630,7 +733,7 @@ export class Adegan {
 
   private ukur(): void {
     const { clientWidth: l, clientHeight: t } = this.kanvas;
-    this.penggambar.setPixelRatio(Math.min(devicePixelRatio, KETAJAMAN.rasioMaks) * this.ketajaman.skala);
+    this.penggambar.setPixelRatio(Math.min(devicePixelRatio, this.grafik.rasioMaks) * this.grafik.resolusi * this.ketajaman.skala);
     this.penggambar.setSize(l, t, false);
     this.kamera.aspect = l / Math.max(1, t);
     this.kamera.updateProjectionMatrix();

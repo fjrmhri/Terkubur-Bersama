@@ -1,15 +1,87 @@
+export const MUTU = ['rendah', 'sedang', 'tinggi', 'ultra'] as const;
+export type Mutu = (typeof MUTU)[number];
+export const NAMA_MUTU: Record<Mutu | 'khusus', string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi', ultra: 'Ultra', khusus: 'Khusus' };
+
+/** Semua yang boleh berbeda antar komputer. Jarak kabut, letak monster, dan tanda bahaya selalu sama supaya adil. */
+export interface PilihanGrafik {
+  /** Bagian dari resolusi layar. */
+  resolusi: number;
+  /** Titik gambar per titik halaman paling banyak, untuk layar beresolusi tinggi. */
+  rasioMaks: number;
+  /** Cuplikan penghalus tepi. */
+  tepi: number;
+  /** Lampu yang dihitung sekaligus, termasuk lentera semua pemain. */
+  lampu: number;
+  /** Sisi peta bayangan bulan. Nol menggantinya dengan bulatan gelap di kaki. */
+  bayangan: number;
+  /** Api yang ikut menjatuhkan bayangan. */
+  bayanganApi: number;
+  /** Lapisan kabut rendah. */
+  kabut: number;
+  percikan: number;
+  /** Pendaran, sudut gelap, cahaya yang menyebar di kabut, dan gradasi warna. */
+  efekLayar: boolean;
+}
+
+export const GRAFIK: Record<Mutu, PilihanGrafik> = {
+  rendah: { resolusi: 0.8, rasioMaks: 1, tepi: 0, lampu: 6, bayangan: 0, bayanganApi: 0, kabut: 1, percikan: 120, efekLayar: false },
+  sedang: { resolusi: 1, rasioMaks: 1.25, tepi: 2, lampu: 9, bayangan: 1024, bayanganApi: 0, kabut: 2, percikan: 260, efekLayar: false },
+  tinggi: { resolusi: 1, rasioMaks: 1.5, tepi: 4, lampu: 12, bayangan: 1536, bayanganApi: 1, kabut: 3, percikan: 600, efekLayar: true },
+  ultra: { resolusi: 1, rasioMaks: 2, tepi: 4, lampu: 12, bayangan: 2048, bayanganApi: 2, kabut: 3, percikan: 1200, efekLayar: true },
+};
+
+export type NamaPilihan = 'tepi' | 'lampu' | 'bayangan' | 'bayanganApi' | 'kabut' | 'percikan';
+export const PILIHAN: Record<NamaPilihan, { nama: string; isi: readonly (readonly [nilai: number, nama: string])[] }> = {
+  tepi: { nama: 'Penghalus tepi', isi: [[0, 'Mati'], [2, '2x'], [4, '4x']] },
+  lampu: { nama: 'Cahaya', isi: [[6, 'Sedikit'], [9, 'Sedang'], [12, 'Banyak']] },
+  bayangan: { nama: 'Bayangan bulan', isi: [[0, 'Mati'], [1024, 'Rendah'], [1536, 'Sedang'], [2048, 'Tinggi']] },
+  bayanganApi: { nama: 'Bayangan api', isi: [[0, 'Mati'], [1, '1 api'], [2, '2 api']] },
+  kabut: { nama: 'Kabut rendah', isi: [[1, 'Tipis'], [2, 'Sedang'], [3, 'Tebal']] },
+  percikan: { nama: 'Percikan', isi: [[120, 'Sedikit'], [260, 'Sedang'], [600, 'Banyak'], [1200, 'Penuh']] },
+};
+export const BATAS_RESOLUSI = { min: 0.5, maks: 1.5, langkah: 0.05 } as const;
+
+/** Lampu yang selalu ada: lentera sendiri dan kilat efek. */
+export const LAMPU_TETAP = 2;
+export const LAMPU_DUNIA = { min: 2, maks: 8 } as const;
+
+/** Nol mengikuti kecepatan layar. */
+export const KUNCI_FPS = [0, 30, 60, 90, 120, 144] as const;
+export const IRAMA_BINGKAI = {
+  /** Judul, menu, dan layar bangunan tidak butuh lebih dari ini. */
+  hemat: 30,
+  /** Selisih yang masih dianggap pembagi kecepatan layar. */
+  toleransi: 0.08,
+  /** Bingkai yang diamati untuk menebak kecepatan layar. */
+  contoh: 90,
+} as const;
+
+/** Memilih mutu saat permainan pertama kali dibuka, dari lama menggambar latar judul. */
+export const PILIH_OTOMATIS = {
+  /** Ukuran gambar percobaan. */
+  lebar: 1280,
+  tinggi: 720,
+  ulang: 4,
+  /** Dungeon lebih berat daripada latar judul. */
+  dungeon: 1.7,
+  /** Perbandingan biaya setiap mutu terhadap Sedang, dari `uji/performa.mjs`. */
+  biaya: { sedang: 1, tinggi: 2.6 },
+  /** Milidetik per bingkai yang boleh dipakai. Sisanya untuk monster, efek, dan browser. */
+  jatah: 10,
+} as const;
+
 /** Resolusi gambar turun saat komputer kewalahan, lalu naik lagi setelah lancar. Waktu dalam detik. */
 export const KETAJAMAN = {
-  /** Titik layar per titik gambar paling banyak, untuk layar beresolusi tinggi. */
-  rasioMaks: 1.5,
-  /** Bagian terkecil dari resolusi penuh. */
+  /** Bagian terkecil dari resolusi yang dipilih. */
   min: 0.55,
   turun: 0.86,
   /** Lama pengukuran sebelum memutuskan. */
   jendela: 1.2,
-  /** Rata-rata waktu per bingkai. Di atas `berat` resolusinya turun, di bawah `ringan` boleh naik. */
-  berat: 1 / 54,
-  ringan: 1 / 57,
+  /** FPS yang dikejar kalau kuncinya mengikuti layar. */
+  sasaran: 60,
+  /** Bagian dari FPS sasaran. Di bawah `berat` resolusinya turun, di atas `ringan` boleh naik. */
+  berat: 0.9,
+  ringan: 0.95,
   /** Lama lancar sebelum mencoba naik. Berlipat setiap kali percobaannya gagal. */
   tungguNaik: 8,
   tungguMaks: 120,
@@ -17,6 +89,22 @@ export const KETAJAMAN = {
   setelahPindah: 3,
   /** Kalau resolusi terkecil tidak mempercepat sebanyak ini, penyebabnya bukan resolusi. */
   bantuanMin: 0.08,
+} as const;
+
+/** Efek layar mutu Tinggi ke atas. */
+export const EFEK_LAYAR = {
+  /** Kuat pendaran, dan terang yang mulai berpendar. */
+  pijar: 0.55,
+  ambang: 0.75,
+  /** Jangkauan sudut gelap dalam meter, kuatnya, dan banyak cuplikannya. */
+  sudut: { jangkau: 0.55, kuat: 0.85, cuplikan: 10 },
+  /** Kuat cahaya api yang menyebar di kabut, inti lembutnya dalam meter persegi, dan seberapa cepat habis menurut jarak. */
+  sebar: 0.0034,
+  inti: 0.5,
+  pudar: 0.16,
+  /** Kejenuhan warna, dan terang keseluruhan. */
+  jenuh: 1.1,
+  terang: 1.02,
 } as const;
 
 /** Panel FPS. Waktu dalam detik. */

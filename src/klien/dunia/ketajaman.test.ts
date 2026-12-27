@@ -3,10 +3,10 @@ import { KETAJAMAN } from '../../data/tampilan';
 import { Ketajaman } from './ketajaman';
 
 /** Menjalankan komputer buatan yang waktu per bingkainya bergantung pada resolusi. */
-function jalankan(k: Ketajaman, detik: number, waktu: (skala: number) => number): void {
+function jalankan(k: Ketajaman, detik: number, waktu: (skala: number) => number, sasaran = 60): void {
   for (let t = 0; t < detik; ) {
-    const dt = Math.max(1 / 60, waktu(k.skala));
-    k.catat(dt);
+    const dt = Math.max(1 / sasaran, waktu(k.skala));
+    k.catat(dt, sasaran);
     t += dt;
   }
 }
@@ -23,7 +23,7 @@ describe('ketajaman gambar', () => {
     // 40 FPS pada resolusi penuh, dan hampir semuanya beban menggambar titik.
     const waktu = (s: number) => 0.004 + 0.021 * s * s;
     jalankan(k, 30, waktu);
-    expect(waktu(k.skala)).toBeLessThanOrEqual(KETAJAMAN.berat);
+    expect(waktu(k.skala)).toBeLessThanOrEqual(1 / (60 * KETAJAMAN.berat));
     expect(k.skala).toBeGreaterThan(KETAJAMAN.min);
     let ganti = 0;
     let lalu = k.skala;
@@ -47,6 +47,15 @@ describe('ketajaman gambar', () => {
     const k = new Ketajaman();
     jalankan(k, 40, () => 0.03);
     expect(k.skala).toBe(1);
+  });
+
+  it('mengikuti kunci FPS, dan memberi tahu kalau resolusi terkecil belum cukup', () => {
+    const k = new Ketajaman();
+    jalankan(k, 30, (s) => 0.03 * s * s, 30);
+    expect(k.skala).toBe(1);
+    expect(k.kewalahan).toBe(false);
+    jalankan(k, 60, (s) => 0.08 * s * s, 60);
+    expect(k.kewalahan).toBe(true);
   });
 
   it('mengabaikan bingkai pertama setelah pindah dan tab yang disembunyikan', () => {

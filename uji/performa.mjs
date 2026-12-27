@@ -1,11 +1,15 @@
 // Menghitung segitiga terbanyak dalam satu bingkai di setiap tempat, termasuk bayangan, dan membandingkannya dengan target desain.
-// Lama setiap bingkai tidak diuji, karena mesin uji menggambar tanpa kartu grafis.
+// Lama bingkai hanya dibandingkan antar mutu grafik, karena mesin uji menggambar tanpa kartu grafis.
 import assert from 'node:assert/strict';
 import { aktifkan, bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
 
 const SEGITIGA_MAKS = 150_000;
 /** Markas yang terisi sampai batas potongannya belum memenuhi target. Angka ini menjaga supaya tidak memburuk. */
 const MARKAS_PENUH_MAKS = 280_000;
+/** Cara menggambar sebelum mutu grafik ada, sebagai patokan. */
+const PATOKAN = { resolusi: 1, rasioMaks: 1.5, tepi: 4, lampu: 12, bayangan: 1536, bayanganApi: 0, kabut: 3, percikan: 260, efekLayar: false };
+/** Mutu Rendah harus memangkas sedikitnya 45% waktu patokan. */
+const RENDAH_MAKS = 0.55;
 const matikan = await nyalakanServer();
 const browser = await bukaBrowser();
 
@@ -102,6 +106,42 @@ try {
     await periksa(`wilayah ${wilayah}, ${jenis}`);
   }
   assert.deepEqual(lewat, [], 'Ada tempat yang melewati batas segitiga');
+
+  await tab.setViewportSize({ width: 960, height: 540 });
+  assert(await tab.evaluate(() => window.keTempat(4, 'tempur')));
+  await sampai('layar gelap terbuka', () => tab.evaluate(() => document.querySelector('.tirai').hidden));
+  await tunggu(900);
+  const waktu = await tab.evaluate((patokan) => {
+    const { adegan: a, pengaturan, terapkan, GRAFIK } = window.uji;
+    const p = a.penggambar;
+    const gl = p.getContext();
+    const titik = new Uint8Array(4);
+    window.requestAnimationFrame = () => 0;
+    const satu = () => {
+      const mulai = performance.now();
+      for (const r of [0, 1.57, 3.14, 4.71]) {
+        a.kamera.rotation.set(-0.05, r, 0, 'YXZ');
+        p.shadowMap.needsUpdate = false;
+        a.jalur.gambar(a.adegan, a.kamera, a.lampu.cahaya, 1, null);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, titik);
+      }
+      return (performance.now() - mulai) / 4;
+    };
+    const hasil = {};
+    for (let i = 0; i < 2; i++) for (const [nama, g] of Object.entries({ patokan, ...GRAFIK })) {
+      pengaturan.grafik = { ...g };
+      terapkan();
+      p.shadowMap.needsUpdate = true;
+      a.jalur.gambar(a.adegan, a.kamera, a.lampu.cahaya, 1, null);
+      satu();
+      hasil[nama] = Math.min(hasil[nama] ?? Infinity, satu(), satu());
+    }
+    return hasil;
+  }, PATOKAN);
+  const banding = Object.entries(waktu).map(([n, ms]) => `${n} ${Math.round((ms / waktu.patokan) * 100)}%`).join(', ');
+  assert(waktu.rendah / waktu.patokan <= RENDAH_MAKS, banding);
+  assert(waktu.sedang < waktu.patokan && waktu.sedang < waktu.tinggi, banding);
+  console.log(`LOLOS  waktu gambar terhadap patokan: ${banding}`);
   assert.deepEqual(tab.salah.filter((s) => !/ReadPixels/.test(s)), []);
 } finally {
   await browser.close();

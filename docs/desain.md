@@ -780,7 +780,16 @@ Gaya visualnya low-poly gelap dengan kabut tebal, dan rasa takut dibangun lewat 
 - **Batas usia** ditampilkan di halaman awal: pemain menyatakan berusia 21 tahun ke atas dan melihat peringatan konten.
 - **Audio** memakai suara lingkungan tiga dimensi, sehingga arah monster bisa ditebak dari suaranya.
 
-Target performa (ASUMSI): 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
+Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB.
+
+| Mutu | Isi | Waktu gambar terhadap cara lama |
+| --- | --- | --- |
+| Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 30% |
+| Sedang | Penghalus tepi 2x, 9 lampu, bayangan bulan | 92% |
+| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, dan efek layar | 212% |
+| Ultra | Seperti Tinggi, dengan bayangan lebih halus dan resolusi sampai dua kali | 221% |
+
+Mutu dipilih sendiri saat permainan pertama kali dibuka, dan setiap unsurnya bisa diubah. Jarak pandang, terang kabut, letak monster, dan tanda bahaya sama di semua mutu. FPS bisa dikunci di 30, 60, 90, 120, atau 144. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 
 ## Tampilan antarmuka
 

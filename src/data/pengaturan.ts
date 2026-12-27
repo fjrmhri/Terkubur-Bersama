@@ -1,4 +1,5 @@
 import { TOMBOL, type NamaTombol } from './kontrol';
+import { GRAFIK, type Mutu, type PilihanGrafik } from './tampilan';
 
 /** Pilihan kenyamanan di perangkat ini. Tidak memengaruhi pemain lain. */
 export interface Pengaturan {
@@ -13,6 +14,13 @@ export interface Pengaturan {
   /** 1 berarti penuh, 0 berarti mati. */
   guncangan: number;
   kilatan: number;
+  /** `khusus` berarti salah satu pilihannya diubah sendiri. */
+  mutu: Mutu | 'khusus';
+  grafik: PilihanGrafik;
+  /** Mutunya masih dipilih permainan, jadi boleh diturunkan sendiri. */
+  mutuOtomatis: boolean;
+  /** Nol mengikuti kecepatan layar. */
+  kunciFps: number;
   /** Menurunkan resolusi gambar saat komputer kewalahan. */
   ketajamanOtomatis: boolean;
   /** Angka FPS dan kartu grafis di pojok layar. */
@@ -29,6 +37,7 @@ export interface Pengaturan {
 
 export const PENGATURAN_AWAL: Pengaturan = {
   teks: 1, pandang: 74, kepekaan: 1, musik: 0.6, efek: 0.9, voice: 1, guncangan: 1, kilatan: 1,
+  mutu: 'sedang', grafik: { ...GRAFIK.sedang }, mutuOtomatis: true, kunciFps: 0,
   ketajamanOtomatis: true, panelFps: false, gore: true, kejutan: true, subtitle: true, penunjukSuara: true, petunjuk: true, tombol: { ...TOMBOL },
 };
 

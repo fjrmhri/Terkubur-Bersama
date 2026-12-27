@@ -403,3 +403,12 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Bunyi yang mirip hujan dianggap api unggun di markas dan angin di layar judul, karena pemilik belum menyebut tempatnya (ASUMSI). Kota Abu ikut dilunakkan karena letupannya serupa.
 - Tombol "Kembalikan ke awal" hanya berlaku untuk tab yang sedang dibuka, supaya pilihan di tab lain tidak ikut hilang.
 - FPS terendah dihitung dari satu persen bingkai paling lambat selama 20 detik terakhir.
+
+## Tahap 10b
+
+- Rendah menggambar langsung ke kanvas. Sedang memakai penampung 8 bit yang dianggap layar oleh three.js (`isXRRenderTarget`), supaya tidak butuh penampung HDR yang mahal. Kalau three.js diperbarui, bagian ini yang pertama diperiksa. Letaknya di `src/klien/dunia/jalur-gambar.ts`.
+- Warna langit dan kabut dibalik dulu pemetaan terangnya saat efek layar menyala. Tanpa ini yang jauh lebih mudah terlihat di mutu Tinggi, dan itu tidak adil.
+- Lentera anggota yang tidak ada tidak ikut dihitung lagi. Bermain sendirian menghemat tiga lampu di semua mutu.
+- Lantai dan atap digambar terakhir, supaya bagian yang tertutup perabot tidak dihitung dua kali.
+- Batas waktu untuk memilih mutu sendiri ada di `PILIH_OTOMATIS` dan belum pernah dicoba di kartu grafis asli (ASUMSI). Kalau ternyata terlalu berat, mutunya turun satu tingkat di balik layar gelap berikutnya, selama pemain belum memilih sendiri.
+- Judul, lobi, menu, dan layar bangunan digambar 30 FPS supaya laptop tidak cepat panas.
