@@ -327,7 +327,7 @@ export function perisai(c: Corak, id: IdSenjata): BufferGeometry[] {
   // Dinding Duri: baja gelap yang ditumbuhi duri tulang dan sulur besi.
   const duri = [[0, 0.02, 0.15], [-0.15, 0.2, 0.1], [0.15, 0.2, 0.1], [-0.13, -0.15, 0.1], [0.13, -0.15, 0.1], [0, 0.25, 0.085], [0, -0.32, 0.11], [-0.2, 0.03, 0.08], [0.2, 0.03, 0.08]] as const;
   return [logam(bidangPerisai(bawah, atas, TEPI_LAYANG, cembung, 0.018), c.logam, { ragam: 0.12 }, 0.5), bingkai(0x3a3630, 0.0155), ...pegangan,
-    ...duri.flatMap(([x, y, p]) => [halus(selongsong([[x, y, z(x) + 0.004, 0.0225, 0.0225], [x, y, z(x) - p * 0.35, 0.014, 0.014], [x, y + p * 0.06, z(x) - p, 0.0012, 0.0012]], { sisi: 7, acuan: [0, 1, 0], tutup: 'ujung' }), { warna: c.hias }, 0.9), logam(new TorusGeometry(0.0245, 0.0062, 5, 12), 0x3a3630, { posisi: [x, y, z(x) - 0.004] })]),
+    ...duri.flatMap(([x, y, p]) => [halus(selongsong([[x, y, z(x) + 0.004, 0.0225, 0.0225], [x, y, z(x) - p * 0.35, 0.014, 0.014], [x, y + p * 0.06, z(x) - p, 0.0012, 0.0012]], { sisi: 7, acuan: [0, 1, 0], tutup: 'ujung' }), { warna: c.hias }, 0.9), logam(new TorusGeometry(0.0245, 0.0062, 4, 9), 0x3a3630, { posisi: [x, y, z(x) - 0.004] })]),
     ...[0, 1].map((k) => logam(pipa(Array.from({ length: 9 }, (_, i): Titik => { const t = i / 8; const x = (k ? 1 : -1) * Math.sin(t * 6.2) * 0.17; return [x, -0.42 + t * 0.72, z(x) - 0.007]; }), 0.0062, 28, 5), 0x3a3630, {}, 1.2)), ...[-1, 1].flatMap((s) => [-0.1, 0.12, 0.3].map((y) => logam(new ConeGeometry(0.0115, 0.075, 5), 0x3a3630, { putar: [0, 0, -s * 1.35], posisi: [s * 0.3, y, z(0.27)] })))];
 }
 
@@ -387,8 +387,8 @@ function lonceng(c: Corak, id: IdSenjata): BufferGeometry[] {
     const y = 0.135 + i * 0.083;
     const t = r * 1.02;
     // Genta: bahu membulat, pinggang, lalu bibir yang melebar.
-    g.push(logam(putaran([[0.014, y + t], [r * 0.4, y + t * 0.96], [r * 0.56, y + t * 0.78], [r * 0.62, y + t * 0.42], [r * 0.78, y + t * 0.14], [r * 1.02, y], [r * 1.0, y - 0.005], [r * 0.86, y + 0.003], [r * 0.56, y + t * 0.36], [r * 0.4, y + t * 0.8]], 14), i % 2 ? c.hias : c.logam, { ragam: 0.05 }, 0.7),
-      logam(new TorusGeometry(r * 0.71, 0.0024, 4, 16).rotateX(Math.PI / 2), i % 2 ? c.logam : c.hias, { posisi: [0, y + t * 0.24, 0] }), logam(new SphereGeometry(r * 0.17, 6, 5), 0x6a6258, { posisi: [r * 0.3, y - 0.004, 0] }));
+    g.push(logam(putaran([[0.014, y + t], [r * 0.4, y + t * 0.96], [r * 0.56, y + t * 0.78], [r * 0.62, y + t * 0.42], [r * 0.78, y + t * 0.14], [r * 1.02, y], [r * 0.98, y - 0.005], [r * 0.56, y + t * 0.36], [r * 0.4, y + t * 0.8]], 11), i % 2 ? c.hias : c.logam, { ragam: 0.05 }, 0.7),
+      logam(new TorusGeometry(r * 0.71, 0.0026, 3, 11).rotateX(Math.PI / 2), i % 2 ? c.logam : c.hias, { posisi: [0, y + t * 0.24, 0] }), logam(new IcosahedronGeometry(r * 0.17, 1), 0x6a6258, { posisi: [r * 0.3, y - 0.004, 0] }));
     if (bisu && i % 2 === 0) g.push(halus(selongsong([-0.02, -0.006, 0.006, 0.02].map((k, n): Irisan => [0, y + t * 0.5 + k, 0, r * (0.68 + (n % 2) * 0.05), r * (0.68 + (n % 2) * 0.05)]), { sisi: 10 }), { warna: 0x4a4038, ragam: 0.2 }, 0.9), halus(selongsong([[r * 0.68, y + t * 0.5, 0, 0.011, 0.002], [r * 0.86, y + t * 0.1, 0.01, 0.012, 0.0018], [r * 0.8, y - 0.07, 0.004, 0.006, 0.001]], { sisi: 4 }), { warna: 0x4a4038 }));
   }
   if (id === 'pohonFajar') g.push(logam(putaran([[0, -0.007], [0.034, -0.005], [0.036, 0], [0.034, 0.005], [0, 0.007]], 18), c.hias, { putar: [Math.PI / 2, 0, 0], posisi: [0, 0.79, 0] }), ...Array.from({ length: 12 }, (_, i) => { const s = (i / 12) * Math.PI * 2; const p = i % 2 ? 0.05 : 0.076; return logam(new ConeGeometry(0.0078, p, 4), c.logam, { skala: [1, 1, 0.5], putar: [0, 0, s - Math.PI / 2], posisi: [Math.cos(s) * (0.036 + p / 2), 0.79 + Math.sin(s) * (0.036 + p / 2), 0] }); }));

@@ -29,6 +29,17 @@ function retakan(acak: () => number, petak: number): (x: number, y: number) => n
   };
 }
 
+function siapkan(data: Uint8Array<ArrayBuffer>, sisi: number): DataTexture {
+  const t = new DataTexture(data, sisi, sisi, RGBAFormat);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
 /**
  * Satu gambar kecil untuk semua permukaan, dibentuk sekali saat memuat.
  * Merah: batu dan tanah. Hijau: serat kayu. Biru: bercak besar. Alfa: goresan logam dan tenunan kain.
@@ -57,17 +68,26 @@ function buatTekstur(sisi: number): DataTexture {
     const logam = gores(u, v) * 0.5 + c(u, v) * 0.3 + 0.2 * (Math.sin(u * 402) * Math.sin(v * 402) * 0.5 + 0.5);
     data.set([batu, kayu, besar, logam].map((n) => Math.max(0, Math.min(255, Math.round(n * 255)))), (y * sisi + x) * 4);
   }
-  const t = new DataTexture(data, sisi, sisi, RGBAFormat);
-  t.wrapS = t.wrapT = RepeatWrapping;
-  t.magFilter = LinearFilter;
-  t.minFilter = LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.anisotropy = 8;
-  t.needsUpdate = true;
-  return t;
+  return siapkan(data, sisi);
+}
+
+/** Kemiringan paling curam yang disimpan di tekstur, dalam tinggi per lebar gambar. */
+const CURAM_MAKS = 64;
+/** Kemiringan batu di merah dan hijau, dan kemiringan kayu di biru dan alfa. */
+function buatMiring(asal: DataTexture): DataTexture {
+  const sisi = asal.image.width;
+  const dari = asal.image.data as Uint8Array;
+  const data = new Uint8Array(sisi * sisi * 4);
+  const di = (x: number, y: number, k: number) => dari[(((y + sisi) % sisi) * sisi + ((x + sisi) % sisi)) * 4 + k]! / 255;
+  for (let y = 0; y < sisi; y++) for (let x = 0; x < sisi; x++) {
+    const miring = [0, 1].flatMap((k) => [di(x + 1, y, k) - di(x - 1, y, k), di(x, y + 1, k) - di(x, y - 1, k)]);
+    data.set(miring.map((d) => Math.max(0, Math.min(255, Math.round((((d * sisi) / 2 / CURAM_MAKS) * 0.5 + 0.5) * 255)))), (y * sisi + x) * 4);
+  }
+  return siapkan(data, sisi);
 }
 
 const tekstur = new Map<number, DataTexture>();
+let miringBersama: DataTexture | null = null;
 export const teksturUntuk = (n: number): DataTexture => {
   const sisi = n > 2 ? 512 : 256;
   const ada = tekstur.get(sisi) ?? buatTekstur(sisi);
@@ -133,13 +153,9 @@ const RINCI = `
   float dekat = exp(-vViewPosition.z * 0.32);
   vec4 halus = texture2D(petaPermukaan, uv * 4.3 + 0.37);
   isi *= 1.0 + (mix(halus.r, halus.g, kayu) - 0.45) * 0.55 * dekat * (1.0 - logamPermukaan) * kasar;
-  // Kemiringan relief dihitung dari tekstur, jadi tetap halus saat dilihat dari dekat.
-  float e = 1.0 / 420.0;
-  vec4 tx = texture2D(petaPermukaan, uv + vec2(e, 0.0)), ty = texture2D(petaPermukaan, uv + vec2(0.0, e));
-  float tinggi = mix(t.r, t.g, kayu);
-  vec2 miring = (vec2(mix(tx.r, tx.g, kayu), mix(ty.r, ty.g, kayu)) - tinggi) / e * (SKALA * 0.02);
-  vec4 hx = texture2D(petaPermukaan, (uv + vec2(e, 0.0)) * 4.3 + 0.37), hy = texture2D(petaPermukaan, (uv + vec2(0.0, e)) * 4.3 + 0.37);
-  miring += (vec2(hx.r, hy.r) - halus.r) / e * (SKALA * 0.0032) * dekat * (1.0 - kayu * 0.5);
+  // Kemiringan relief sudah dihitung di tekstur kedua, jadi tetap halus saat dilihat dari dekat.
+  vec4 m1 = texture2D(petaMiring, uv) * 2.0 - 1.0, m2 = texture2D(petaMiring, uv * 4.3 + 0.37) * 2.0 - 1.0;
+  vec2 miring = mix(m1.xy, m1.zw, kayu) * (SKALA * ${(0.02 * CURAM_MAKS).toFixed(3)}) + mix(m2.xy, m2.zw, kayu) * (SKALA * ${(0.0138 * CURAM_MAKS).toFixed(3)}) * dekat * (1.0 - kayu * 0.5);
   miringPermukaan = miring * exp(-vViewPosition.z * 0.11) * (1.0 - logamPermukaan * 0.995) * kasar;
   uvPermukaan = uv;`;
 
@@ -179,11 +195,12 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
     const skala = (0.42 * kerapatan).toFixed(3);
     const isi = (g: string) => g.replaceAll('SKALA', skala).replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.34, 0.4, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
     s.uniforms.petaPermukaan = { value: teksturUntuk(tingkat) };
+    if (rinci) s.uniforms.petaMiring = { value: (miringBersama ??= buatMiring(teksturUntuk(tingkat))) };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vTempat;${tepi ? ' attribute vec4 tepi; varying vec4 vTepi;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTempat = position;${tepi ? ' vTepi = tepi;' : ''}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `${PEMBUKA}${tepi ? '\nvarying vec4 vTepi;' : ''}${rinci ? '\nvec2 miringPermukaan; vec2 uvPermukaan;' : ''}`)
+      .replace('#include <common>', `${PEMBUKA}${tepi ? '\nvarying vec4 vTepi;' : ''}${rinci ? '\nuniform sampler2D petaMiring; vec2 miringPermukaan; vec2 uvPermukaan;' : ''}`)
       .replace('#include <color_fragment>', `${warna}${isi(TEKSTUR)}${tepi ? TEPI.replaceAll('LEMBAP', lembap.toFixed(2)) : ''}${rinci ? isi(RINCI) : ''}
   tinggiPermukaan = isi;
   diffuseColor.rgb *= mix(1.0, (0.42 + 1.12 * isi) * (0.74 + 0.52 * besar), jauh) * (1.0 - 0.55 * logamPermukaan);
