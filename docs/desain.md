@@ -492,7 +492,7 @@ Setiap bos menguji kerja sama yang berbeda, bukan hanya damage.
 | Kepala Biara | Saat lilin padam, semua pemain harus diam lima detik. Siapa pun yang bersuara diserang. |
 | Si Penggali | Meruntuhkan arena dan merusak armor. Tim harus berpindah pilar sebelum atap jatuh. |
 | Ratu Jelaga | Membuat salinan pemain. Tim mengenali teman asli lewat voice. |
-| Raja yang Dikubur | Mengganti anomali arena setiap kali kehilangan 25% nyawa. |
+| Raja yang Dikubur | Mengganti anomali arena setiap kali kehilangan 25% nyawa, lalu meminjam mekanik bos yang sudah dikalahkan satu per satu. |
 
 Setelah tamat, tim bisa mengulang semua wilayah dengan tingkat kesulitan lebih tinggi dan anomali lebih banyak.
 
@@ -673,9 +673,9 @@ Nyawa berikut untuk satu pemain, sebelum dikalikan jumlah pemain.
 | Kepala Biara | 5.600 | 38 |
 | Si Penggali | 5.600 | 40 |
 | Ratu Jelaga | 7.800 | 46 |
-| Raja yang Dikubur | 12.500 | 60 |
+| Raja yang Dikubur | 10.500 | 54 |
 
-Nyawa bos dikalikan 1; 1,6; 2,5; dan 3,5 untuk satu sampai empat pemain, sedikit lebih tinggi dari monster biasa karena seluruh tim memukul satu sasaran. Damage bos dikalikan 0,65; 0,85; 1; dan 1, karena pemain solo tidak punya teman yang memancing atau menyembuhkan. Nyawa Ibu Akar, Kepala Biara, Si Penggali, dan Ratu Jelaga disetel dari simulasi pemain buatan sampai pertarungan berlangsung sekitar tiga sampai enam menit. Monster yang berpelindung punya lapisan tersendiri di atas nyawanya: lonceng Penjaga Lonceng 260, lonceng Lonceng Berjalan 600, dan es Pekerja Beku 130.
+Nyawa bos dikalikan 1; 1,6; 2,5; dan 3,5 untuk satu sampai empat pemain, sedikit lebih tinggi dari monster biasa karena seluruh tim memukul satu sasaran. Damage bos dikalikan 0,65; 0,85; 1; dan 1, karena pemain solo tidak punya teman yang memancing atau menyembuhkan. Nyawa semua bos disetel dari simulasi pemain buatan sampai pertarungan berlangsung sekitar tiga sampai enam menit. Monster yang berpelindung punya lapisan tersendiri di atas nyawanya: lonceng Penjaga Lonceng 260, lonceng Lonceng Berjalan 600, dan es Pekerja Beku 130.
 
 ### XP dan hasil lokasi
 

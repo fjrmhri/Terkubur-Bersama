@@ -1,4 +1,4 @@
-// Satu pemain menamatkan sebuah wilayah dari layar judul sampai segelnya terbuka.
+// Satu pemain menamatkan sebuah wilayah dari layar judul sampai segelnya terbuka, atau sampai cutscene penutup di wilayah 5.
 // Pemakaian: node uji/tamat.mjs [nomor wilayah]. Penjaga ruangan disingkirkan lewat pintu uji, sedangkan sisanya memakai tombol sungguhan.
 import assert from 'node:assert/strict';
 import { berangkat, bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
@@ -108,9 +108,10 @@ try {
   }, 40_000);
   await pakai('gerbang', 'Pergi');
   await sampai('layar hasil', async () => (await tim()).babak === 'hasil');
-  assert.equal((await tim()).adegan?.jenis, 'segel');
+  const penutup = WILAYAH === 5 ? 'penutup' : 'segel';
+  assert.equal((await tim()).adegan?.jenis, penutup);
   await tunggu(1_200);
-  await tab.screenshot({ path: `${FOLDER_GAMBAR}/segel-${WILAYAH}.png` });
+  await tab.screenshot({ path: `${FOLDER_GAMBAR}/${penutup}-${WILAYAH}.png` });
   await tab.keyboard.press('Space');
   await tab.locator('.hasil').waitFor();
   assert.ok((await tab.textContent('.hasil')).includes('Ekspedisi selesai'));
@@ -118,7 +119,7 @@ try {
   assert.equal(markas.tamat, WILAYAH);
   assert.equal(markas.wilayah, Math.min(5, WILAYAH + 1));
   assert.ok(markas.bahan.jantung >= 1);
-  lolos(`${nama} dikalahkan, segel terbuka, dan wilayah berikutnya terbuka`);
+  lolos(`${nama} dikalahkan, ${WILAYAH === 5 ? 'dan cutscene penutup diputar' : 'segel terbuka, dan wilayah berikutnya terbuka'}`);
 
   await tab.click('#ulang');
   await sampai('kembali ke markas', async () => (await tim()).tempat.jenis === 'markas');

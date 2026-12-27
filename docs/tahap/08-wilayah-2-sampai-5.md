@@ -15,6 +15,6 @@ Kerjakan satu wilayah per sesi, dengan urutan Biara Tenggelam, Tambang Beku, Kot
 
 ## Selesai jika
 
-- [ ] Wilayah berikutnya hanya terbuka setelah bosnya kalah.
-- [ ] Mekanik voice Kepala Biara dan Ratu Jelaga tetap bisa dimainkan lewat chat dan isyarat.
-- [ ] Permainan bisa ditamatkan dari awal sampai cutscene penutup.
+- [x] Wilayah berikutnya hanya terbuka setelah bosnya kalah.
+- [x] Mekanik voice Kepala Biara dan Ratu Jelaga tetap bisa dimainkan lewat chat dan isyarat.
+- [x] Permainan bisa ditamatkan dari awal sampai cutscene penutup.

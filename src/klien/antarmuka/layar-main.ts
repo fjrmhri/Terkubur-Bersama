@@ -3,7 +3,7 @@ import { durabilityMaks } from '../../bersama/armor';
 import { adalahHantu, type Armor, type Barang, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { anomaliTerasa, sifatPemain } from '../../bersama/sifat';
 import type { TandaAktif } from '../../bersama/tanda';
-import { dataAnomali } from '../../data/anomali';
+import { dataAnomali, type IdAnomali } from '../../data/anomali';
 import { dataArmor } from '../../data/armor';
 import { dataBekal, RAMUAN } from '../../data/bekal';
 import { dataMonster } from '../../data/monster';
@@ -67,6 +67,8 @@ export interface BosHud {
 /** Perintah saat bos memakai mekanik yang harus dijawab seluruh tim. */
 /** Lama peringatan tampil besar, dalam detik. */
 const LAMA_PERINGATAN_PENUH = 4;
+/** Milidetik efek anomali yang baru berlaku ikut dituliskan. */
+const LAMA_ANOMALI_BARU = 9_000;
 const PERINGATAN = {
   diam: ['Diam', 'Jangan bicara, berjalan, atau menyerang. Jongkok masih aman.'],
   runtuh: ['Atap runtuh', 'Lari ke dalam lingkaran cahaya di pilar.'],
@@ -114,6 +116,8 @@ export class LayarMain {
   private readonly iramaAktif = el('ul', { class: 'irama-aktif' });
   private readonly armor = el('p', { class: 'armor-saya', hidden: true });
   private readonly anomali = el('ul', { class: 'anomali', 'aria-label': 'Anomali' });
+  private anomaliLalu: readonly IdAnomali[] = [];
+  private redupAnomali?: ReturnType<typeof setTimeout>;
   private readonly bekal = el('ul', { class: 'bekal', 'aria-label': 'Bekal' });
   private readonly pengaruh = el('ul', { class: 'pengaruh', role: 'status' });
   private readonly tawaran = el('div', { class: 'tawaran', role: 'status' });
@@ -281,12 +285,19 @@ export class LayarMain {
   private aturAnomali(tim: KeadaanTim, idSaya: number): void {
     const terasa = anomaliTerasa(tim, idSaya);
     const bekal = tim.pemain[idSaya]?.bekal ?? [];
-    this.anomali.replaceChildren(...(tim.babak === 'dungeon' ? (tim.ekspedisi?.anomali ?? []) : []).map((a) => {
+    const berlaku = tim.babak === 'dungeon' ? (tim.ekspedisi?.anomali ?? []) : [];
+    if (berlaku.some((a) => !this.anomaliLalu.includes(a))) {
+      this.anomali.classList.add('baru');
+      clearTimeout(this.redupAnomali);
+      this.redupAnomali = setTimeout(() => this.anomali.classList.remove('baru'), LAMA_ANOMALI_BARU);
+    }
+    this.anomaliLalu = berlaku;
+    this.anomali.replaceChildren(...berlaku.map((a) => {
       const { nama, efek, penangkal } = dataAnomali(a);
       const kena = terasa.includes(a);
       const slot = penangkal ? bekal.indexOf(penangkal) : -1;
       const cara = !penangkal ? ['Tanpa penangkal'] : !kena ? [`Ditangkal ${dataBekal(penangkal).nama}`] : slot < 0 ? [`Penangkal: ${dataBekal(penangkal).nama}`] : [el('kbd', {}, String((slot + 1) % 10)), ` ${dataBekal(penangkal).nama}`];
-      return el('li', { class: kena ? 'kena' : 'ditangkal', title: efek }, el('span', {}, el('b', {}, nama), el('small', {}, ...cara)), ikonAnomali(a));
+      return el('li', { class: kena ? 'kena' : 'ditangkal', title: efek }, el('span', {}, el('b', {}, nama), el('small', { class: 'efek' }, efek), el('small', {}, ...cara)), ikonAnomali(a));
     }));
   }
 

@@ -332,3 +332,21 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 
 - Mekanik salinan dengan voice sungguhan. Tanda suara di atas kepala mengikuti batas suara mikrofon setiap pemain.
 - Keseimbangan Ratu Jelaga untuk pemain solo. Pemain buatan solo menang 5 dari 12 kali.
+
+## Tahap 8d: Takhta Kosong
+
+Semua butir berikut (ASUMSI) kecuali ditandai lain.
+
+- Wilayah ini punya delapan ruangan umum dan satu arena bos, bukan tiga belas, karena hanya ada tiga dungeon tanpa cabang. Tidak ada area panen, altar, atau pedagang di sana. Monsternya diambil dari empat wilayah sebelumnya.
+- Raja punya empat fase. Setiap fase memilih satu dari dua anomali, dan anomali yang sudah muncul tidak diulang. Fase kesatu Rawa Darah atau Kabut Racun, kedua Dinding Bertelinga atau Gelap Total, ketiga Beku atau Karat, keempat Cermin Terkutuk atau Kabut Racun.
+- Setiap fase juga meminjam mekanik bos lama: akar yang mengikat, lilin yang padam, atap yang runtuh, lalu salinan pemain.
+- Anomali fase pertama terlihat di peta sebelum berangkat. Anomali fase berikutnya diumumkan saat berganti, lengkap dengan efek dan penangkalnya di pojok kanan atas.
+- Nyawa Raja turun dari 12.500 menjadi 10.500 dan damage pukulannya dari 60 menjadi 54, karena pemain buatan solo tidak pernah menang dalam 12 percobaan. Sesudahnya mereka menang 22 dari 36 kali: solo 5 dari 12, berdua 6 dari 12, dan berempat 11 dari 12.
+- Mengalahkan Raja untuk kedua kalinya memberi Serpihan Jantung, sama seperti mini boss wilayah lain. Jantung utuh muncul lagi lewat Tingkat Kutukan.
+- Ruang takhta "berubah bentuk" diwujudkan lewat anomali, kabut, dan cahaya yang berganti di tengah pertarungan. Dindingnya sendiri tidak berpindah, supaya pemain tidak terjebak di dalam tembok.
+- Cutscene penutup: jantung raja dikeluarkan, napas yang diambilnya pulang, segel padam, raja dimakamkan dengan nama di samping anaknya, lalu para penggali melihat pagi. Satu detak terakhir di bawah tanah mengantar ke Tingkat Kutukan.
+
+### Yang belum teruji
+
+- Keseimbangan Raja dengan pemain sungguhan, terutama solo dan berdua.
+- Rasa pertarungan saat anomali berganti di tengah gelap.
