@@ -780,7 +780,7 @@ Gaya visualnya low-poly gelap dengan kabut tebal, dan rasa takut dibangun lewat 
 - **Batas usia** ditampilkan di halaman awal: pemain menyatakan berusia 21 tahun ke atas dan melihat peringatan konten.
 - **Audio** memakai suara lingkungan tiga dimensi, sehingga arah monster bisa ditebak dari suaranya.
 
-Target performa (ASUMSI): 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB.
+Target performa (ASUMSI): 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 
 ## Tampilan antarmuka
 

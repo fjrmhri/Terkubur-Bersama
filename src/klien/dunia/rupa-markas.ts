@@ -6,9 +6,9 @@ import { selesai, sudutPutar, type Potongan } from '../../bersama/bangun';
 import type { KeadaanSantai } from '../../bersama/santai';
 import type { Titik3 } from '../../bersama/suara';
 import { KAPAK } from '../../data/hadiah';
-import type { IdBangunan, IdPotongan } from '../../data/markas';
+import { HIASAN, type IdBangunan, type IdPotongan } from '../../data/markas';
 import type { PerubahanBangunan } from '../jaringan/markas';
-import { BAHAN_DASAR, gabung, olah } from './bentuk';
+import { BAHAN_DASAR, buangSisi, gabung, olah } from './bentuk';
 import { BAHAN_API, batangLilin, kedip, LIDAH_API, type SumberCahaya } from './rupa-ruangan';
 import { kapakLempar } from './rupa-senjata';
 
@@ -55,17 +55,21 @@ function pagar(l: number, x: number, z: number, tegak: boolean): BufferGeometry[
 const atapJerami = (l: number, d: number, tinggi: number, z = 0): BufferGeometry[] => [-1, 1].flatMap((s) =>
   Array.from({ length: 4 }, (_, i) => olah(new BoxGeometry(l + 0.4, 0.12, d / 5.6), { warna: i % 2 ? JERAMI : 0x74602f, goyang: 0.035, ragam: 0.3, putar: [s * 0.55, 0, 0], posisi: [0, tinggi + 0.95 - i * 0.24, z + s * (0.2 + i * (d / 7))] })));
 
+/** Sisi papan dan batu yang saling menempel, serta sisi bawahnya, tidak pernah terlihat. */
+const rapat = (potongan: BufferGeometry[], bawah: number): BufferGeometry[] => potongan.map((g) => buangSisi(g, (n, t) =>
+  (Math.abs(n.x) > 0.8 && Math.abs(t.x) < 0.9) || (Math.abs(n.z) > 0.8 && Math.abs(t.z) < 0.9 && t.y < 0.2) || (n.y < -0.8 && t.y < bawah)));
+
 /** Bentuk satu potongan. Bangunan berubah menurut tingkatnya. Sisi depannya menghadap +z. */
 function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
   const a: Acak = buatAcak(jenis.length * 97 + tingkat);
   const n = (min: number, maks: number) => min + (maks - min) * a();
   switch (jenis) {
     case 'fondasi':
-      return Array.from({ length: 9 }, (_, i) => kotak(i % 2 ? BATU : BATU_GELAP, 0.65, 0.2, 0.65, ((i % 3) - 1) * 0.667, 0, (Math.floor(i / 3) - 1) * 0.667, { goyang: 0.02 }));
+      return rapat(Array.from({ length: 9 }, (_, i) => kotak(i % 2 ? BATU : BATU_GELAP, 0.65, 0.2, 0.65, ((i % 3) - 1) * 0.667, 0, (Math.floor(i / 3) - 1) * 0.667, { goyang: 0.02 })), 0.1);
     case 'lantai':
-      return papan(KAYU, 2, 0.2, 2, 0, 0, 0, 6);
+      return rapat(papan(KAYU, 2, 0.2, 2, 0, 0, 0, 6), -1);
     case 'dinding':
-      return [...papan(KAYU, 2, 3, 0.14, 0, 0, 0, 6), kotak(KAYU_GELAP, 2, 0.16, 0.2, 0, 0.1, 0), kotak(KAYU_GELAP, 2, 0.16, 0.2, 0, 2.74, 0)];
+      return [...rapat(papan(KAYU, 2, 3, 0.14, 0, 0, 0, 6), 0.1), kotak(KAYU_GELAP, 2, 0.16, 0.2, 0, 0.1, 0), kotak(KAYU_GELAP, 2, 0.16, 0.2, 0, 2.74, 0)];
     case 'pintu':
       return [
         kotak(KAYU, 0.38, 3, 0.14, -0.8, 0, 0), kotak(KAYU, 0.38, 3, 0.14, 0.8, 0, 0), kotak(KAYU, 1.24, 0.58, 0.14, 0, 2.42, 0),
@@ -320,12 +324,34 @@ const NYALA: Partial<Record<IdPotongan, Nyala>> = {
 const BAHAN_RANCANGAN = new MeshBasicMaterial({ color: 0xd9a441, transparent: true, opacity: 0.2, depthWrite: false, fog: false });
 
 /** Semua potongan sejenis digambar dalam satu perintah gambar. */
+/** Potongan sejenis di satu petak digambar sekali jalan. Petak yang tidak terlihat dilewati. */
+const SISI_PETAK = 14;
+/** Hiasan di petak yang lebih jauh dari ini hampir hilang di balik kabut dan dinding. */
+const JARAK_HIASAN = 27;
+/** Terlalu rendah untuk menjatuhkan bayangan yang terlihat. */
+const REBAH: ReadonlySet<IdPotongan> = new Set(['fondasi', 'tikar', 'lilin']);
+
 class Kumpulan {
   mesh: InstancedMesh | null = null;
   readonly isi = new Map<number, Potongan>();
   kotor = false;
 
-  constructor(private readonly grup: Group, private readonly bentuk: BufferGeometry, private readonly bahan: Material, private readonly bayangan: boolean) {}
+  constructor(
+    private readonly grup: Group,
+    private readonly bentuk: BufferGeometry,
+    private readonly bahan: Material,
+    private readonly jadi: boolean,
+    private readonly bayangan: boolean,
+    /** Titik tengah petaknya, hanya untuk hiasan yang boleh disembunyikan dari jauh. */
+    private readonly hiasan: { x: number; z: number } | null,
+  ) {}
+
+  tampil(mata: { x: number; z: number }): void {
+    if (!this.mesh) return;
+    const jauh = this.hiasan ? Math.hypot(this.hiasan.x - mata.x, this.hiasan.z - mata.z) : 0;
+    this.mesh.visible = this.isi.size > 0 && jauh < JARAK_HIASAN;
+    this.mesh.castShadow = this.jadi && this.bayangan && jauh < SISI_PETAK;
+  }
 
   susun(): void {
     this.kotor = false;
@@ -333,14 +359,14 @@ class Kumpulan {
       this.buang();
       if (!this.isi.size) return;
       this.mesh = new InstancedMesh(this.bentuk, this.bahan, Math.ceil(this.isi.size * 1.5) + 2);
-      this.mesh.castShadow = this.mesh.receiveShadow = this.bayangan;
-      this.mesh.frustumCulled = false;
+      this.mesh.receiveShadow = this.jadi;
       this.grup.add(this.mesh);
     }
     let i = 0;
     for (const p of this.isi.values()) this.mesh.setMatrixAt(i++, letak(p));
     this.mesh.count = i;
     this.mesh.instanceMatrix.needsUpdate = true;
+    if (i) this.mesh.computeBoundingSphere();
   }
 
   buang(): void {
@@ -429,8 +455,11 @@ export class RupaMarkas {
     this.hantu.material.color.set(boleh ? 0x9fc27a : 0xc8452f);
   }
 
-  gerak(waktu: number, pemain: readonly (Titik3 & { id: number })[]): void {
-    for (const k of this.kumpulan.values()) if (k.kotor) k.susun();
+  gerak(waktu: number, pemain: readonly (Titik3 & { id: number })[], mata: { x: number; z: number }): void {
+    for (const k of this.kumpulan.values()) {
+      if (k.kotor) k.susun();
+      k.tampil(mata);
+    }
     if (this.apiKotor) this.susunApi();
     const m = new Matrix4();
     this.lidah.forEach((l, i) => this.api!.setMatrixAt(i, m.makeScale(l.besar, l.besar * kedip(waktu, l.fase) * 1.05, l.besar).setPosition(l.x, l.y, l.z)));
@@ -476,9 +505,10 @@ export class RupaMarkas {
 
   private kumpulanDari(p: Potongan): Kumpulan {
     const jadi = selesai(p);
-    const kunci = `${this.kunci(p.jenis)}:${jadi}`;
+    const [i, j] = [Math.floor(p.x / SISI_PETAK), Math.floor(p.z / SISI_PETAK)];
+    const kunci = `${this.kunci(p.jenis)}:${jadi}:${i}:${j}`;
     let k = this.kumpulan.get(kunci);
-    if (!k) this.kumpulan.set(kunci, (k = new Kumpulan(this.grup, this.ambilBentuk(p.jenis), jadi ? BAHAN_DASAR : BAHAN_RANCANGAN, jadi)));
+    if (!k) this.kumpulan.set(kunci, (k = new Kumpulan(this.grup, this.ambilBentuk(p.jenis), jadi ? BAHAN_DASAR : BAHAN_RANCANGAN, jadi, !REBAH.has(p.jenis), p.jenis in HIASAN ? { x: (i + 0.5) * SISI_PETAK, z: (j + 0.5) * SISI_PETAK } : null)));
     return k;
   }
 

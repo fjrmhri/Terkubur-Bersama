@@ -373,3 +373,22 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - `npm run zip-rilis` menolak berjalan tanpa `VITE_ALAMAT_SERVER`, karena permainan di itch.io tidak punya server sendiri. Alamat server tidak ditulis di repo.
 - Halaman kredit menyebut `fjrmhri` sebagai pembuat. Namanya ada di `src/data/kredit.ts`.
 - Kursor yang gagal terkunci tiga kali berturut-turut dianggap ditolak bingkai itch.io, lalu tautan ke tab baru muncul.
+
+### Performa
+
+- Segitiga terbanyak dalam satu bingkai pada 1080p, termasuk bayangan, diukur `uji/performa.mjs`. Kolom "sebelum" untuk ruang tempur diukur setelah pemecahan petak, jadi beban awalnya lebih besar lagi.
+
+  | Tempat | Sebelum | Sesudah |
+  | --- | --- | --- |
+  | Markas tim baru | 243.716 | 133.910 |
+  | Markas penuh 1.500 potongan | 476.852 | 267.070 |
+  | Ruang tempur Kota Abu | 322.851 | 137.875 |
+  | Ruang tempur Takhta Kosong | 269.511 | 142.870 |
+  | Arena Ratu Jelaga | 180.188 | 58.773 |
+  | Arena Raja yang Dikubur | 164.346 | 71.542 |
+
+- Markas yang terisi sampai 1.500 potongan masih di atas target 150.000. Kalau FPS-nya turun di laptop, langkah pertama adalah menurunkan batas potongan di `BANGUN.maksPotongan`.
+- Ruangan digambar per petak 12 meter dan bangunan markas per petak 14 meter, jadi yang di belakang pemain dilewati. Hiasan markas yang lebih jauh dari 27 meter disembunyikan. Sisi luar tembok dibuang, dan hiasan yang menempel di tembok tidak menjatuhkan bayangan.
+- Bayangan bulan dihitung setiap dua bingkai.
+- Resolusi turun kalau rata-rata waktu per bingkai di atas 18,5 milidetik. Kalau resolusi terkecil pun tidak menolong, gambarnya kembali tajam karena penyebabnya bukan resolusi.
+- FPS di laptop belum terukur (UNKNOWN), karena mesin uji tidak punya kartu grafis.

@@ -465,6 +465,7 @@ let bingkaiLalu = performance.now();
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
   const dt = Math.min(0.1, Math.max(0, (kini - bingkaiLalu) / 1000));
+  if (uji === null) adegan.catatBingkai(Math.max(0, (kini - bingkaiLalu) / 1000));
   bingkaiLalu = kini;
   const teks = sesi ? teksStatus(terputus, sesi.statusHost()) : '';
   if (pemberitahuan.textContent !== teks) pemberitahuan.textContent = teks;

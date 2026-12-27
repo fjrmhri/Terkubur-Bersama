@@ -39,6 +39,8 @@ import { KameraAdegan } from './kamera-adegan';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { HujanAbu } from './hujan-abu';
+import { KETAJAMAN } from '../../data/tampilan';
+import { Ketajaman } from './ketajaman';
 import { KumpulanLampu } from './lampu';
 import { RupaMarkas } from './rupa-markas';
 import { RupaSemuaObjek } from './rupa-objek';
@@ -134,6 +136,9 @@ export class Adegan {
   private jatuh = 0;
   /** Pilihan kenyamanan pemain. */
   aturan: Pengaturan = PENGATURAN_AWAL;
+  /** Uji browser mematikannya supaya hasil fotonya selalu sama. */
+  readonly ketajaman = new Ketajaman();
+  private bingkaiKe = 0;
   private readonly kameraAdegan: KameraAdegan;
   /** Sisa waktu semua nyala api padam, dan seberapa redup dunia saat ini. */
   private sisaPadam = 0;
@@ -148,6 +153,7 @@ export class Adegan {
     this.penggambar.toneMapping = ACESFilmicToneMapping;
     this.penggambar.toneMappingExposure = 1.15;
     this.penggambar.shadowMap.enabled = true;
+    this.penggambar.shadowMap.autoUpdate = false;
     this.adegan.fog = this.kabut;
 
     this.bulan.castShadow = true;
@@ -187,6 +193,8 @@ export class Adegan {
     this.bersihkan();
     this.lampu.kosongkan();
     this.sisaPadam = 0;
+    this.ketajaman.tunda();
+    this.bingkaiKe = 0;
     this.ruangan = ruangan;
     this.rupaRuangan = new RupaRuangan(ruangan);
     const { tema } = this.rupaRuangan;
@@ -338,7 +346,7 @@ export class Adegan {
     this.aturCermin(idSaya, anggota);
     this.cermin?.gerak(dunia?.waktu ?? 0, this.waktu, dt, this.kamera.position, batas);
     for (const p of teman) this.gerakTeman(p, dt, batas);
-    this.markas?.gerak(this.waktu, dunia?.pemain ?? []);
+    this.markas?.gerak(this.waktu, dunia?.pemain ?? [], this.kamera.position);
     this.gerakMonster(dt, dunia, anggota, batas);
     this.efek.gerak(dt, this.waktu);
     this.gerakKamera(dt, saya, milik?.terang ?? 0);
@@ -355,7 +363,7 @@ export class Adegan {
     this.aturFov(dt, 58);
     this.selaraskan(dunia?.pemain.map((p) => p.id) ?? [], anggota);
     for (const p of dunia?.pemain ?? []) this.gerakTeman(p, dt, Infinity);
-    this.markas?.gerak(this.waktu, dunia?.pemain ?? []);
+    this.markas?.gerak(this.waktu, dunia?.pemain ?? [], this.kamera.position);
     this.gerakMonster(dt, lihat, anggota, Infinity);
     this.efek.gerak(dt, this.waktu);
     this.cahayaSaya.color.set(a.jenis === 'wilayah' ? 0xa9c0a0 : CAHAYA_LENTERA);
@@ -579,6 +587,8 @@ export class Adegan {
     this.debu.position.copy(this.kamera.position);
     this.debu.rotation.y = this.waktu * 0.02;
     this.hujan.gerak(this.waktu, this.kamera.position);
+    // Bayangan bulan bergerak pelan, jadi petanya cukup dihitung setiap dua bingkai.
+    this.penggambar.shadowMap.needsUpdate = this.bingkaiKe++ % 2 === 0;
     this.penggambar.render(this.adegan, this.kamera);
     if (this.hantu && this.monster.size) this.gambarSiluet();
   }
@@ -587,7 +597,7 @@ export class Adegan {
   private gambarSiluet(): void {
     const { adegan, kamera, penggambar } = this;
     const latar = adegan.background;
-    penggambar.autoClear = penggambar.shadowMap.autoUpdate = false;
+    penggambar.autoClear = false;
     adegan.background = null;
     adegan.overrideMaterial = SILUET;
     kamera.layers.set(LAPIS_MONSTER);
@@ -595,12 +605,20 @@ export class Adegan {
     kamera.layers.set(0);
     adegan.overrideMaterial = null;
     adegan.background = latar;
-    penggambar.autoClear = penggambar.shadowMap.autoUpdate = true;
+    penggambar.autoClear = true;
+  }
+
+  /** Menerima lama bingkai yang sebenarnya, dalam detik. */
+  catatBingkai(dt: number): void {
+    if (this.aturan.ketajamanOtomatis ? this.ketajaman.catat(dt) : this.ketajaman.skala !== 1) {
+      if (!this.aturan.ketajamanOtomatis) this.ketajaman.skala = 1;
+      this.ukur();
+    }
   }
 
   private ukur(): void {
     const { clientWidth: l, clientHeight: t } = this.kanvas;
-    this.penggambar.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    this.penggambar.setPixelRatio(Math.min(devicePixelRatio, KETAJAMAN.rasioMaks) * this.ketajaman.skala);
     this.penggambar.setSize(l, t, false);
     this.kamera.aspect = l / Math.max(1, t);
     this.kamera.updateProjectionMatrix();

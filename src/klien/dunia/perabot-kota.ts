@@ -1,7 +1,7 @@
 import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from 'three';
 import type { Benda, Titik } from '../../bersama/ruangan';
 import { olah } from './bentuk';
-import { antara, letakkan, type Acak, type Perabot, type Persegi } from './perabot';
+import { antara, letakkan, tanpaPunggung, type Acak, type Perabot, type Persegi } from './perabot';
 import { akarLancip } from './rupa-dasar';
 import type { Tema } from './tema';
 
@@ -18,8 +18,8 @@ const BARA = [0xff7a2a, 0xe04a18, 0xffa040] as const;
 
 type Muka = { potongan: BufferGeometry[]; menyala: BufferGeometry[] };
 /** Perabot kota selalu punya bagian yang menyala. */
-type PerabotKota = Perabot & { menyala: BufferGeometry[] };
-const kosongkan = (): PerabotKota => ({ potongan: [], api: [], menyala: [], cahaya: [] });
+type PerabotKota = Perabot & { menyala: BufferGeometry[]; tempelan: BufferGeometry[] };
+const kosongkan = (): PerabotKota => ({ potongan: [], tempelan: [], api: [], menyala: [], cahaya: [] });
 
 /** Satu jendela di titik nol, menghadap +z. Sebagian gelap, dan sesekali ada yang berdiri di baliknya. */
 function jendela(a: Acak, m: Muka, x: number, y: number, l: number, h: number, t: Tema): void {
@@ -137,7 +137,7 @@ export function dindingKota(b: Benda, a: Acak, t: Tema): PerabotKota {
   for (const s of sisi) {
     if (s.p < 1.5) continue;
     const muka = mukaRumah(s.p, b.tinggi, a, t);
-    hasil.potongan.push(...letakkan(muka.potongan, b.x + s.x, b.z + s.z, s.putar));
+    hasil.tempelan.push(...letakkan(muka.potongan.map(tanpaPunggung), b.x + s.x, b.z + s.z, s.putar));
     hasil.menyala.push(...letakkan(muka.menyala, b.x + s.x, b.z + s.z, s.putar));
   }
   const mendatar = b.lebar >= b.dalam;

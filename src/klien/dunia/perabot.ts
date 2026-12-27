@@ -1,7 +1,7 @@
 import { BoxGeometry, type BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, SphereGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
 import type { Benda, Titik } from '../../bersama/ruangan';
 import { TINGGI_TEMBOK } from '../../bersama/dungeon';
-import { olah, warnaiTitik } from './bentuk';
+import { buangSisi, olah, warnaiTitik } from './bentuk';
 import type { Tema } from './tema';
 
 export type Acak = () => number;
@@ -10,6 +10,8 @@ export const antara = (a: Acak, min: number, maks: number) => min + (maks - min)
 
 export interface Perabot {
   potongan: BufferGeometry[];
+  /** Hiasan yang menempel di tembok. Bayangannya tidak terlihat, jadi tidak dihitung. */
+  tempelan?: BufferGeometry[];
   /** Letak nyala lilin di perabot ini. */
   api: [number, number, number][];
   /** Bagian yang terang sendiri, misalnya kaca jendela dan bara. */
@@ -21,6 +23,9 @@ export interface Perabot {
 /** Memutar lalu meletakkan potongan yang dibuat di titik nol. */
 export const letakkan = (potongan: BufferGeometry[], x: number, z: number, putar: number, skala = 1): BufferGeometry[] =>
   potongan.map((g) => g.scale(skala, skala, skala).rotateY(putar).translate(x, 0, z));
+
+/** Membuang sisi yang menghadap tembok dari hiasan yang dibuat menghadap +z. */
+export const tanpaPunggung = (g: BufferGeometry): BufferGeometry => buangSisi(g, (n) => n.z < -0.7);
 
 /** Patung biarawan bertudung di atas alas. Sebagian memegang lilin, sebagian sudah kehilangan kepala. */
 export function patung(b: Benda, a: Acak, t: Tema): Perabot {

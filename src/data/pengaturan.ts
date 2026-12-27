@@ -13,6 +13,8 @@ export interface Pengaturan {
   /** 1 berarti penuh, 0 berarti mati. */
   guncangan: number;
   kilatan: number;
+  /** Menurunkan resolusi gambar saat komputer kewalahan. */
+  ketajamanOtomatis: boolean;
   gore: boolean;
   /** Suara mendadak yang keras. */
   kejutan: boolean;
@@ -25,11 +27,11 @@ export interface Pengaturan {
 
 export const PENGATURAN_AWAL: Pengaturan = {
   teks: 1, pandang: 74, kepekaan: 1, musik: 0.6, efek: 0.9, voice: 1, guncangan: 1, kilatan: 1,
-  gore: true, kejutan: true, subtitle: true, penunjukSuara: true, petunjuk: true, tombol: { ...TOMBOL },
+  ketajamanOtomatis: true, gore: true, kejutan: true, subtitle: true, penunjukSuara: true, petunjuk: true, tombol: { ...TOMBOL },
 };
 
 export type NamaGeser = 'teks' | 'pandang' | 'kepekaan' | 'musik' | 'efek' | 'voice' | 'guncangan' | 'kilatan';
-export type NamaSakelar = 'gore' | 'kejutan' | 'subtitle' | 'penunjukSuara' | 'petunjuk';
+export type NamaSakelar = 'ketajamanOtomatis' | 'gore' | 'kejutan' | 'subtitle' | 'penunjukSuara' | 'petunjuk';
 
 export const GESER: Record<NamaGeser, { nama: string; min: number; maks: number; langkah: number; satuan: 'persen' | 'derajat' }> = {
   teks: { nama: 'Ukuran teks', min: 0.85, maks: 1.4, langkah: 0.05, satuan: 'persen' },
@@ -43,6 +45,7 @@ export const GESER: Record<NamaGeser, { nama: string; min: number; maks: number;
 };
 
 export const SAKELAR: Record<NamaSakelar, { nama: string; keterangan: string }> = {
+  ketajamanOtomatis: { nama: 'Ketajaman otomatis', keterangan: 'Gambar sedikit kabur saat komputer kewalahan, supaya gerakannya tetap mulus.' },
   gore: { nama: 'Tampilkan darah', keterangan: 'Kalau mati, luka monster memercikkan debu.' },
   kejutan: { nama: 'Suara mengejutkan', keterangan: 'Kalau mati, bunyi keras yang mendadak dipelankan.' },
   subtitle: { nama: 'Subtitle bunyi', keterangan: 'Bunyi penting ditulis di layar.' },

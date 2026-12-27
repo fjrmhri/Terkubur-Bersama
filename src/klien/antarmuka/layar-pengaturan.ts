@@ -4,7 +4,7 @@ import { el, tombol } from './unsur';
 
 const KELOMPOK: readonly { judul: string; geser: NamaGeser[]; sakelar: NamaSakelar[] }[] = [
   { judul: 'Suara', geser: ['musik', 'efek', 'voice'], sakelar: ['kejutan', 'subtitle', 'penunjukSuara'] },
-  { judul: 'Tampilan', geser: ['teks', 'pandang', 'kepekaan', 'guncangan', 'kilatan'], sakelar: ['gore', 'petunjuk'] },
+  { judul: 'Tampilan', geser: ['teks', 'pandang', 'kepekaan', 'guncangan', 'kilatan'], sakelar: ['ketajamanOtomatis', 'gore', 'petunjuk'] },
 ];
 /** Tombol yang tidak boleh dipakai: Ctrl + W menutup tab, dan Esc selalu membuka menu. */
 const TERLARANG = /^(Control|Meta|Escape|F\d|Digit|Numpad\d|Enter)/;

@@ -1,7 +1,7 @@
 import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, IcosahedronGeometry, LatheGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2 } from 'three';
 import type { Benda, JenisBagian } from '../../bersama/ruangan';
-import { olah, warnaiTitik } from './bentuk';
-import { antara, letakkan, type Acak, type Perabot, type Persegi } from './perabot';
+import { buangSisi, olah, warnaiTitik } from './bentuk';
+import { antara, letakkan, tanpaPunggung, type Acak, type Perabot, type Persegi } from './perabot';
 import { akarLancip } from './rupa-dasar';
 import type { Tema } from './tema';
 
@@ -16,8 +16,8 @@ const HITAM = 0x060507;
 /** Dinding balairung lebih tinggi dari tembok wilayah lain, dan tertutup langit-langit. */
 const TINGGI = 6.3;
 
-type PerabotTakhta = Perabot & { menyala: BufferGeometry[]; cahaya: [number, number, number, number][] };
-const kosongkan = (): PerabotTakhta => ({ potongan: [], api: [], menyala: [], cahaya: [] });
+type PerabotTakhta = Perabot & { menyala: BufferGeometry[]; tempelan: BufferGeometry[]; cahaya: [number, number, number, number][] };
+const kosongkan = (): PerabotTakhta => ({ potongan: [], tempelan: [], api: [], menyala: [], cahaya: [] });
 const profil = (titik: [number, number][], sisi: number) => new LatheGeometry(titik.map(([r, y]) => new Vector2(r, y)), sisi);
 
 /** Mahkota yang tertutup kain: lambang Raja yang dikubur. */
@@ -109,6 +109,8 @@ export function dindingTakhta(b: Benda, a: Acak, t: Tema): PerabotTakhta {
     const n = Math.max(1, Math.round(panjang / 2.1));
     for (let i = 0; i < n; i++) balok(panjang / n + 0.05, TINGGI / 4 + 0.05, tebal, ((i + 0.5) / n - 0.5) * panjang, y + TINGGI / 8, new Color(a() < 0.4 ? t.batuGelap : t.batu).multiplyScalar(antara(a, 0.75, 1.05)));
   }
+  // Balok-balok ini saling tumpang tindih, jadi hanya muka dan kedua ujung temboknya yang terlihat.
+  for (const g of badan) buangSisi(g, (n, t) => Math.abs(n.y) > 0.8 || (Math.abs(n.x) > 0.8 && Math.abs(t.x) < panjang / 2 - 0.1));
   balok(panjang + 0.02, 0.42, tebal + 0.16, 0, 0.21, t.batuGelap);
   balok(panjang + 0.02, 0.05, tebal + 0.19, 0, 0.45, EMAS_KUSAM, 0.006);
   balok(panjang + 0.02, 0.07, tebal + 0.12, 0, 4.05, EMAS, 0.006);
@@ -150,7 +152,7 @@ export function dindingTakhta(b: Benda, a: Acak, t: Tema): PerabotTakhta {
       const x = ((i + 0.5) / petak - 0.5) * panjang;
       const arah = putar + sisi * Math.PI;
       const geser = (g: BufferGeometry) => g.translate(sisi ? -x : x, 0, tebal / 2);
-      hasil.potongan.push(...letakkan(muka.potongan.map(geser), b.x, b.z, arah));
+      hasil.tempelan.push(...letakkan(muka.potongan.map((g) => geser(tanpaPunggung(g))), b.x, b.z, arah));
       hasil.menyala.push(...letakkan(muka.menyala.map(geser), b.x, b.z, arah));
       if (!lilin) continue;
       const letak = (dx: number, dz: number): [number, number] => {

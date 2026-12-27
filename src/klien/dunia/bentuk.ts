@@ -5,7 +5,7 @@ import {
   Mesh,
   MeshLambertMaterial,
   Vector3,
-  type BufferGeometry,
+  BufferGeometry,
   CanvasTexture,
   type ColorRepresentation,
   type Material,
@@ -101,6 +101,63 @@ export function gabung(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Membuang segitiga yang tidak akan terlihat. `buang` menerima arah hadap dan titik tengahnya. */
+export function buangSisi(g: BufferGeometry, buang: (arah: Vector3, tengah: Vector3) => boolean): BufferGeometry {
+  const [arah, titik] = [g.getAttribute('normal'), g.getAttribute('position')];
+  const [n, t] = [new Vector3(), new Vector3()];
+  const sisa: number[] = [];
+  for (let i = 0; i < titik.count; i += 3) {
+    n.fromBufferAttribute(arah as BufferAttribute, i);
+    t.set(0, 0, 0);
+    for (let k = i; k < i + 3; k++) t.set(t.x + titik.getX(k) / 3, t.y + titik.getY(k) / 3, t.z + titik.getZ(k) / 3);
+    if (!buang(n, t)) sisa.push(i, i + 1, i + 2);
+  }
+  for (const [nama, a] of Object.entries(g.attributes)) {
+    const isi = new Float32Array(sisa.length * a.itemSize);
+    sisa.forEach((i, ke) => isi.set((a.array as Float32Array).subarray(i * a.itemSize, (i + 1) * a.itemSize), ke * a.itemSize));
+    g.setAttribute(nama, new BufferAttribute(isi, a.itemSize));
+  }
+  return g;
+}
+
+/** Menerima titik tengah dan puncak sebuah segitiga. */
+export type Saringan = (x: number, z: number, puncak: number) => boolean;
+const SISI_PETAK = 12;
+
+/**
+ * Seperti `gabung`, tetapi hasilnya satu mesh untuk setiap petak lantai.
+ * Petak di belakang kamera atau di luar jangkauan bayangan tidak ikut digambar.
+ * Segitiga yang ditolak `terlihat` dibuang, misalnya sisi luar tembok.
+ */
+export function gabungPetak(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR, terlihat: Saringan | null = null): Mesh[] {
+  const utuh = gabung(potongan, bahan).geometry;
+  const p = utuh.getAttribute('position');
+  const petak = new Map<string, number[]>();
+  for (let i = 0; i < p.count; i += 3) {
+    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3;
+    const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    if (terlihat && !terlihat(x, z, Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)))) continue;
+    const kunci = `${Math.floor(x / SISI_PETAK)}:${Math.floor(z / SISI_PETAK)}`;
+    const isi = petak.get(kunci);
+    if (isi) isi.push(i);
+    else petak.set(kunci, [i]);
+  }
+  const hasil = [...petak.values()].map((awal) => {
+    const g = new BufferGeometry();
+    for (const [nama, a] of Object.entries(utuh.attributes)) {
+      const n = a.itemSize * 3;
+      const isi = new Float32Array(awal.length * n);
+      awal.forEach((i, ke) => isi.set((a.array as Float32Array).subarray(i * a.itemSize, i * a.itemSize + n), ke * n));
+      g.setAttribute(nama, new BufferAttribute(isi, a.itemSize));
+    }
+    const mesh = new Mesh(g, bahan);
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  });
+  utuh.dispose();
+  return hasil;
 }
 
 let pendarBersama: CanvasTexture | null = null;
