@@ -8,7 +8,7 @@ import { wilayahTertinggi } from '../../bersama/dungeon';
 import { bisaDikutuk, denganPengumpul, levelAnggota, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { tambahTingkah } from '../../bersama/tingkah';
-import { isiArmor, isiMeja } from '../../bersama/tawaran';
+import { isiArmor, isiMeja, senjataPinjaman } from '../../bersama/tawaran';
 import { kartuTersedia, tawarkanKartu } from '../../bersama/tawaran-kartu';
 import { isiMonster } from '../../bersama/dungeon';
 import { ANGKA_ANOMALI, type IdAnomali } from '../../data/anomali';
@@ -16,7 +16,7 @@ import { BAHAN, NAMA_BAHAN, type Hasil } from '../../data/bahan';
 import { dataBekal, PENGALI_PEDAGANG, type IdBekal } from '../../data/bekal';
 import { dataKartu, type IdKartu } from '../../data/kartu';
 import { HANTU, KARAKTER } from '../../data/karakter';
-import { GELOMBANG, JATAH_MONSTER, LAMA_PANEN, PETA } from '../../data/lokasi';
+import { GELOMBANG, JATAH_MONSTER, LAMA_PANEN, PENJAGA_AKHIR, PETA } from '../../data/lokasi';
 import { dataSenjata } from '../../data/senjata';
 import type { Tingkah } from '../../data/tingkah';
 import type { NomorWilayah } from '../../data/wilayah';
@@ -37,6 +37,8 @@ export class PengaturEkspedisi {
   private sisaGelombang = GELOMBANG.jeda;
   /** Lama tidak ada lagi pemain yang hidup, dalam detik. */
   private lamaKalah = 0;
+  /** Lama tidak ada monster yang memburu pemain, dalam detik. */
+  private sejakDilihat = 0;
   /** Pemain yang ikut berangkat, termasuk yang koneksinya masih menyusul. */
   private banyakPemain = 1;
   private anomaliLalu: IdAnomali[] = [];
@@ -58,12 +60,12 @@ export class PengaturEkspedisi {
   }
 
   private get pintuUtama(): Objek | undefined {
-    return this.sim.ruangan.objek.find((o) => o.jenis === 'pintu' && o.bagian === 0 && this.sim.ruangan.bagian.length > 0);
+    return this.sim.ruangan.objek.find((o) => o.kunci === 'siap');
   }
 
   /** Pintu ruangan terakhir di dungeon elite dan arena bos. */
   private get pintuElite(): Objek | undefined {
-    return this.sim.ruangan.objek.find((o) => o.jenis === 'pintu' && o.bagian > 0);
+    return this.sim.ruangan.objek.find((o) => o.kunci === 'penjaga');
   }
 
   mulai(wilayah: NomorWilayah, seed: number, banyakPemain: number): void {
@@ -97,8 +99,11 @@ export class PengaturEkspedisi {
     e.gelombang = 0;
     this.lamaKalah = 0;
     const ruangan = bangunTempat(this.tim);
-    for (const o of ruangan.objek) if (o.jenis === 'pintu') this.tim.objek[o.id] = 1;
+    // Gerbang keluar ikut terkunci kalau ruangannya dijaga.
+    for (const o of ruangan.objek) if (o.jenis === 'pintu' || (o.jenis === 'gerbang' && ruangan.penghuni.some((p) => p.bagian === o.bagian))) this.tim.objek[o.id] = 1;
+    this.sejakDilihat = 0;
     this.sim.pindah(ruangan);
+    for (const id of Object.keys(this.tim.pemain)) this.pinjami(Number(id));
   }
 
   private kumpulkanTingkah(): void {
@@ -111,9 +116,21 @@ export class PengaturEkspedisi {
     const { acak } = this.sim;
     const arsip = this.tim.markas?.arsip;
     const senjata = isiMeja(acak, simpul, e.wilayah, banyakSenjata, this.tim.nomorBarang, e.berkatBulan ? ANGKA_ANOMALI.bulanDarah.peluangRarity : 0, arsip);
-    const armor = isiArmor(acak, simpul, e.wilayah, banyakArmor, this.tim.nomorBarang + senjata.length, arsip);
+    // Tanpa meja senjata, armornya menyesuaikan senjata yang sedang dipegang tim.
+    const dipegang = this.semuaBawaan.flatMap((b) => (b.senjata ? [dataSenjata(b.senjata.id).jenis] : []));
+    const armor = isiArmor(acak, simpul.senjata.length ? simpul : { senjata: dipegang }, e.wilayah, banyakArmor, this.tim.nomorBarang + senjata.length, arsip);
     this.tim.meja = [...senjata, ...armor];
     this.tim.nomorBarang += this.tim.meja.length;
+  }
+
+  /** Di dungeon tanpa meja senjata, pemain yang belum punya senjata mendapat pinjaman. */
+  private pinjami(id: number): void {
+    const b = this.tim.pemain[id];
+    if (!b || b.senjata || simpulKini(this.tim)?.senjata.length) return;
+    b.senjata = senjataPinjaman(this.sim.acak, this.e!.wilayah, this.tim.nomorBarang++);
+    this.sim.kabari(id, `Kamu meminjam ${dataSenjata(b.senjata.id).nama}.`);
+    this.sim.hitungSemua();
+    this.berubah();
   }
 
   /** Mengganti semua barang yang masih ada di meja. Yang sudah dipegang pemain tidak berubah. */
@@ -148,6 +165,7 @@ export class PengaturEkspedisi {
     if (this.tim.babak === 'dungeon') {
       if (this.periksaKalah(dt) || this.tertidur) return;
       this.jagaPintuElite();
+      this.jagaRuangan(dt);
       if (simpulKini(this.tim)?.jenis === 'panen') this.jalankanGelombang(dt);
     } else if (this.tim.babak === 'kartu') this.periksaKartu(this.sim.waktu >= e.batas);
     else if (this.tim.babak === 'peta') this.periksaSuara(this.sim.waktu >= e.batas);
@@ -158,8 +176,8 @@ export class PengaturEkspedisi {
     if (this.tim.babak !== 'dungeon' || !this.e) return;
     const sudah = !!this.tim.objek[o.id];
     if (o.jenis === 'pintu' && sudah) {
-      if (o.bagian === 0) this.nyatakanSiap(p);
-      else this.bukaPintuElite(o);
+      if (o.kunci === 'siap') this.nyatakanSiap(p);
+      else if (o.kunci === 'penjaga') this.bukaPintuElite(o);
     } else if (o.jenis === 'peti' && !sudah && this.penjaga(o.bagian) === 0) this.ambil(o);
     else if (o.jenis === 'sumber' && !sudah) p.kerja = { id: o.id, sisa: LAMA_PANEN, lama: LAMA_PANEN };
     else if (o.jenis === 'altar' && !sudah) {
@@ -248,6 +266,7 @@ export class PengaturEkspedisi {
   }
 
   private bukaPintuElite(o: Objek): void {
+    if (this.penjaga(o.bagian - 1) > 0) return;
     if (this.penjaga(o.bagian) > 0 && !this.semuaDekat(o, JARAK_PINTU)) return;
     this.aturPintu(o, false);
   }
@@ -266,6 +285,37 @@ export class PengaturEkspedisi {
         this.sim.adegan.putar('bos', this.e!.wilayah);
       } else this.sim.catat({ j: 'kabar', teks: 'Pintu tertutup. Kalahkan penjaganya.' });
     }
+  }
+
+  /** Membuka jalan dari setiap ruangan yang monsternya sudah habis. Sekali terbuka, jalannya tidak menutup lagi. */
+  private jagaRuangan(dt: number): void {
+    let terkunci = false;
+    for (const o of this.sim.ruangan.objek) {
+      if ((o.kunci !== 'bersih' && o.jenis !== 'gerbang') || !this.tim.objek[o.id]) continue;
+      if (this.penjaga(o.bagian) > 0) {
+        terkunci = true;
+        continue;
+      }
+      this.aturPintu(o, false);
+      this.sim.catat({ j: 'kabar', teks: o.jenis === 'gerbang' ? 'Gerbang keluar terbuka.' : 'Ruangan bersih. Pintu terbuka.' });
+    }
+    if (terkunci) this.panggilSisa(dt);
+  }
+
+  /**
+   * Setelah lama tidak ada yang memburu, monster yang tersisa mendatangi pemain. Yang terkubur dan berwujud asap
+   * selalu ikut, karena tidak bisa dicari dengan mata. Tanpa ini tim bisa terjebak di ruangan yang terkunci.
+   */
+  private panggilSisa(dt: number): void {
+    const { sim } = this;
+    this.sejakDilihat += dt;
+    if ([...sim.monster.values()].some((m) => m.sadar)) this.sejakDilihat = 0;
+    if (this.sejakDilihat < PENJAGA_AKHIR.jeda) return;
+    this.sejakDilihat = 0;
+    const dekat = (m: Monster) => [...sim.berdiri].sort((a, b) => Math.hypot(a.gerak.x - m.x, a.gerak.z - m.z) - Math.hypot(b.gerak.x - m.x, b.gerak.z - m.z))[0];
+    const sisa = [...sim.monster.values()].filter((m) => !m.tidur && !!dekat(m) && sim.terhubung(m, dekat(m)!.gerak));
+    const terlihat = sisa.filter((m) => !m.terkubur);
+    for (const m of sisa) if (m.terkubur || terlihat.length <= PENJAGA_AKHIR.banyak) m.datangi(dekat(m)!.gerak);
   }
 
   private ambil(o: Objek): void {
@@ -304,7 +354,7 @@ export class PengaturEkspedisi {
     const { sim } = this;
     const titik = sim.ruangan.bagian
       .flatMap((b, i) => b.jaga.map((t) => ({ ...t, bagian: i })))
-      .filter((t) => sim.berdiri.every((p) => Math.hypot(p.gerak.x - t.x, p.gerak.z - t.z) >= GELOMBANG.jarakMin));
+      .filter((t) => sim.berdiri.every((p) => Math.hypot(p.gerak.x - t.x, p.gerak.z - t.z) >= GELOMBANG.jarakMin) && sim.berdiri.some((p) => sim.terhubung(t, p.gerak)));
     if (!titik.length) return;
     const dekat = kocok(sim.acak, titik).slice(0, 3);
     const jenis = isiMonster(sim.acak, this.e!.wilayah, GELOMBANG.awal + GELOMBANG.tambahan * this.e!.gelombang++, 0);
@@ -323,7 +373,7 @@ export class PengaturEkspedisi {
   private keluar(o: Objek): void {
     if (!this.semuaDekat(o, JARAK_GERBANG)) return;
     const jenis = simpulKini(this.tim)!.jenis;
-    if ((jenis === 'elite' || jenis === 'bos') && this.penjaga(o.bagian) > 0) return;
+    if (this.tim.objek[o.id]) return;
     const e = this.e!;
     const { xp, jiwa } = imbalanLokasi(jenis, e.wilayah);
     e.xp += xp;
@@ -414,6 +464,7 @@ export class PengaturEkspedisi {
     const a = this.e!.absen[b.nama];
     if (a) return this.pulihkan(p, a);
     b.terlambat = this.tim.babak === 'dungeon' && !this.tertidur;
+    if (!b.terlambat) this.pinjami(p.id);
   }
 
   private pulihkan(p: PemainSimulasi, a: Absen): void {

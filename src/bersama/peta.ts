@@ -17,7 +17,7 @@ export interface Simpul {
   seed: number;
   level: number;
   hasil: Hasil;
-  /** Jenis senjata yang ditawarkan di pintu masuk. */
+  /** Jenis senjata yang ditawarkan di pintu masuk. Kosong kalau tidak ada meja senjata di lapis ini. */
   senjata: JenisSenjata[];
   /** Ada armor di meja yang sama. */
   armor: boolean;
@@ -85,12 +85,22 @@ export const imbalanLokasi = (jenis: JenisLokasi, wilayah: NomorWilayah) => {
   return { xp: Math.round(dasar.xp * PENGALI_HASIL[wilayah].utama), jiwa: Math.round(dasar.jiwa * PENGALI_HASIL[wilayah].utama) };
 };
 
+/** Meja senjata muncul di lapis 1, lalu setiap `PETA.jedaSenjata` lapis. */
+export const lapisBersenjata = (lapis: number): boolean => (lapis - 1) % PETA.jedaSenjata === 0;
+
+const PENYERANG = JENIS_SENJATA.filter((j) => !SENJATA_PENDUKUNG.includes(j as never));
+
 function pilihSenjata(acak: Acak, lapis: number, jenis: JenisLokasi): JenisSenjata[] {
   if (jenis === 'pedagang') return [...JENIS_SENJATA];
-  if (lapis > 1) return kocok(acak, JENIS_SENJATA).slice(0, bulatAcak(acak, PETA.jenisSenjata[0]!, PETA.jenisSenjata[1]!));
+  if (lapis > 1) {
+    const isi = kocok(acak, JENIS_SENJATA).slice(0, bulatAcak(acak, PETA.jenisSenjata[0]!, PETA.jenisSenjata[1]!));
+    // Senjata dipakai dua dungeon, jadi tim tidak boleh hanya ditawari senjata pendukung.
+    if (isi.every((j) => SENJATA_PENDUKUNG.includes(j as never))) isi[0] = ambilAcak(acak, PENYERANG);
+    return isi;
+  }
   // Dungeon pertama menjamin satu senjata pendukung dan minimal satu penyerang.
   const pendukung = ambilAcak(acak, SENJATA_PENDUKUNG);
-  const lain = kocok(acak, JENIS_SENJATA.filter((j) => !SENJATA_PENDUKUNG.includes(j as never)));
+  const lain = kocok(acak, PENYERANG);
   return kocok(acak, [pendukung, ...lain.slice(0, 2)]);
 }
 
@@ -108,6 +118,11 @@ export function buatPeta(wilayah: NomorWilayah, seed: number, { ulang = false, k
   const [dari, sampai] = WILAYAH[wilayah].level;
   const lapis: Simpul[][] = [];
 
+  // Tetap diacak walau tidak dipakai, supaya cabang lain tidak ikut berubah.
+  const senjata = (l: number, jenis: JenisLokasi) => {
+    const isi = pilihSenjata(acak, l, jenis);
+    return lapisBersenjata(l) ? isi : [];
+  };
   const simpul = (l: number, nomor: number, jenis: JenisLokasi, ke: number[]): Simpul => {
     const benih = turunkanSeed(seed, wilayah, l, nomor);
     const anomali = pilihAnomali(buatAcak(turunkanSeed(benih, 4)), wilayah, l, jenis, maksAnomali(wilayah, kutukan));
@@ -116,7 +131,7 @@ export function buatPeta(wilayah: NomorWilayah, seed: number, { ulang = false, k
       seed: benih,
       level: Math.round(dari + ((sampai - dari) * (l - 1)) / banyak),
       hasil: hasilBeranomali(hasilTerkutuk(hasilLokasi(jenis, wilayah), kutukan), anomali.length),
-      senjata: pilihSenjata(acak, l, jenis),
+      senjata: senjata(l, jenis),
       armor: l === 1 || LOKASI_BERARMOR.includes(jenis),
     };
   };

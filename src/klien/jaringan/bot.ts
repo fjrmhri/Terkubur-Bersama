@@ -25,6 +25,7 @@ export class Bot {
   /** Lama setiap yang menyamar terlihat dari dekat. */
   private readonly curiga = new Map<number, number>();
 
+  private tetap = { x: Infinity, z: 0, sejak: 0 };
   private getar = { putar: 0, angguk: 0 };
 
   /** `galat` adalah melesetnya bidikan dalam radian, karena tangan manusia tidak setepat mesin. */
@@ -183,22 +184,38 @@ export class Bot {
       return;
     }
     const perlu = sim.ruangan.objek.filter((o) => {
-      if (o.jenis === 'pintu') return !!objek[o.id];
+      if (o.jenis === 'pintu') return !!objek[o.id] && o.kunci !== 'bersih';
       return (o.jenis === 'peti' || o.jenis === 'sumber') && !objek[o.id];
     });
     const jarak = (o: Objek) => Math.hypot(o.x - saya.gerak.x, o.z - saya.gerak.z);
     // Pintu elite dibuka paling akhir, setelah ruangan lain kosong.
     const urutan = (o: Objek) => jarak(o) + (o.jenis === 'pintu' && o.bagian ? 1000 : 0) + (terkunci.has(o.bagian) && o.jenis !== 'pintu' ? 2000 : 0);
     const tuju = perlu.sort((a, b) => urutan(a) - urutan(b))[0] ?? sim.ruangan.objek.find((o) => o.jenis === 'gerbang');
+    if (this.buru(m, tuju)) return;
     if (!tuju || !this.dekati(m, tuju, 2.2)) return;
     if (tuju.jenis === 'pintu' && tuju.bagian === 0 && sim.tim.siap.includes(this.id)) return;
     m.interaksi = true;
     sim.aksi(this.id, { a: 'pakai', id: tuju.id });
   }
 
+  /** Menjelajahi ruangan yang masih dijaga, supaya monster yang bersembunyi keluar. */
+  private buru(m: Masukan, tuju: Objek | undefined): boolean {
+    const { sim } = this;
+    if (sim.ekspedisi.tertidur || (tuju?.jenis === 'gerbang' && !sim.tim.objek[tuju.id])) return false;
+    const terkunci = this.terkunci;
+    const dijaga = sim.ruangan.bagian.findIndex((_, i) => i > 0 && !terkunci.has(i) && sim.ekspedisi.penjaga(i) > 0);
+    // Peti dan titik panen di ruangan yang sudah bersih tetap diambil dulu.
+    if (dijaga < 0 || (tuju && (tuju.jenis === 'peti' || tuju.jenis === 'sumber') && !terkunci.has(tuju.bagian) && (tuju.jenis === 'sumber' || !sim.ekspedisi.penjaga(tuju.bagian)))) return false;
+    const { jaga, x, z } = sim.ruangan.bagian[dijaga]!;
+    const titik = jaga.length ? jaga : [{ x, z }];
+    this.dekati(m, titik[Math.floor(this.nomor / 150) % titik.length]!, 1);
+    return true;
+  }
+
   /** Ruangan yang pintunya masih tertutup. */
   private get terkunci(): Set<number> {
-    return new Set(this.sim.ruangan.objek.filter((o) => o.jenis === 'pintu' && this.sim.tim.objek[o.id]).map((o) => o.bagian));
+    const { objek, bagian } = this.sim.ruangan;
+    return new Set(objek.filter((o) => o.jenis === 'pintu' && this.sim.tim.objek[o.id]).flatMap((o) => (o.kunci === 'bersih' ? bagian.map((_, i) => i).filter((i) => i > o.bagian) : [o.bagian])));
   }
 
   private dekati(m: Masukan, ke: { x: number; z: number }, jarak: number): boolean {
@@ -257,5 +274,12 @@ export class Bot {
     if (!t) return;
     m.putar = Math.atan2(dari.x - t.x, dari.z - t.z);
     m.maju = 1;
+    // Tersangkut di sudut: menyamping sebentar, bergantian kiri dan kanan.
+    if (Math.hypot(dari.x - this.tetap.x, dari.z - this.tetap.z) > 0.4) this.tetap = { ...dari, sejak: this.nomor };
+    const lama = this.nomor - this.tetap.sejak;
+    if (lama > 60) {
+      m.samping = lama % 80 < 40 ? 1 : -1;
+      m.maju = lama % 160 < 80 ? 0 : -1;
+    }
   }
 }

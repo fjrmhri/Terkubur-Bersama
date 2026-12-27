@@ -74,7 +74,7 @@ export function isiCabang(s: Simpul): HTMLElement {
     el('p', { class: 'kecil' }, bos ? bos.petunjuk : data.keterangan),
     el('dl', { class: 'rincian' },
       el('dt', {}, 'Hasil'), el('dd', {}, bahan.length ? bahan.map((b) => `${s.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') : 'Tidak ada bahan'),
-      el('dt', {}, 'Senjata'), el('dd', {}, s.senjata.length === Object.keys(DATA_JENIS).length ? 'Semua jenis' : s.senjata.map((j) => DATA_JENIS[j].nama).join(', ')),
+      el('dt', {}, 'Senjata'), el('dd', {}, !s.senjata.length ? 'Tetap yang dipegang' : s.senjata.length === Object.keys(DATA_JENIS).length ? 'Semua jenis' : s.senjata.map((j) => DATA_JENIS[j].nama).join(', ')),
       el('dt', {}, 'Armor'), el('dd', {}, s.armor ? 'Ada' : 'Tidak ada'),
       el('dt', {}, 'Anomali'), el('dd', {}, s.anomali.length ? s.anomali.map((a) => dataAnomali(a).nama).join(', ') : 'Tidak ada'),
       el('dt', {}, 'Altar'), el('dd', {}, s.jenis === 'altar' ? 'Ada' : 'Tidak ada'),

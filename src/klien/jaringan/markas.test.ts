@@ -206,6 +206,8 @@ describe('berangkat dan pulang', () => {
     expect(m.arsip[pilih.id]).toEqual({ level: 1, rarity: 0, dipakai: 1 });
 
     Object.assign(sim.tim.ekspedisi!, { hasil: { bijih: 30 } });
+    sim.bersihkanMonster();
+    t.jalan(0.05);
     const gerbang = sim.ruangan.objek.find((o) => o.jenis === 'gerbang')!;
     Object.assign(sim.pemain.get(1)!.gerak, { x: gerbang.x, z: gerbang.z + 1 });
     t.aksi(1, { a: 'pakai', id: gerbang.id });

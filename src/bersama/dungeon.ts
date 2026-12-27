@@ -262,6 +262,9 @@ function pilihPotongan(simpul: Simpul, wilayah: NomorWilayah, acak: Acak): { jen
   }
 }
 
+/** Mejanya hanya ada kalau ada senjata atau armor yang ditawarkan. */
+export const bermeja = (simpul: Pick<Simpul, 'senjata' | 'armor'>): boolean => simpul.senjata.length > 0 || simpul.armor;
+
 /** Membangun seluruh dungeon dari satu lokasi peta. Seed yang sama selalu menghasilkan susunan yang sama. */
 export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
   const acak = buatAcak(simpul.seed);
@@ -301,10 +304,12 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
     if (r.jenis === 'persenjataan') {
       munculPemain = k.muncul;
       const m = k.meja!;
-      benda.push({ jenis: 'meja', ...m, lebar: 5.8, dalam: 0.95, tinggi: 0.85 });
-      pasang({ jenis: 'meja', ...m, ...dasar, y: 0.85, putar: Math.PI });
+      if (bermeja(simpul)) {
+        benda.push({ jenis: 'meja', ...m, lebar: 5.8, dalam: 0.95, tinggi: 0.85 });
+        pasang({ jenis: 'meja', ...m, ...dasar, y: 0.85, putar: Math.PI });
+      }
       const utara = { x: r.x, z: r.z - r.dalam / 2 - TEBAL / 2 };
-      pasang({ jenis: 'pintu', ...utara, ...dasar, lebar: LEBAR_LORONG });
+      pasang({ jenis: 'pintu', kunci: 'siap', ...utara, ...dasar, lebar: LEBAR_LORONG });
     }
     if (k.altar) {
       benda.push({ jenis: 'altar', ...k.altar, lebar: 2.2, dalam: 1.3, tinggi: 1 });
@@ -354,10 +359,9 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
   pasang({ jenis: 'gerbang', ...gerbang, y: 1.2, putar: (sisi * Math.PI) / 2, bagian: ruang.length - 1 });
 
   // Ruangan elite dan arena bos punya pintu yang terkunci selama penjaganya hidup.
-  if (simpul.jenis === 'elite' || simpul.jenis === 'bos') {
-    const masuk = akhir.pintu[0]!;
-    pasang({ jenis: 'pintu', x: akhir.masuk.x + KE[masuk].x * (TEBAL / 2), z: akhir.masuk.z + KE[masuk].z * (TEBAL / 2), y: 0, putar: (masuk % 2) * (Math.PI / 2), bagian: ruang.length - 1, lebar: LEBAR_LORONG });
-  }
+  const berpenjaga = simpul.jenis === 'elite' || simpul.jenis === 'bos';
+  const diAmbang = (r: Terpasang, a: Arah) => ({ x: r.x + KE[a].x * (setengah(r, a) + TEBAL / 2), z: r.z + KE[a].z * (setengah(r, a) + TEBAL / 2), y: 0, putar: (a % 2) * (Math.PI / 2), lebar: LEBAR_LORONG });
+  if (berpenjaga) pasang({ jenis: 'pintu', kunci: 'penjaga', ...diAmbang(akhir, akhir.pintu[0]!), bagian: ruang.length - 1 });
 
   if (simpul.bos) {
     const di = isiSemua.at(-1)!.bos!;
@@ -388,6 +392,13 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
       penghuni.push({ jenis, bagian: i, patroli: [{ x: awal.x + Math.cos(s) * j, z: awal.z + Math.sin(s) * j }, ...kocok(acak, jaga.filter((t) => t !== awal)).slice(0, 2)] });
     });
   }
+
+  // Jalan ke ruangan berikutnya tertutup sampai monster di ruangan ini habis, supaya pertarungan tidak bisa dilewati.
+  ruang.forEach((r, i) => {
+    const keluar = r.pintu[1];
+    if (!i || keluar === undefined || (berpenjaga && i === ruang.length - 2) || !penghuni.some((p) => p.bagian === i)) return;
+    pasang({ jenis: 'pintu', kunci: 'bersih', ...diAmbang(r, keluar), bagian: i });
+  });
 
   return { seed: simpul.seed, ukuran, wilayah, benda, objek, munculPemain, arahMuncul: Math.PI, penghuni, lilin, bagian, lorong };
 }

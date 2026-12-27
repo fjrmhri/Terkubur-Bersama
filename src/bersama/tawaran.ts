@@ -52,6 +52,7 @@ function mutu(acak: Acak, wilayah: NomorWilayah, arsip: Arsip, id: IdSenjata | I
  * dan tidak ada jenis lain yang ikut muncul.
  */
 export function isiMeja(acak: Acak, simpul: Pick<Simpul, 'senjata' | 'jenis'>, wilayah: NomorWilayah, banyak: number, nomorAwal: number, peluangNaik = 0, arsip: Arsip = {}): Senjata[] {
+  if (!simpul.senjata.length) return [];
   const urutan = kocok(acak, simpul.senjata).slice(0, banyak);
   while (urutan.length < banyak) urutan.push(ambilAcak(acak, simpul.senjata));
   const dipakai = new Set<IdSenjata>();
@@ -63,6 +64,11 @@ export function isiMeja(acak: Acak, simpul: Pick<Simpul, 'senjata' | 'jenis'>, w
     const { level, rarity } = mutu(acak, wilayah, arsip, id, () => (simpul.jenis === 'elite' ? 1 : 0) + (peluangNaik && acak() < peluangNaik ? 1 : 0));
     return buatSenjata(acak, nomorAwal + i, id, level, rarity);
   });
+}
+
+/** Senjata pinjaman untuk pemain yang datang tanpa senjata di dungeon tanpa meja. */
+export function senjataPinjaman(acak: Acak, wilayah: NomorWilayah, n: number): Senjata {
+  return buatSenjata(acak, n, ambilAcak(acak, ID_SENJATA), WILAYAH[wilayah].levelSenjata, 0);
 }
 
 export function buatArmor(acak: Acak, n: number, id: IdArmor, level: number, rarity: Rarity): Armor {

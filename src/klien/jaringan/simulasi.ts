@@ -740,6 +740,11 @@ export class Simulasi {
     return this.kisiUkuran(0.4, 1).bebas(t);
   }
 
+  /** Tidak terpisah dinding atau pintu tertutup. */
+  terhubung(a: Titik, b: Titik): boolean {
+    return this.kisiUkuran(0.4, 1).terhubung(a, b);
+  }
+
   /** Jalan untuk pemain buatan. */
   cariJalan(dari: Titik, ke: Titik): Titik[] {
     return this.kisiUkuran(BADAN.jariJari + 0.05, BADAN.tinggiBerdiri).cari(dari, ke);

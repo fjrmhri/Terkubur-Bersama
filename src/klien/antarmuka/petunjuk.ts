@@ -1,6 +1,5 @@
 import { adalahHantu, type KeadaanTim } from '../../bersama/perlengkapan';
 import type { Objek, Ruangan } from '../../bersama/ruangan';
-import { simpulKini } from '../../bersama/tempat';
 import { NAMA_BAHAN } from '../../data/bahan';
 import type { Potret } from '../jaringan/simulasi';
 
@@ -25,7 +24,10 @@ export function buatPetunjuk(o: Objek, tim: KeadaanTim, ruangan: Ruangan, dunia:
   switch (o.jenis) {
     case 'pintu': {
       if (!sudah) return null;
-      if (o.bagian > 0) {
+      if (o.kunci === 'bersih') return { bisa: false, teks: `Terkunci sampai ruangan bersih. Monster tersisa ${penjaga}` };
+      if (o.kunci === 'penjaga') {
+        const sisa = dunia?.monster.filter((m) => m.bagian === o.bagian - 1).length ?? 0;
+        if (sisa) return { bisa: false, teks: `Bersihkan ruangan ini dulu. Monster tersisa ${sisa}` };
         const siapa = jauh(JARAK_KUMPUL.pintu);
         return siapa.length ? tunggu(siapa) : { bisa: true, teks: 'Buka pintu. Pintu menutup lagi setelah semua masuk' };
       }
@@ -47,13 +49,14 @@ export function buatPetunjuk(o: Objek, tim: KeadaanTim, ruangan: Ruangan, dunia:
       return sudah ? null : { bisa: true, teks: gugur.length ? `Berdoa. Nyawa tim pulih, dan ${gugur.join(', ')} hidup kembali` : 'Berdoa. Nyawa seluruh tim pulih' };
     }
     case 'gerbang': {
-      const jenis = simpulKini(tim)?.jenis;
-      if ((jenis === 'elite' || jenis === 'bos') && penjaga) return { bisa: false, teks: 'Kalahkan penjaganya dulu' };
+      if (sudah) return { bisa: false, teks: `Gerbang terkunci. Monster tersisa ${penjaga}` };
       const siapa = jauh(JARAK_KUMPUL.gerbang);
       if (siapa.length) return tunggu(siapa);
       const sisa = ruangan.objek.filter((b) => (b.jenis === 'peti' || b.jenis === 'sumber') && !tim.objek[b.id]).length;
       return { bisa: true, teks: sisa ? `Pergi. Masih ada ${sisa} yang belum diambil` : 'Pergi dari sini' };
     }
+    case 'pedagang':
+      return { bisa: true, teks: 'Lihat dagangan' };
     default:
       return null;
   }

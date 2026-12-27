@@ -77,7 +77,7 @@ export class Markas3d {
     const { sim } = this;
     for (const id of sim.idPemain) {
       if (sim.tumbang(sim.pemain.get(id)!)) continue;
-      this.dekatkan(id, 'meja');
+      if (!sim.tim.pemain[id]!.senjata) this.dekatkan(id, 'meja');
       if (!sim.tim.pemain[id]!.senjata) this.aksi(id, { a: 'ambil', n: sim.tim.meja.find((b) => !adalahArmor(b))!.n });
       this.aksi(id, { a: 'pakai', id: this.dekatkan(id, 'pintu') });
     }
@@ -94,6 +94,8 @@ export class Markas3d {
   selesaikan(): void {
     const { sim } = this;
     sim.bersihkanMonster();
+    // Gerbangnya terbuka di langkah berikutnya, setelah monsternya habis.
+    this.jalan(0.05);
     const hidup = sim.berdiri.map((p) => p.id);
     let gerbang = 0;
     for (const id of hidup) gerbang = this.dekatkan(id, 'gerbang');
@@ -120,7 +122,7 @@ export function keBos(nama: string[], wilayah: NomorWilayah = 1, tamat: number =
   Object.assign(t.sim.tim.ekspedisi!, { lapis: lapis + 1, jalur: Array(lapis + 1).fill(0) });
   (t.sim.ekspedisi as unknown as { masuk(): void }).masuk();
   t.bukaPintu();
-  const pintu = t.sim.ruangan.objek.findLast((o) => o.jenis === 'pintu')!;
+  const pintu = t.sim.ruangan.objek.find((o) => o.kunci === 'penjaga')!;
   for (const p of t.sim.pemain.values()) Object.assign(p.gerak, { x: pintu.x, z: pintu.z + 1.5 });
   t.aksi(1, { a: 'pakai', id: pintu.id });
   const arena = t.sim.ruangan.bagian.find((b) => b.jenis === 'bos')!;

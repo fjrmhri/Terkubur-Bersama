@@ -107,6 +107,13 @@ export class Kisi {
     return i >= 0 && !this.buntu[i];
   }
 
+  /** Kedua titik terhubung tanpa melewati dinding dan pintu tertutup. */
+  terhubung(a: Titik, b: Titik): boolean {
+    if (this.daerahBasi) this.tandaiDaerah();
+    const awal = this.terdekatBebas(a);
+    return awal >= 0 && this.terdekatBebas(b, this.daerah[awal]!, 2) >= 0;
+  }
+
   /** Titik belok menuju tujuan tanpa posisi awal. Kosong kalau tidak ada jalan. */
   cari(dari: Titik, ke: Titik): Titik[] {
     if (this.bebas(ke) && this.garisBebas(dari, ke)) return [{ x: ke.x, z: ke.z }];
@@ -157,7 +164,8 @@ export class Kisi {
     const jalur: Titik[] = [];
     for (let i = akhir; i !== -1 && i !== awal; i = sebelum[i]!) jalur.push(this.pusat(i));
     jalur.reverse();
-    if (this.bebas(ke)) jalur[Math.max(0, jalur.length - 1)] = { x: ke.x, z: ke.z };
+    // Kalau tujuannya di balik pintu tertutup, jalurnya berhenti di titik terdekat yang bisa dicapai.
+    if (akhir === this.indeks(ke)) jalur[Math.max(0, jalur.length - 1)] = { x: ke.x, z: ke.z };
     return this.luruskan(dari, jalur);
   }
 
@@ -189,11 +197,11 @@ export class Kisi {
     return true;
   }
 
-  private terdekatBebas(p: Titik, daerah = 0): number {
+  private terdekatBebas(p: Titik, daerah = 0, jauh = daerah ? JAUH_TUJUAN : this.sisi): number {
     const n = this.sisi;
     const cx = Math.min(n - 1, Math.max(0, Math.round((p.x - this.asal) / SEL)));
     const cz = Math.min(n - 1, Math.max(0, Math.round((p.z - this.asal) / SEL)));
-    for (let r = 0; r <= (daerah ? JAUH_TUJUAN : n); r++) {
+    for (let r = 0; r <= jauh; r++) {
       let terbaik = -1;
       let jarak = Infinity;
       for (let z = cz - r; z <= cz + r; z++) {

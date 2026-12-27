@@ -166,7 +166,7 @@ export class PengaturWatak {
       return;
     }
     if (!m.sadar || m.sisaRapal > 0) return;
-    const p = this.sim.berdiri.find((p) => Math.hypot(p.gerak.x - m.x, p.gerak.z - m.z) <= k.jarak);
+    const p = this.sim.berdiri.find((p) => Math.hypot(p.gerak.x - m.x, p.gerak.z - m.z) <= k.jarak && this.sim.terhubung(m, p.gerak));
     if (!p) return;
     const t = { x: p.gerak.x, z: p.gerak.z };
     m.rapal(k.ancang);
@@ -202,7 +202,7 @@ export class PengaturWatak {
       const sisa = (this.sisaMuncul.get(m.id) ?? k.muncul) - dt;
       this.sisaMuncul.set(m.id, sisa);
       if (sisa > 0 || m.gerakanKe >= 0 || m.sisaOleng > 0 || m.sisaBeku > 0) return;
-      const t = this.titikAsap();
+      const t = this.titikAsap(m);
       if (!t) return;
       m.terkubur = true;
       this.asap.set(m.id, t);
@@ -220,7 +220,7 @@ export class PengaturWatak {
       this.asap.delete(m.id);
       return this.memadat(m, k);
     }
-    const dekat = m.sadar && this.sim.berdiri.some((p) => Math.hypot(p.gerak.x - m.x, p.gerak.z - m.z) <= k.jarak);
+    const dekat = m.sadar && this.sim.berdiri.some((p) => Math.hypot(p.gerak.x - m.x, p.gerak.z - m.z) <= k.jarak && this.sim.terhubung(m, p.gerak));
     if (dekat && this.sim.titikBebas(m)) this.memadat(m, k);
   }
 
@@ -231,8 +231,9 @@ export class PengaturWatak {
     this.sim.catat({ j: 'area', jenis: 'asap', x: m.x, y: 0, z: m.z, r: 1, lama: 1 });
   }
 
-  private titikAsap(): Titik | null {
-    const p = [...this.sim.berdiri].sort((a, b) => this.jarakTeman(b.id) - this.jarakTeman(a.id))[0];
+  /** Asap melewati dinding, tetapi tidak menyusup ke ruangan yang pintunya masih tertutup. */
+  private titikAsap(m: Monster): Titik | null {
+    const p = this.sim.berdiri.filter((p) => this.sim.terhubung(m, p.gerak)).sort((a, b) => this.jarakTeman(b.id) - this.jarakTeman(a.id))[0];
     if (!p) return null;
     for (let coba = 0; coba < 24; coba++) {
       const s = this.sim.acak() * Math.PI * 2;

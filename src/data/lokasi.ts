@@ -75,9 +75,14 @@ export const PETA = {
   lapisTakhta: 3,
   lebar: 3,
   jenisSenjata: [2, 3],
+  /** Meja senjata muncul lagi setelah sebanyak ini dungeon. */
+  jedaSenjata: 2,
   /** Waktu memilih kartu dan cabang sebelum permainan memilihkan. */
   batasPilih: 60,
 };
+
+/** Monster yang tersisa sedikit di ruangan terkunci mendatangi pemain setelah `jeda` detik tanpa perburuan. */
+export const PENJAGA_AKHIR = { banyak: 2, jeda: 12 };
 
 export const JATAH_MONSTER = {
   awal: 6,

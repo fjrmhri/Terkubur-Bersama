@@ -58,6 +58,11 @@ export interface Objek extends Titik {
   bagian: number;
   /** Lebar pintu. */
   lebar?: number;
+  /**
+   * Cara pintu terbuka. `siap`: semua pemain siap. `bersih`: monster di `bagian` habis.
+   * `penjaga`: dibuka bersama, lalu menutup sampai penjaga di `bagian` kalah.
+   */
+  kunci?: 'siap' | 'bersih' | 'penjaga';
   /** Isi peti atau titik panen. */
   isi?: Hasil;
   bahan?: Bahan;
