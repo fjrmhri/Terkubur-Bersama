@@ -8,7 +8,9 @@ import { dataMonster } from '../../data/monster';
 import type { JenisBahaya, Kejadian } from '../jaringan/kejadian';
 import { EFEK, type Potret, type PotretMonster } from '../jaringan/simulasi';
 import { teksturPendar } from './bentuk';
+import { HIASAN } from './hiasan';
 import { buatRupaMonster, type RupaMonster } from './rupa-monster';
+import { TEMA } from './tema';
 
 type Adegan = NonNullable<KeadaanTim['adegan']>;
 
@@ -91,7 +93,9 @@ export class KameraAdegan {
     const awal = ruangan.munculPemain[0]!;
     const [dx, dz] = [-Math.sin(ruangan.arahMuncul), -Math.cos(ruangan.arahMuncul)];
     if (!this.jalur) {
-      const titik = [new Vector3(awal.x - dx * 6, 7.5, awal.z - dz * 6), ...ruangan.bagian.slice(0, 4).map((b, i) => new Vector3(b.x, 6.4 - i * 0.3, b.z))];
+      // Di bawah langit-langit, kamera terbang di antara puncak tembok dan ujung es.
+      const atap = !!HIASAN[TEMA[ruangan.wilayah].hiasan].atap;
+      const titik = [new Vector3(awal.x - dx * 6, atap ? 5.5 : 7.5, awal.z - dz * 6), ...ruangan.bagian.slice(0, 4).map((b, i) => new Vector3(b.x, atap ? 5.5 : 6.4 - i * 0.3, b.z))];
       this.jalur = new CatmullRomCurve3(titik, false, 'centripetal');
       this.pasangBayangan(a);
     }

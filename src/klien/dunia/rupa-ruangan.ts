@@ -499,7 +499,7 @@ export class RupaRuangan {
     for (const b of ruangan.benda) {
       const kelompok = this.kelompokDi(b);
       const { potongan } = kelompok;
-      if (b.jenis === 'dinding') potongan.push(...dinding(b, a));
+      if (b.jenis === 'dinding') potongan.push(...(hias.dinding?.(b, a, T) ?? dinding(b, a)));
       else if (b.jenis === 'pilar') hias.pilar ? pasang(kelompok, hias.pilar(b, a, T)) : potongan.push(...pilar(b, a));
       else if (b.jenis === 'pohon') hias.tiang ? pasang(kelompok, hias.tiang(b, a, T)) : potongan.push(...pohon(b, a));
       else if (b.jenis === 'nisan') hias.perabot ? pasang(kelompok, hias.perabot(b, a, T)) : potongan.push(...nisan(b, a));

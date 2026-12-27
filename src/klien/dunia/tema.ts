@@ -40,7 +40,7 @@ const BIARA: Tema = {
 
 const TAMBANG: Tema = {
   kabut: 0x121920, pekat: 0.062, langit: [0x8aa0b4, 0x4a3e32, 1.5], bulan: [0x9fc0dc, 0.9],
-  batu: 0x565b62, batuGelap: 0x373c43, tumbuh: 0x7f9fb0, tanah: 0x33342f, becek: 0x5c7482, kayu: 0x4d3b28,
+  batu: 0x565b62, batuGelap: 0x373c43, tumbuh: 0x7f9fb0, tanah: 0x33342f, becek: 0x5c7482, kayu: 0x463a2c,
   api: 0xffb060, lapisanKabut: 0x5f7688, rumput: null, hiasan: 'tambang', air: null,
 };
 

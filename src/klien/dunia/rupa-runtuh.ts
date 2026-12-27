@@ -2,7 +2,7 @@ import { AdditiveBlending, CylinderGeometry, DodecahedronGeometry, DoubleSide, G
 import { BAHAN_DASAR, olah } from './bentuk';
 import type { SumberCahaya } from './rupa-ruangan';
 
-const WARNA = 0xffd88a;
+const WARNA = 0xffc65a;
 const BANYAK_BATU = 110;
 const JAUH_BATU = 19;
 const TINGGI_JATUH = 7.5;
@@ -52,7 +52,7 @@ export class RupaRuntuh {
     const sisa = this.lama - this.umur;
     const denyut = 0.75 + 0.25 * Math.sin(waktu * (5 + 9 * Math.min(1, this.umur / this.lama)));
     const kuat = sisa > 0 ? Math.min(1, this.umur * 3) : Math.max(0, 1 + sisa);
-    this.tiang.material.opacity = 0.16 * kuat * denyut;
+    this.tiang.material.opacity = 0.26 * kuat * denyut;
     this.cincin.material.opacity = 0.9 * kuat * denyut;
     this.cahaya.terang = 16 * kuat;
     if (sisa > 0) return 'jalan';

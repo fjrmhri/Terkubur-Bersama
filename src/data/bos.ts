@@ -148,7 +148,7 @@ export const BOS = {
         mekanik: [
           { jenis: 'runtuh', awal: 13, jeda: 30, ancang: 6, r: 3.4, damage: 42, aus: 8 },
           { jenis: 'semburan', awal: 6, jeda: 11, ancang: 1.2, r: 1.8, damage: 28, banyak: 1, wujud: 'batu', aus: 4 },
-          { jenis: 'panggil', awal: 22, jeda: 36, monster: ['pekerjaBeku'], banyak: [1, 1, 2, 2], maks: 2 },
+          { jenis: 'panggil', awal: 24, jeda: 42, monster: ['pekerjaBeku'], banyak: [1, 1, 1, 2], maks: 2 },
         ],
       },
       {
@@ -156,7 +156,7 @@ export const BOS = {
         mekanik: [
           { jenis: 'runtuh', awal: 7, jeda: 21, ancang: 5.2, r: 3.2, damage: 48, aus: 10 },
           { jenis: 'semburan', awal: 4, jeda: 9, ancang: 1.15, r: 1.9, damage: 30, banyak: 2, wujud: 'batu', aus: 4 },
-          { jenis: 'panggil', awal: 15, jeda: 38, monster: ['kelabangBijih', 'pekerjaBeku'], banyak: [1, 2, 2, 3], maks: 3 },
+          { jenis: 'panggil', awal: 15, jeda: 38, monster: ['kelabangBijih', 'pekerjaBeku'], banyak: [1, 1, 2, 2], maks: 2 },
         ],
       },
     ],
@@ -182,7 +182,7 @@ export const BOS = {
       {
         mulai: 1,
         mekanik: [
-          { jenis: 'panggil', awal: 8, jeda: 30, monster: ['pekerjaBeku'], banyak: [1, 1, 2, 2], maks: 2 },
+          { jenis: 'panggil', awal: 14, jeda: 40, monster: ['pekerjaBeku'], banyak: [1, 1, 1, 2], maks: 2 },
           { jenis: 'semburan', awal: 12, jeda: 14, ancang: 1.2, r: 1.7, damage: 22, banyak: 1, wujud: 'batu', aus: 2 },
         ],
       },

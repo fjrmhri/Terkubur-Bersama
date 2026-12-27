@@ -205,12 +205,12 @@ export const MONSTER = {
     kuatkan: { r: 9, damage: 0.3, tahan: 0.3, cepat: 0.25 },
   },
   siPenggali: {
-    nama: 'Si Penggali', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 6200, ...INDRA_BOS,
+    nama: 'Si Penggali', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 5600, ...INDRA_BOS,
     kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.7,
     tinggiTelinga: 2.8, jariJari: 1.1, tinggi: 4,
     gerakan: [
-      { jenis: 'seruduk', damage: 44, berat: true, dari: 5, sampai: 14, ancang: 1.1, lama: 1.4, laju: 9, pulih: 1.8, jeda: 10, fase: 2, aus: 3 },
-      { jenis: 'pukul', damage: 46, berat: true, dari: 0, sampai: 3.2, ancang: 1.1, lama: 0, laju: 0, pulih: 1.2, jeda: 3.5, aus: 3 },
+      { jenis: 'seruduk', damage: 40, berat: true, dari: 5, sampai: 14, ancang: 1.1, lama: 1.4, laju: 9, pulih: 1.8, jeda: 10, fase: 2, aus: 3 },
+      { jenis: 'pukul', damage: 40, berat: true, dari: 0, sampai: 3.2, ancang: 1.1, lama: 0, laju: 0, pulih: 1.2, jeda: 3.7, aus: 3 },
     ],
   },
   sisaSiPenggali: {
@@ -220,11 +220,11 @@ export const MONSTER = {
     gerakan: [{ jenis: 'pukul', damage: 36, berat: true, dari: 0, sampai: 2.6, ancang: 1, lama: 0, laju: 0, pulih: 1, jeda: 3.2, aus: 4 }],
   },
   mandorKembar: {
-    nama: 'Mandor Kembar', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 1700, ...INDRA_BOS,
+    nama: 'Mandor Kembar', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 1500, ...INDRA_BOS,
     kecepatanPatroli: 1.2, kecepatanCuriga: 2.4, kecepatanKejar: 3,
     tinggiTelinga: 2, jariJari: 0.65, tinggi: 2.8,
-    gerakan: [{ jenis: 'pukul', damage: 34, berat: true, dari: 0, sampai: 2.8, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.4 }],
-    kuatkan: { r: 6.5, damage: 0.2, tahan: 0.4, cepat: 0.15 },
+    gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 2.8, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.8 }],
+    kuatkan: { r: 6.5, damage: 0.15, tahan: 0.4, cepat: 0.15 },
   },
   /** Akar yang mengikat satu pemain sampai dipotong. */
   akarIkat: {

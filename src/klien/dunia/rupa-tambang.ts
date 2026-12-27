@@ -4,18 +4,18 @@ import { gabungBersama, olah, warnaiTitik } from './bentuk';
 import { lengan } from './rupa-biara';
 import { akarLancip, DAGING, RupaMonster, TULANG } from './rupa-dasar';
 
-const KULIT_BEKU = 0x76858c;
+const KULIT_BEKU = 0x6c8290;
 const KULIT_MEMAR = 0x47545f;
 const TERPAL = 0x4a4336;
 const TERPAL_GELAP = 0x2a2721;
 const MANTEL = 0x241f1d;
 const BESI = 0x4d5257;
 const BESI_GELAP = 0x2a2e33;
-const KARAT = 0x6b3f24;
+const KARAT = 0x59412f;
 const KAYU = 0x4a3a28;
 const BATU = 0x4b5056;
 const BATU_GELAP = 0x2c3036;
-const TEMBAGA = 0x9a5a2c;
+const TEMBAGA = 0x8a6238;
 const ES_PUTIH = 0xbfe0ec;
 const ES_BIRU = 0x6fa8c4;
 const HITAM = 0x07090b;
@@ -411,8 +411,8 @@ export class RupaPenggali extends RupaMonster {
       l.tengah.add(gabungBersama(`${kunci}:alat${s}`, () => (s > 0
         ? [
             // Mata beliung raksasa yang tumbuh dari tulangnya.
-            olah(akarLancip([[0, -0.85, 0.35], [0, -1.12, -0.1], [0, -1.2, -0.75], [0, -0.98, -1.3]], 0.2, 0.02, 9, 5), { warna: BESI, goyang: 0.02, ragam: 0.35 }),
-            olah(akarLancip([[0, -0.95, 0.1], [0, -1.05, 0.5], [0, -0.86, 0.85]], 0.19, 0.05, 6, 5), { warna: KARAT, goyang: 0.02, ragam: 0.35 }),
+            olah(akarLancip([[0, -0.9, 0.35], [0, -1.18, -0.15], [0, -1.34, -1], [0, -1.02, -1.85]], 0.27, 0.02, 10, 5), { warna: 0x6d757c, goyang: 0.02, ragam: 0.35 }),
+            olah(akarLancip([[0, -1.02, 0.1], [0, -1.12, 0.6], [0, -0.86, 1.05]], 0.25, 0.07, 6, 5), { warna: KARAT, goyang: 0.02, ragam: 0.35 }),
             olah(new TorusGeometry(0.2, 0.05, 5, 10).rotateX(Math.PI / 2), { warna: KARAT, posisi: [0, -0.86, 0] }),
           ]
         : [

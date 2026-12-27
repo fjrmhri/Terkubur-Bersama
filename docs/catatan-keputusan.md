@@ -292,3 +292,21 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 ### Yang belum teruji
 
 - Mekanik diam dengan voice sungguhan dari beberapa orang di ruangan berisik. Batas 3,2 meter mungkin perlu dinaikkan kalau suara latar sering dianggap bersuara.
+
+## Tahap 8b: Tambang Beku
+
+Semua butir berikut (ASUMSI) kecuali ditandai lain.
+
+- Kelabang Bijih bergerak di bawah lantai dan tidak bisa dipukul selama terkubur. Saat ia sampai di bawah pemain, lantai bergetar satu detik. Yang bergerak digigit. Kalau semua orang di lingkaran itu diam, ia menyembul dengan bingung dan terhuyung 2,5 detik.
+- Es Pekerja Beku adalah lapisan nyawa kedua sebesar 130. Palu memecahkannya sekitar tujuh kali lebih cepat dari senjata lain, tetapi semua senjata tetap bisa memecahkannya.
+- Mandor menguatkan monster dalam jarak 9 meter: damage naik 30%, damage yang diterima turun 30%, dan geraknya 25% lebih cepat. Monster yang dikuatkan berpendar jingga.
+- Atap runtuh: satu pilar dipilih acak dan menyala, lalu tim punya enam detik untuk masuk ke lingkarannya. Pilar yang sama tidak dipakai dua kali berturut-turut. Batu dari atas tidak bisa ditahan perisai atau dihindari dengan berguling.
+- Pukulan Si Penggali mengikis durability armor 3 sampai 10 poin di luar aus biasa. Pemain tanpa armor hanya menerima damage.
+- Mandor Kembar: yang tumbang lebih dulu bangkit dengan 40% nyawa setelah 12 detik, kecuali kembarannya ikut tumbang. HUD menampilkan dua bilah nyawa dan hitungan mundurnya.
+- Nyawa Si Penggali turun dari 6.200 menjadi 5.600 dan damage pukulannya dari 46 menjadi 40, karena pemain buatan hanya menang 12 dari 36 kali. Sesudahnya mereka menang 20 dari 36 kali, dengan lama kemenangan 77 sampai 633 detik.
+- Tambang memakai langit-langit batu, jadi tidak ada langit dan bulan yang terlihat. Huruf `n` menjadi gerobak bijih, `T` penyangga kayu, dan `b` bongkah es.
+- Potongan ingatan segel ketiga: raja menyuruh rakyatnya menggali sampai membeku, menemukan jantung yang masih berdetak, lalu menukarnya dengan jantungnya sendiri.
+
+### Yang belum teruji
+
+- Keseimbangan Si Penggali untuk pemain solo. Pemain buatan solo hanya menang 4 dari 12 kali.

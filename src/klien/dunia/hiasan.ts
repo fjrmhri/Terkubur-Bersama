@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import type { Benda } from '../../bersama/ruangan';
 import { bangku, hiasBiara, lengkungLorong, patung, type Acak, type Perabot, type Persegi } from './perabot';
-import { atapGua, bongkahEs, gerobakBijih, hiasTambang, lorongTambang, penyangga, pilarGua } from './perabot-tambang';
+import { atapGua, bongkahEs, dindingGua, gerobakBijih, hiasTambang, lorongTambang, penyangga, pilarGua } from './perabot-tambang';
 import type { Tema } from './tema';
 
 type Kosong = (x: number, z: number) => boolean;
@@ -9,6 +9,7 @@ const tanpaApi = (potongan: BufferGeometry[]): Perabot => ({ potongan, api: [] }
 
 /** Bentuk benda dan hiasan setiap wilayah. Yang tidak diisi memakai bentuk hutan. */
 export interface Hiasan {
+  dinding?: (b: Benda, a: Acak, t: Tema) => BufferGeometry[];
   pilar?: (b: Benda, a: Acak, t: Tema) => Perabot;
   /** Huruf `T`, `n`, dan `b` di potongan ruangan. */
   tiang?: (b: Benda, a: Acak, t: Tema) => Perabot;
@@ -24,7 +25,7 @@ export const HIASAN: Record<Tema['hiasan'], Hiasan> = {
   hutan: {},
   biara: { tiang: patung, perabot: bangku, ruang: hiasBiara, lorong: lengkungLorong },
   tambang: {
-    pilar: (b, a, t) => tanpaApi(pilarGua(b, a, t)), tiang: penyangga, perabot: gerobakBijih, batu: (b, a, t) => tanpaApi(bongkahEs(b, a, t)),
+    dinding: dindingGua, pilar: (b, a, t) => tanpaApi(pilarGua(b, a, t)), tiang: penyangga, perabot: gerobakBijih, batu: (b, a, t) => tanpaApi(bongkahEs(b, a, t)),
     ruang: hiasTambang, lorong: lorongTambang, atap: atapGua,
   },
 };

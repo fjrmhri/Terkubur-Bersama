@@ -5,15 +5,15 @@ import { antara, letakkan, type Acak, type Perabot, type Persegi } from './perab
 import type { Tema } from './tema';
 
 const BESI = 0x474c51;
-const KARAT = 0x6b3f24;
-const TEMBAGA = 0x9a5a2c;
+const KARAT = 0x59412f;
+const TEMBAGA = 0x8a6238;
 const ES_PUTIH = 0xbfdfea;
 const ES_BIRU = 0x6d9fb8;
 
 /** Langit-langit gua: tinggi di tengah dan turun di dekat dinding. */
 export function tinggiAtap(l: Persegi, x: number, z: number): number {
   const lorong = Math.min(l.lebar, l.dalam) < 6;
-  const puncak = lorong ? 3.9 : 4.7 + Math.min(l.lebar, l.dalam) * 0.085;
+  const puncak = lorong ? 3.9 : 5.4 + Math.min(l.lebar, l.dalam) * 0.085;
   const tepi = Math.max(0, Math.min(l.lebar / 2 - Math.abs(x - l.x), l.dalam / 2 - Math.abs(z - l.z)));
   const turun = lorong ? 0.7 * Math.max(0, 1 - tepi / 1.2) : 1.5 * Math.max(0, 1 - tepi / 4.5) ** 1.6;
   return puncak - turun + (Math.sin(x * 0.9 + z * 0.4) * Math.cos(z * 0.7) + Math.sin(x * 0.37 - z * 0.53)) * (lorong ? 0.08 : 0.28);
@@ -27,6 +27,39 @@ export function atapGua(l: Persegi, t: Tema): BufferGeometry {
   for (let i = 0; i < p.count; i++) p.setY(i, tinggiAtap(l, p.getX(i), p.getZ(i)));
   const es = new Color(t.tumbuh);
   return warnaiTitik(olah(g, { warna: t.batuGelap, goyang: 0.18, ragam: 0.4 }), (q, w) => Math.sin(q.x * 0.8) * Math.cos(q.z * 0.63 + 1) > 0.45 && w.lerp(es, 0.4));
+}
+
+/** Dinding batu kasar yang dipahat, dengan urat bijih dan es di sela-selanya. */
+export function dindingGua(b: Benda, a: Acak, t: Tema): BufferGeometry[] {
+  const mendatar = b.lebar >= b.dalam;
+  const [panjang, tebal] = mendatar ? [b.lebar, b.dalam] : [b.dalam, b.lebar];
+  const baris = Math.max(1, Math.round(b.tinggi / 1.15));
+  const h = b.tinggi / baris;
+  const hasil: BufferGeometry[] = [];
+  const pasang = (g: BufferGeometry, s: number, y: number, keluar: number, warna: number | Color, goyang: number) => {
+    if (!mendatar) g.rotateY(Math.PI / 2);
+    hasil.push(olah(g, { warna, goyang, ragam: 0.32, posisi: mendatar ? [b.x + s, y, b.z + keluar] : [b.x + keluar, y, b.z + s] }));
+  };
+  for (let i = 0; i < baris; i++) {
+    let s = -panjang / 2;
+    while (s < panjang / 2 - 0.05) {
+      const akhir = panjang / 2 - s < 2.6 ? panjang / 2 : s + antara(a, 1.2, 2.2);
+      const tengah = (s + akhir) / 2;
+      // Setiap bongkah sedikit lebih besar dari tempatnya supaya tidak ada celah.
+      const warna = new Color(a() < 0.14 ? t.tumbuh : a() < 0.45 ? t.batuGelap : t.batu).multiplyScalar(antara(a, 0.7, 1.05));
+      pasang(new BoxGeometry(akhir - s + 0.1, h + 0.16, tebal + antara(a, 0, 0.12), 2, 1, 1), tengah, (i + 0.5) * h, 0, warna, b.rendah ? 0.07 : 0.12);
+      s = akhir;
+    }
+  }
+  const depan = tebal / 2 + 0.02;
+  for (let i = 0; i < panjang / 2.4; i++) {
+    const s = antara(a, -0.46, 0.46) * panjang;
+    const sisi = a() < 0.5 ? -1 : 1;
+    const y = antara(a, 0.3, 0.85) * b.tinggi;
+    if (a() < 0.55) pasang(new DodecahedronGeometry(antara(a, 0.09, 0.2), 0), s, y, sisi * depan, a() < 0.5 ? TEMBAGA : ES_BIRU, 0.03);
+    else pasang(new ConeGeometry(antara(a, 0.06, 0.12), antara(a, 0.4, 0.9), 5).rotateX(Math.PI), s, y, sisi * depan, ES_PUTIH, 0.02);
+  }
+  return hasil;
 }
 
 /** Tiang batu alam yang menyangga langit-langit. */
