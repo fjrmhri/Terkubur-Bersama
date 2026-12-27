@@ -52,7 +52,7 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 | Keputusan | Rekomendasi | Alasan |
 | --- | --- | --- |
 | Senjata jarak jauh 33% sampai 99% lebih cepat dari rata-rata saat bermain sendirian | Putuskan setelah uji main | Pemain buatan membidik menembus kabut, manusia tidak. Di dalam tim selisihnya paling besar 12% |
-| Batas 1.500 potongan markas | Pertahankan kalau FPS cukup, turunkan ke 1.000 kalau tidak | Markas penuh menggambar 267.866 segitiga, di atas target 150.000 |
+| Batas 1.500 potongan markas | Pertahankan kalau FPS cukup, turunkan ke 1.000 kalau tidak | Markas penuh menggambar 270.518 segitiga, di atas target 150.000 |
 | Musik dan bunyi buatan rumus | Dengarkan dulu, ganti hanya yang mengganggu | Tidak butuh berkas dan lisensi, tetapi kualitasnya belum dinilai telinga manusia |
 | Nama pembuat di halaman kredit | Sesuaikan di `src/data/kredit.ts` | Sekarang tertulis `fjrmhri` |
 | Semua butir ASUMSI di `docs/catatan-keputusan.md` | Baca bagian yang terasa aneh saat bermain | Dipilih karena desain tidak menjawabnya |
