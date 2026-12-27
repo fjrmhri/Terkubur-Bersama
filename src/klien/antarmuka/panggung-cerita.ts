@@ -39,7 +39,12 @@ const LANGKAH = { rinci: 34, hemat: 14 };
 const TITIK = `#version 300 es
 in vec2 a; out vec2 uv; void main() { uv = a * 0.5 + 0.5; uv.y = 1.0 - uv.y; gl_Position = vec4(a, 0.0, 1.0); }`;
 
-const GAMBAR = (langkah: number) => `#version 300 es
+/** Berkas cahaya makin lemah di setiap langkah, dan jumlah seluruhnya satu. */
+const SUSUT = 0.94;
+const GAMBAR = (langkah: number) => {
+  const susut = SUSUT ** (LANGKAH.rinci / langkah);
+  const jumlah = (1 - susut ** langkah) / (1 - susut);
+  return `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 hasil;
 uniform sampler2D belakang, tokoh, depan, kertas;
@@ -49,6 +54,8 @@ float derau(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float asap(vec2 p) { float n = 0.0, k = 0.5; for (int i = 0; i < 4; i++) { n += derau(p) * k; p = p * 2.03 + 7.1; k *= 0.5; } return n; }
 /** Letak satu lapisan setelah kamera bergeser. Yang lebih dekat bergeser lebih jauh. */
 vec2 lapis(vec2 p, float dekat) { return (p - 0.5 - kamera.xy * dekat) / (1.0 + (kamera.z - 1.0) * dekat) + 0.5; }
+/** Letak sumber cahaya di layar setelah kamera bergeser. Letaknya di antara latar dan tokoh. */
+vec2 letakSumber() { return (cahaya.xy - 0.5) * (1.0 + (kamera.z - 1.0) * 0.8) + 0.5 + kamera.xy * 0.8; }
 /** Warna yang menyala sendiri di sebuah lapisan, seperti api dan jendela. */
 vec3 nyala(vec4 w) { float t = max(w.r, max(w.g, w.b)); return w.rgb * smoothstep(0.24, 0.62, t); }
 float butiran(vec2 p, float kisi, float laju, float biji) {
@@ -62,7 +69,7 @@ void main() {
   vec2 p = (uv - 0.5) * isi + 0.5;
   // Kamera dipegang tangan, jadi tidak pernah benar-benar diam.
   p += vec2(sin(waktu * 0.7) + sin(waktu * 1.3 + 1.0) * 0.5, cos(waktu * 0.9)) * 0.0011;
-  vec2 sumber = lapis2(cahaya.xy);
+  vec2 sumber = letakSumber();
   float kedip = 0.92 + 0.05 * sin(waktu * 7.3) + 0.03 * sin(waktu * 13.1 + 1.0);
   float kuat = cahaya.z * kedip * terang;
   vec2 jarak = (p - sumber) * vec2(1.78, 1.0); float d = length(jarak);
@@ -94,9 +101,9 @@ void main() {
   for (int i = 0; i < ${langkah}; i++) {
     vec2 q = mix(p, sumber, (float(i) + goyang) / ${langkah}.0 * 0.92);
     berkas += (1.0 - textureLod(tokoh, lapis(q, 1.0), 2.4).a) * (1.0 - textureLod(belakang, lapis(q, 0.62), 2.4).a * 0.82) * k;
-    k *= ${(0.94 ** (34 / langkah)).toFixed(4)};
+    k *= ${susut.toFixed(4)};
   }
-  berkas *= ${(1 / Array.from({ length: langkah }, (_, i) => (0.94 ** (34 / langkah)) ** i).reduce((a, b) => a + b, 0)).toFixed(5)};
+  berkas *= ${(1 / jumlah).toFixed(5)};
   w += inti * pow(berkas, 1.6) * exp(-d * 1.35) * (0.16 + 0.34 * a2) * kuat * (1.0 - 0.72 * tt.a);
   // Pendar dari yang menyala.
   w += nyala(tt) * 0.55 * tt.a;
@@ -117,7 +124,8 @@ void main() {
     w = mix(vec3(0.0), w, smoothstep(0.0, 0.035, sisa)) + vec3(1.0, 0.36, 0.08) * exp(-abs(sisa - 0.012) * 58.0) * 1.35 * smoothstep(0.0, 0.08, buka) * smoothstep(1.0, 0.86, buka);
   }
   hasil = vec4(w, 1.0);
-}`.replace('void main() {', 'vec2 lapis2(vec2 q) { return (q - 0.5) * (1.0 + (kamera.z - 1.0) * 0.8) + 0.5 + kamera.xy * 0.8; }\nvoid main() {');
+}`;
+};
 
 const UNIFORM = ['belakang', 'tokoh', 'depan', 'kertas', 'isi', 'kamera', 'cahaya', 'gelap', 'terangi', 'inti', 'waktu', 'terang', 'buka', 'butir'] as const;
 const LAPISAN = ['belakang', 'tokoh', 'depan', 'kertas'] as const;

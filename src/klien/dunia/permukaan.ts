@@ -6,26 +6,34 @@ function derau(acak: () => number, petak: number, tegak = petak): (x: number, y:
   const isi = Float32Array.from({ length: petak * tegak }, () => acak());
   const di = (x: number, y: number) => isi[(((y % tegak) + tegak) % tegak) * petak + (((x % petak) + petak) % petak)]!;
   return (u, v) => {
-    const [x, y] = [u * petak, v * tegak];
-    const [i, j] = [Math.floor(x), Math.floor(y)];
-    const [a, b] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)) as [number, number];
+    // Dipanggil jutaan kali saat memuat, jadi tanpa larik sementara.
+    const x = u * petak;
+    const y = v * tegak;
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const a = (x - i) ** 2 * (3 - 2 * (x - i));
+    const b = (y - j) ** 2 * (3 - 2 * (y - j));
     return (di(i, j) * (1 - a) + di(i + 1, j) * a) * (1 - b) + (di(i, j + 1) * (1 - a) + di(i + 1, j + 1) * a) * b;
   };
 }
 
 /** Jarak ke batas antara dua petak acak terdekat, dan menyambung di tepinya. */
 function retakan(acak: () => number, petak: number): (x: number, y: number) => number {
-  const titik = Array.from({ length: petak * petak }, () => [acak(), acak()] as const);
+  const titik = Float32Array.from({ length: petak * petak * 2 }, () => acak());
   return (u, v) => {
-    const [x, y] = [u * petak, v * petak];
-    let [dekat, kedua] = [9, 9];
+    const x = u * petak;
+    const y = v * petak;
+    let dekat = 9;
+    let kedua = 9;
     for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++) for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
-      const [a, b] = titik[(((j % petak) + petak) % petak) * petak + (((i % petak) + petak) % petak)]!;
-      const d = Math.hypot(i + a - x, j + b - y);
-      if (d < dekat) [dekat, kedua] = [d, dekat];
-      else if (d < kedua) kedua = d;
+      const k = ((((j % petak) + petak) % petak) * petak + (((i % petak) + petak) % petak)) * 2;
+      const d = (i + titik[k]! - x) ** 2 + (j + titik[k + 1]! - y) ** 2;
+      if (d < dekat) {
+        kedua = dekat;
+        dekat = d;
+      } else if (d < kedua) kedua = d;
     }
-    return kedua - dekat;
+    return Math.sqrt(kedua) - Math.sqrt(dekat);
   };
 }
 
@@ -78,10 +86,11 @@ function buatMiring(asal: DataTexture): DataTexture {
   const sisi = asal.image.width;
   const dari = asal.image.data as Uint8Array;
   const data = new Uint8Array(sisi * sisi * 4);
-  const di = (x: number, y: number, k: number) => dari[(((y + sisi) % sisi) * sisi + ((x + sisi) % sisi)) * 4 + k]! / 255;
-  for (let y = 0; y < sisi; y++) for (let x = 0; x < sisi; x++) {
-    const miring = [0, 1].flatMap((k) => [di(x + 1, y, k) - di(x - 1, y, k), di(x, y + 1, k) - di(x, y - 1, k)]);
-    data.set(miring.map((d) => Math.max(0, Math.min(255, Math.round((((d * sisi) / 2 / CURAM_MAKS) * 0.5 + 0.5) * 255)))), (y * sisi + x) * 4);
+  const di = (x: number, y: number, k: number) => dari[(((y + sisi) % sisi) * sisi + ((x + sisi) % sisi)) * 4 + k]!;
+  const simpan = (d: number) => Math.max(0, Math.min(255, Math.round((d * sisi) / 4 / CURAM_MAKS + 127.5)));
+  for (let y = 0; y < sisi; y++) for (let x = 0; x < sisi; x++) for (let k = 0; k < 2; k++) {
+    data[(y * sisi + x) * 4 + k * 2] = simpan(di(x + 1, y, k) - di(x - 1, y, k));
+    data[(y * sisi + x) * 4 + k * 2 + 1] = simpan(di(x, y + 1, k) - di(x, y - 1, k));
   }
   return siapkan(data, sisi);
 }
