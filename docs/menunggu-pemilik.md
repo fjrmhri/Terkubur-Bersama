@@ -1,0 +1,66 @@
+# Menunggu pemilik
+
+Semua tahap sudah dikerjakan. Berkas ini berisi hal yang tidak bisa diuji di cloud atau yang keputusannya milik pemilik repo. Centang yang sudah selesai, dan tulis hasil ujinya di `docs/catatan-uji.md`.
+
+## 1. Pasang dan coba
+
+Jalankan di Command Prompt, satu per satu, dari folder repo.
+
+```bat
+git fetch
+```
+
+```bat
+git switch tahap-9-rilis
+```
+
+```bat
+npm ci
+```
+
+```bat
+npm run bangun
+```
+
+```bat
+npx wrangler deploy
+```
+
+Semua pemain harus membuka alamat yang sama setelah pemasangan ini. Permainan di itch.io harus ikut diganti, caranya ada di bagian "Merilis ke itch.io" di `docs/catatan-uji.md`.
+
+## 2. Uji main
+
+- [ ] Empat orang di jaringan berbeda bermain 15 menit tanpa putus. Ini satu-satunya syarat Tahap 1 dan Tahap 9 yang belum bisa dibuktikan.
+- [ ] Satu ekspedisi berempat dari markas sampai bos wilayah 1 tanpa kesalahan yang menghentikan permainan.
+- [ ] FPS di laptop paling lemah, di markas dan di setiap wilayah. Sebelumnya 40. Coba juga dengan pengaturan "Ketajaman otomatis" dimatikan.
+- [ ] Host menutup tab di tengah dungeon, dan permainan berlanjut di jaringan yang berbeda.
+- [ ] Menjadi hantu, dihidupkan lagi, dan kalah bersama.
+- [ ] Mekanik diam di Tambang Beku dengan voice sungguhan. Batasnya 3,2 meter. Kalau suara ruangan sering dianggap bersuara, angkanya perlu naik.
+- [ ] Mekanik salinan Ratu Jelaga dan Raja yang Dikubur dengan voice sungguhan.
+- [ ] Bermain sendirian. Pemain buatan solo menang 7, 9, 5, 6, dan 7 dari 12 kali melawan bos wilayah 1 sampai 5. Si Penggali dan Ratu Jelaga yang paling sulit.
+- [ ] Firefox dan Edge.
+- [ ] Musik dan bunyi. Semuanya dibentuk rumus, dan di cloud hanya terukur bahwa bunyinya keluar dan tidak pecah.
+
+## 3. Keputusan
+
+| Keputusan | Rekomendasi | Alasan |
+| --- | --- | --- |
+| Senjata jarak jauh 33% sampai 99% lebih cepat dari rata-rata saat bermain sendirian | Putuskan setelah uji main | Pemain buatan membidik menembus kabut, manusia tidak. Di dalam tim selisihnya paling besar 12% |
+| Batas 1.500 potongan markas | Pertahankan kalau FPS cukup, turunkan ke 1.000 kalau tidak | Markas penuh menggambar 267.070 segitiga, di atas target 150.000 |
+| Musik dan bunyi buatan rumus | Dengarkan dulu, ganti hanya yang mengganggu | Tidak butuh berkas dan lisensi, tetapi kualitasnya belum dinilai telinga manusia |
+| Nama pembuat di halaman kredit | Sesuaikan di `src/data/kredit.ts` | Sekarang tertulis `fjrmhri` |
+| Semua butir ASUMSI di `docs/catatan-keputusan.md` | Baca bagian yang terasa aneh saat bermain | Dipilih karena desain tidak menjawabnya |
+
+## 4. Menggabungkan PR
+
+PR #2 sampai PR Tahap 9 bertumpuk, dan PR Tahap 9 memuat semuanya.
+
+1. Setelah uji di bagian 1 dan 2 berhasil, buka PR Tahap 9, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
+2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
+
+Kalau lebih suka memeriksa per tahap, gabungkan berurutan dari PR #2 dengan pilihan yang sama.
+
+## 5. Merilis
+
+- [ ] Unggah ZIP rilis ke itch.io.
+- [ ] Tandai halaman itch.io sebagai konten dewasa.

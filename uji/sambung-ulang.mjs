@@ -15,9 +15,9 @@ try {
   await tab[0].bringToFront();
   await tab[0].locator('#turun:enabled').click();
   await tab[0].waitForFunction(() => document.pointerLockElement?.id === 'kanvas');
-  await tab[0].locator('.menu:not(.pengaturan)').waitFor({ state: 'hidden', timeout: 1_000 });
+  await tab[0].locator('[role=dialog][aria-label=Menu]').waitFor({ state: 'hidden', timeout: 1_000 });
   await tab[0].evaluate(() => document.exitPointerLock());
-  await tab[0].locator('.menu:not(.pengaturan)').waitFor();
+  await tab[0].locator('[role=dialog][aria-label=Menu]').waitFor();
   console.log('LOLOS  kursor terkunci saat masuk, dan menu terbuka saat kursor dilepas');
 
   for (const t of tab) await t.evaluate(() => (window.uji.kendali.paksaAktif = true));

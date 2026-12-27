@@ -366,6 +366,7 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - `npm run seimbang` memainkan 3.024 pertarungan dengan pemain buatan dan menulis `docs/keseimbangan.md`. Perintah ini gagal kalau ada senjata yang unggul lebih dari 20% di dalam tim.
 - Angka yang diubah: damage pedang 18 menjadi 20, busur 34 menjadi 32, Mage 23 menjadi 20, Scholar 14 menjadi 16, dan buku 13 menjadi 15. Cooldown doa turun dari 12 menjadi 10 detik. Api Tongkat Bara di lantai turun dari 3 menjadi 2 detik.
 - Sebelumnya Tongkat Bara unggul 21% di dalam tim. Sekarang yang tertinggi Mata Pemburu 12,1%, diukur dengan seed yang tidak dipakai saat menyetel.
+- Setelah angka senjata berubah, bos diukur ulang untuk pemain solo dengan perlengkapan acak. Pemain buatan menang 7, 9, 5, 6, dan 7 dari 12 kali di wilayah 1 sampai 5.
 - Saat bermain sendirian, senjata jarak jauh masih 33% sampai 99% lebih cepat dari rata-rata. Ini belum disetel, karena pemain buatan membidik menembus kabut dan gelap, sedangkan pemain sungguhan tidak bisa. Menurunkan busur dan Mage sebelum uji main berisiko membuatnya terlalu lemah.
 
 ### Rilis dan kredit
@@ -373,6 +374,10 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - `npm run zip-rilis` menolak berjalan tanpa `VITE_ALAMAT_SERVER`, karena permainan di itch.io tidak punya server sendiri. Alamat server tidak ditulis di repo.
 - Halaman kredit menyebut `fjrmhri` sebagai pembuat. Namanya ada di `src/data/kredit.ts`.
 - Kursor yang gagal terkunci tiga kali berturut-turut dianggap ditolak bingkai itch.io, lalu tautan ke tab baru muncul.
+
+### Gerbang keluar
+
+- Gerbang di ujung dungeon bergeser menyusuri dinding kalau ada peti atau sumber bahan dalam jarak 3 meter. Sebelumnya di sebagian area panen tombol E mengambil bahan, bukan membuka gerbang, sampai bahannya diambil.
 
 ### Performa
 

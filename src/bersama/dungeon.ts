@@ -13,6 +13,8 @@ export const SEL = 2;
 export const LEBAR_LORONG = 3;
 export const TINGGI_TEMBOK = 4.4;
 const TEBAL = 0.8;
+/** Jarak terdekat antara gerbang keluar dan benda lain yang memakai tombol E. */
+const JARAK_GERBANG = 3;
 /** Jarak kosong antar ruangan yang tidak dihubungkan lorong. */
 const RENGGANG = 2.5;
 /** Penjaga tidak muncul sedekat ini dari pintu masuk ruangannya. */
@@ -321,6 +323,17 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
     }
   });
 
+  // Gerbang keluar di ujung ruangan terakhir, di seberang pintu masuk. Digeser kalau tombol E akan berebut dengan benda di dekatnya.
+  const akhir = ruang.at(-1)!;
+  const sisi = balik(akhir.pintu[0]!);
+  const jauh = setengah(akhir, sisi) - 0.45;
+  const isiAkhir = isiSemua.at(-1)!;
+  const rebutan = [...isiAkhir.panen, ...isiAkhir.peti];
+  const separuh = setengah(akhir, ((sisi + 1) % 4) as Arah) - 1.5;
+  const letakGerbang = [0, 2, -2, 4, -4, 6, -6, 8, -8].filter((s) => Math.abs(s) <= separuh)
+    .map((s) => ({ x: akhir.x + KE[sisi].x * jauh + Math.abs(KE[sisi].z) * s, z: akhir.z + KE[sisi].z * jauh + Math.abs(KE[sisi].x) * s }));
+  const gerbang = letakGerbang.find((g) => rebutan.every((t) => Math.hypot(t.x - g.x, t.z - g.z) >= JARAK_GERBANG) && depanBebas(g, (sisi * Math.PI) / 2, isiAkhir.benda, akhir)) ?? letakGerbang[0]!;
+
   if (simpul.jenis === 'panen') {
     // Titik panen dari kedua ruangan digabung, lalu bahannya dibagi rata.
     const titik = kocok(acak, ruang.flatMap((r, i) => (r.jenis === 'panen' ? isiSemua[i]!.panen.map((t) => ({ ...t, bagian: i })) : [])));
@@ -338,11 +351,7 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
     for (const b of BAHAN) if (simpul.hasil[b] && !TITIK_PANEN[b]) terakhir.isi = { ...terakhir.isi, [b]: simpul.hasil[b] };
   }
 
-  // Gerbang keluar di ujung ruangan terakhir, di seberang pintu masuk kalau bisa.
-  const akhir = ruang.at(-1)!;
-  const sisi = balik(akhir.pintu[0]!);
-  const jauh = setengah(akhir, sisi) - 0.45;
-  pasang({ jenis: 'gerbang', x: akhir.x + KE[sisi].x * jauh, z: akhir.z + KE[sisi].z * jauh, y: 1.2, putar: (sisi * Math.PI) / 2, bagian: ruang.length - 1 });
+  pasang({ jenis: 'gerbang', ...gerbang, y: 1.2, putar: (sisi * Math.PI) / 2, bagian: ruang.length - 1 });
 
   // Ruangan elite dan arena bos punya pintu yang terkunci selama penjaganya hidup.
   if (simpul.jenis === 'elite' || simpul.jenis === 'bos') {

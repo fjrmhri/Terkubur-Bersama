@@ -164,6 +164,16 @@ describe('susunan dungeon', () => {
     }
   });
 
+  it('gerbang keluar tidak berebut tombol E dengan benda lain', () => {
+    const dekat: string[] = [];
+    for (const w of WILAYAH_ADA) for (let seed = 1; seed <= 60; seed++) for (const s of semuaSimpul(buatPeta(w, seed))) {
+      const { objek } = susunDungeon(s, w);
+      const g = objek.find((o) => o.jenis === 'gerbang')!;
+      for (const o of objek) if (o !== g && Math.hypot(o.x - g.x, o.z - g.z) < 2.5) dekat.push(`${w} ${s.jenis} ${o.jenis}`);
+    }
+    expect([...new Set(dekat)]).toEqual([]);
+  });
+
   it('setiap peti punya tempat berdiri di depannya', () => {
     for (const { w, s } of contoh) {
       const r = susunDungeon(s, w);
