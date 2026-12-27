@@ -6,8 +6,9 @@ import { el } from './unsur';
 /** Halaman awal: pernyataan usia, nama, buat tim, atau masuk dengan kode. */
 export class LayarJudul {
   readonly unsur: HTMLElement;
-  /** `kode` bernilai null untuk membuat tim baru. */
   onPengaturan: () => void = () => {};
+  onKredit: () => void = () => {};
+  /** `kode` bernilai null untuk membuat tim baru. */
   onMasuk: (nama: string, kode: string | null) => Promise<void> = async () => {};
   private readonly usia = el('input', { type: 'checkbox', id: 'usia' });
   private readonly nama = el('input', { type: 'text', id: 'nama', maxlength: String(BATAS_TEKS.nama), autocomplete: 'off', placeholder: 'Nama yang dilihat teman' });
@@ -38,7 +39,10 @@ export class LayarJudul {
             },
           }, el('label', { for: 'kode', class: 'redup' }, kodeAwal ? 'Masuk ke tim yang sudah ada' : 'Sudah punya kode dari teman?'), el('div', { class: 'sebaris' }, this.kode, gabung)),
           this.salah,
-          el('button', { type: 'button', class: 'tombol kecil', id: 'pengaturan-judul', click: () => this.onPengaturan() }, 'Pengaturan'),
+          el('div', { class: 'sebaris' },
+            el('button', { type: 'button', class: 'tombol kecil', id: 'pengaturan-judul', click: () => this.onPengaturan() }, 'Pengaturan'),
+            el('button', { type: 'button', class: 'tombol kecil', id: 'kredit', click: () => this.onKredit() }, 'Kredit'),
+          ),
         ),
       ),
     );

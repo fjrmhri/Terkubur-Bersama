@@ -356,7 +356,7 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .permainan { position: absolute; left: 50%; top: 5.2rem; transform: translateX(-50%); padding: 0.4rem 1rem; font: 400 1.35rem/1.25 var(--judul); background: rgb(20 17 15 / 0.85); text-align: center; }
 .babak.markas { width: min(62rem, 100%); }
 .babak.kedai, .babak.pedagang { width: min(46rem, 100%); }
-.markas h2 small { margin-left: 0.8rem; font: 400 1.05rem 'Alegreya Sans', sans-serif; color: var(--tulang-redup); }
+.babak h2 small { margin-left: 0.8rem; font: 400 1.05rem 'Alegreya Sans', sans-serif; color: var(--tulang-redup); }
 .markas header .tombol { display: flex; align-items: center; gap: 0.5rem; }
 .markas h3 { margin: 0; font: 400 1.3rem/1.2 var(--judul); }
 .markas h4 { margin: 0; font: 400 1.25rem/1.15 var(--judul); color: var(--rarity); }
@@ -451,10 +451,13 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .nama-bos, .adegan.tiga-dimensi::before, .adegan.tiga-dimensi::after { animation: none; } }
 
 /* Pengaturan */
-.pengaturan { background: rgb(10 8 7 / 0.82); }
+.pengaturan, .kredit { background: rgb(10 8 7 / 0.82); }
 .pengaturan .lembar { width: min(60rem, 100%); }
-.pengaturan h3 { margin: 0; font: 400 1.35rem/1.2 var(--judul); color: var(--emas); }
+.pengaturan h3, .kredit h3 { margin: 0; font: 400 1.35rem/1.2 var(--judul); color: var(--emas); }
 .pengaturan section { gap: 0.75rem; }
+.kredit p { margin: 0; max-width: 65ch; }
+.karya { display: grid; justify-items: start; }
+.lembar a { color: var(--emas); }
 .geser { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; }
 .geser output { font-variant-numeric: tabular-nums; color: var(--tulang-redup); }
 .geser input { grid-column: 1 / -1; width: 100%; height: 1.3rem; margin: 0; accent-color: var(--emas); }

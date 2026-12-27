@@ -2,6 +2,8 @@ import { ALASAN_TOLAK, type PesanDariServer, type PesanKeServer } from '../../be
 import { JARINGAN, VERSI_PERMAINAN } from '../../data/jaringan';
 
 const ALAMAT_SERVER: string = import.meta.env.VITE_ALAMAT_SERVER || location.origin;
+/** Permainan yang dibuka dari itch.io juga bisa dibuka langsung di servernya. */
+export const ALAMAT_TAB = new URL(ALAMAT_SERVER).origin === location.origin ? null : new URL('/', ALAMAT_SERVER).href;
 
 export class GagalMasuk extends Error {
   constructor(readonly kode: number) {

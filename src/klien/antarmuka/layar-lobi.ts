@@ -27,6 +27,8 @@ export interface KeadaanLobi {
 /** Lobi: kode tim, daftar anggota, chat, kalibrasi mikrofon, dan mode bicara. */
 export class LayarLobi {
   readonly unsur: HTMLElement;
+  /** Halaman permainan di luar bingkai itch.io, kalau ada. */
+  tautanTab: () => string | null = () => null;
   onNyalakan: () => Promise<Mikrofon> = () => Promise.reject(new Error('Mikrofon belum siap'));
   onKalibrasi: (h: HasilKalibrasi) => void = () => {};
   onMode: (m: ModeBicara) => void = () => {};
@@ -175,6 +177,8 @@ export class LayarLobi {
       const ditolak = e instanceof DOMException && e.name === 'NotAllowedError';
       this.petunjuk.textContent = ditolak ? 'Izin mikrofon ditolak.' : 'Mikrofon tidak ditemukan.';
       this.keterangan.textContent = `${ditolak ? 'Izinkan mikrofon lewat ikon di bilah alamat, lalu coba lagi.' : 'Sambungkan mikrofon, lalu coba lagi.'} Kamu tetap bisa bermain dan memakai chat.`;
+      const tautan = ditolak && this.tautanTab();
+      if (tautan) this.keterangan.append(' ', el('a', { href: tautan, target: '_blank', rel: 'noopener' }, 'Buka di tab baru'));
     } finally {
       this.tombolMik.disabled = false;
     }

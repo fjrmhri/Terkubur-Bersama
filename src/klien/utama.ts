@@ -1,4 +1,5 @@
 import './antarmuka/gaya.css';
+import { bacaKode } from '../bersama/kode';
 import { Fisika, tinggiMata } from '../bersama/gerak';
 import { tolakBekal } from '../bersama/bekal';
 import type { Barang } from '../bersama/perlengkapan';
@@ -21,6 +22,7 @@ import { LayarLobi } from './antarmuka/layar-lobi';
 import { LayarEkspedisi } from './antarmuka/layar-ekspedisi';
 import { LayarMain, teksStatus, type BosHud } from './antarmuka/layar-main';
 import { LayarMarkas } from './antarmuka/layar-markas';
+import { LayarKredit } from './antarmuka/layar-kredit';
 import { LayarPengaturan } from './antarmuka/layar-pengaturan';
 import { Obrolan } from './antarmuka/obrolan';
 import { buatPetunjuk } from './antarmuka/petunjuk';
@@ -30,7 +32,7 @@ import { el } from './antarmuka/unsur';
 import { Adegan } from './dunia/adegan';
 import { WARNA_PEMAIN } from './dunia/rupa-pemain';
 import { mulaiDetak } from './jaringan/detak';
-import { buatTim, gantiKode } from './jaringan/sambungan';
+import { ALAMAT_TAB, buatTim, gantiKode } from './jaringan/sambungan';
 import { Sesi } from './jaringan/sesi';
 import { EFEK, type Potret } from './jaringan/simulasi';
 import { KendaliMarkas } from './kendali-markas';
@@ -46,7 +48,7 @@ const adegan = new Adegan(kanvas, RUANGAN_UJI);
 const kendali = new Kendali(kanvas);
 const voice = new Voice();
 const tataSuara = new TataSuara(voice);
-const judul = new LayarJudul(setelan.nama, setelan.kode);
+const judul = new LayarJudul(setelan.nama, bacaKode(location.hash.slice(1)) ?? setelan.kode);
 const lobi = new LayarLobi();
 const ekspedisi = new LayarEkspedisi();
 const layarMarkas = new LayarMarkas();
@@ -55,6 +57,7 @@ const petunjukBaru = new PetunjukBaru(setelan.petunjuk);
 const main = new LayarMain(ekspedisi, layarMarkas.unsur, markas.bangun.unsur, petunjukBaru.unsur);
 const layarAdegan = new LayarAdegan();
 const pengaturan = new LayarPengaturan(setelan.pengaturan);
+const kredit = new LayarKredit();
 const tirai = el('div', { class: 'tirai', hidden: true }, el('p', {}));
 const uji = new URLSearchParams(location.search).get('uji');
 const obrolan = new Obrolan();
@@ -76,14 +79,21 @@ let sudahBangun = false;
 /** Pengali voice sendiri dari perlengkapan, sama seperti hitungan host. */
 let faktorVoice = 1;
 
+/** Browser kadang menolak sekali tepat setelah Esc, jadi tab baru baru ditawarkan setelah beberapa kali. */
+const GAGAL_KUNCI_MAKS = 3;
+let gagalKunci = 0;
+
 const JARAK_LIHAT = 3;
 const SUDUT_LIHAT = 0.32;
 const SUDUT_BENDA = 0.75;
 
 function tampilkan(layar: { unsur: HTMLElement; tempatObrolan?: HTMLElement }): void {
   layar.tempatObrolan?.append(obrolan.unsur);
-  lapis.replaceChildren(layar.unsur, tirai, layarAdegan.unsur, pengaturan.unsur, pemberitahuan);
+  lapis.replaceChildren(layar.unsur, tirai, layarAdegan.unsur, pengaturan.unsur, kredit.unsur, pemberitahuan);
 }
+
+/** Halaman permainan di servernya sendiri, atau null kalau sudah dibuka dari sana. */
+const tautanTab = (): string | null => (ALAMAT_TAB ? `${ALAMAT_TAB}#${sesi?.kode ?? ''}` : null);
 
 function perbaruiAnggota(): void {
   if (!sesi) return;
@@ -266,7 +276,9 @@ petunjukBaru.onSelesai = (id) => {
   simpanSetelan(setelan);
 };
 judul.onPengaturan = main.onPengaturan = () => pengaturan.buka();
+judul.onKredit = () => kredit.buka();
 judul.onMasuk = masuk;
+lobi.tautanTab = tautanTab;
 lobi.onNyalakan = async () => {
   mik = await Mikrofon.minta();
   mik.mode = setelan.mode;
@@ -308,7 +320,15 @@ lobi.onTurun = () => {
 };
 main.onMode = aturMode;
 main.onKeluar = keluar;
-main.onLanjut = () => void kendali.kunci();
+main.onLanjut = async () => {
+  const tautan = tautanTab();
+  if (tautan && gagalKunci >= GAGAL_KUNCI_MAKS) {
+    gagalKunci = 0;
+    return void open(tautan, '_blank', 'noopener');
+  }
+  gagalKunci = (await kendali.kunci()) ? 0 : gagalKunci + 1;
+  if (tautan && gagalKunci >= GAGAL_KUNCI_MAKS) main.ajak('Kursor tidak bisa dikunci di sini. Klik untuk membuka permainan di tab baru.');
+};
 main.onBisukan = (id) => {
   voice.bisukan(id, !voice.apakahBisu(id));
   perbaruiAnggota();

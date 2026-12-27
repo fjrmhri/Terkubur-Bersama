@@ -6,8 +6,13 @@ Hasil uji yang harus dilakukan pemilik repo di perangkat dan jaringan sungguhan.
 
 1. Buat ZIP. Alamat permainan di Cloudflare boleh dikosongkan kalau belum ada.
 
-   ```powershell
-   $env:VITE_ALAMAT_SERVER = "https://alamat-permainan.workers.dev"
+   Perintah di berkas ini ditulis untuk Command Prompt. Jangan memberi spasi atau tanda kutip di sekitar `=`.
+
+   ```bat
+   set VITE_ALAMAT_SERVER=https://alamat-permainan.workers.dev
+   ```
+
+   ```bat
    npm run zip-itch
    ```
 
@@ -22,6 +27,35 @@ Kalau mikrofon ditolak, tekan "Buka di tab baru" dan catat hasilnya juga. Tombol
 
 Asal halamannya `https://html-classic.itch.zone`, sama dengan yang diizinkan server. Firefox dan Edge belum diuji.
 
+## Merilis ke itch.io
+
+Server dan ZIP harus dari versi yang sama, jadi lakukan keduanya setiap kali ada versi baru. Pemain dengan versi berbeda ditolak masuk ke tim yang sama.
+
+1. Pasang versi baru ke Cloudflare.
+
+   ```bat
+   npm run bangun
+   ```
+
+   ```bat
+   npx wrangler deploy
+   ```
+
+2. Buat ZIP rilis. Alamatnya wajib diisi dan harus `https://`.
+
+   ```bat
+   set VITE_ALAMAT_SERVER=https://alamat-permainan.workers.dev
+   ```
+
+   ```bat
+   npm run zip-rilis
+   ```
+
+3. Unggah `dist/rilis-itch.zip` ke halaman itch.io, centang "This file will be played in the browser", dan pilih ukuran bingkai minimal 1280 × 720 dengan tombol layar penuh.
+4. Tandai halamannya sebagai konten dewasa, karena permainan ini untuk 21 tahun ke atas.
+
+Perintah `zip-rilis` memeriksa sendiri batas itch.io dan gagal kalau terlampaui. Ukuran sekarang 18 berkas, 5,8 MB, dan ZIP-nya 2,2 MB.
+
 ## Dua orang, WiFi rumah dan hotspot HP, 26 Desember 2026
 
 | Hal | Hasil |
@@ -31,7 +65,7 @@ Asal halamannya `https://html-classic.itch.zone`, sama dengan yang diizinkan ser
 | Satu ruangan | Gagal, siapa pun yang menjadi host. Muncul pesan "Koneksi langsung ke host gagal" |
 | Voice antar pemain | Belum bisa diuji, karena tidak tersambung |
 | Ikon telinga | Bisikan, bicara normal, dan teriakan terbaca benar |
-| FPS di laptop paling lemah | 40, di bawah target 60. Diperbaiki di tahap 9 |
+| FPS di laptop paling lemah | 40, di bawah target 60. Bebannya dikurangi di tahap 9, dan FPS sesudahnya UNKNOWN |
 
 Penyebabnya adalah NAT simetris, yang umum di jaringan kartu internet. Dua jaringan seperti ini tidak bisa tersambung langsung hanya dengan STUN. Masalahnya terulang di simulasi NAT, dan hilang setelah relay TURN dipasang.
 

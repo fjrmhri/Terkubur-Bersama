@@ -817,7 +817,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 
 | Layar | Tampilan |
 | --- | --- |
-| Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk |
+| Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk; tombol Kredit membuka pembuat, pustaka, dan naskah lisensinya |
 | Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon; setiap pemain menekan Siap, lalu host memulai |
 | Meja Peta | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
 | Meja senjata | Senjata tergeletak sebagai benda tiga dimensi; mendekat menampilkan level, rarity, stat, dan tanda |
@@ -996,7 +996,7 @@ itch.io menjadi halaman rilis, sedangkan server room, chat, dan penyimpanan teta
 - Semua alamat file harus relatif, dan permintaan ke server lain wajib HTTPS (TERVERIFIKASI, sumber yang sama).
 - Server Cloudflare harus mengizinkan permintaan dari html-classic.itch.zone, tempat itch.io menjalankan permainan (TERVERIFIKASI lewat halaman draf).
 - Izin mikrofon dan penguncian kursor berhasil di dalam bingkai itch.io dengan Chrome 159 di Windows (TERVERIFIKASI, `docs/catatan-uji.md`). Browser lain belum diuji (UNKNOWN).
-- Kalau mikrofon atau kursor ditolak, halaman itch.io menampilkan tombol “Buka di tab baru” ke alamat Cloudflare.
+- Kalau mikrofon ditolak, atau kursor gagal terkunci tiga kali, permainan menampilkan tautan “Buka di tab baru” ke alamat Cloudflare dengan kode tim yang sama (ASUMSI).
 - Halaman ditandai sebagai konten dewasa.
 
 ## Tahapan pengerjaan
