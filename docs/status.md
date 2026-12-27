@@ -23,6 +23,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 10e | `docs/tahap/10-tampilan-dan-performa.md`, Meja Peta dan Arsip | `tahap-10e-meja-peta` | Selesai |
 | 10f | `docs/tahap/10-tampilan-dan-performa.md`, buku rancangan, Dapur, dan bangunan lain | `tahap-10f-dapur` | Selesai |
 | 10g | Karakter, tangan, dan lentera berukuran asli | `perbaikan-karakter-lentera` | Selesai |
+| 11 | Pintu terkunci, meja setiap dua dungeon, duduk, pedagang, senjata, dungeon, dan cutscene | `tahap-11-dungeon-dan-senjata` | Selesai |
 
 ## Catatan lanjutan
 

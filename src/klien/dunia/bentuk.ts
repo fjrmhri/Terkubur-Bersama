@@ -159,7 +159,7 @@ export function warnaiTitik(g: BufferGeometry, pilih: (titik: Vector3, warna: Co
   return g;
 }
 
-export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }));
+export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, true, 0.5);
 
 /** Menggabungkan potongan menjadi satu mesh supaya hanya digambar sekali. */
 export function gabung(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR): Mesh {

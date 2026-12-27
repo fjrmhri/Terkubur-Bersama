@@ -158,7 +158,7 @@ vec3 belokkan(vec3 n, vec2 uv, vec2 miring) {
 
 /**
  * Menambah tekstur ke bahan bervariasi warna. Jenisnya dibaca dari warna titiknya: yang cokelat menjadi kayu, dan yang kelabu menjadi batu.
- * Tanah juga cokelat, jadi lantai memakai `berkayu` salah. Logam dibaca dari bagian keempat warnanya.
+ * Bata yang lebih merah tetap menjadi batu. Tanah juga cokelat, jadi lantai memakai `berkayu` salah. Logam dibaca dari bagian keempat warnanya.
  * Letaknya mengikuti bendanya sendiri, jadi tidak berenang saat bendanya bergerak.
  * `lembap` mengatur kilau basahnya, dan nol untuk kulit, kain, dan bulu. `kasar` mengatur dalamnya relief batunya.
  */
@@ -177,7 +177,7 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
     }
     const [tepi, rinci] = [tingkat > 1, tingkat > 2];
     const skala = (0.42 * kerapatan).toFixed(3);
-    const isi = (g: string) => g.replaceAll('SKALA', skala).replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
+    const isi = (g: string) => g.replaceAll('SKALA', skala).replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.34, 0.4, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
     s.uniforms.petaPermukaan = { value: teksturUntuk(tingkat) };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vTempat;${tepi ? ' attribute vec4 tepi; varying vec4 vTepi;' : ''}`)

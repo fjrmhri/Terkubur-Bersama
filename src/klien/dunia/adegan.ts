@@ -50,6 +50,7 @@ import { adalahTempatOlah, Olahan, type KejadianOlah } from './olahan';
 import { Noda } from './noda';
 import { rincikanPegangan, sinariPegangan } from './bahan-pegang';
 import { aturPermukaan } from './permukaan';
+import { ARAH_BULAN } from './sinar';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { HujanAbu } from './hujan-abu';
@@ -97,7 +98,6 @@ const TEPI_BAYANG = 21;
 /** Peta sebesar ini dihitung setiap bingkai. */
 const BAYANG_HALUS = 2048;
 const LEBAR_KAKI = 0.42;
-const ARAH_BULAN = new Vector3(9, 16, -6).normalize();
 const SAMPING_BULAN = new Vector3(0, 1, 0).cross(ARAH_BULAN).normalize();
 const ATAS_BULAN = ARAH_BULAN.clone().cross(SAMPING_BULAN).normalize();
 
@@ -256,6 +256,7 @@ export class Adegan {
     this.kaki.mesh.visible = !g.bayangan;
     this.warnaiLatar();
     this.rupaRuangan.aturKabut(g.kabut);
+    this.rupaRuangan.aturRincian(this.grafik.permukaan > 0);
     this.efek.aturPercikan(g.percikan);
     aturPermukaan(g.permukaan);
     rincikanPegangan(g.permukaan);
@@ -327,6 +328,7 @@ export class Adegan {
     this.ruangan = ruangan;
     this.rupaRuangan = new RupaRuangan(ruangan);
     this.rupaRuangan.aturKabut(this.grafik.kabut);
+    this.rupaRuangan.aturRincian(this.grafik.permukaan > 0);
     const { tema } = this.rupaRuangan;
     this.rupaObjek = new RupaSemuaObjek(ruangan, tema);
     this.hujan.atur(tema.hujan);
@@ -841,6 +843,7 @@ export class Adegan {
     BAHAN_API.color.setScalar(this.redup);
     this.langit.intensity = this.terangLangit * (0.35 + 0.65 * this.redup);
     this.bulan.intensity = this.terangBulan * (0.3 + 0.7 * this.redup);
+    this.rupaRuangan.sinari(this.bulan);
   }
 
   /** Bara terlontar dari api besar, dan debu melayang terlihat di sekitar setiap nyala. */

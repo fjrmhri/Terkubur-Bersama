@@ -1,6 +1,7 @@
-import { BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry } from 'three';
 import type { Kosong } from './hiasan';
-import { olah } from './bentuk';
+import type { Titik } from '../../bersama/ruangan';
+import { bongkah, olah } from './bentuk';
 import { antara, letakkan, type Acak, type Perabot, type Persegi } from './perabot';
 import type { Tema } from './tema';
 
@@ -170,8 +171,56 @@ const besar = (g: BufferGeometry): boolean => {
 const BANYAK = { tengah: 3, tepi: 5 };
 const BANYAK_TAKHTA = { tengah: 1, tepi: 3 };
 
+/** Lempeng batu yang setengah tenggelam di tanah: jalan setapak dari `dari` ke `ke`, dan kerikil di sekitarnya. Lantai yang sudah berubin tidak memakainya. */
+export function lantaiBatu(r: Persegi, a: Acak, kosong: Kosong, t: Tema, jalan: readonly (readonly [dari: Titik, ke: Titik])[]): BufferGeometry[] {
+  const hasil: BufferGeometry[] = [];
+  const di = (x: number, z: number) => Math.abs(x - r.x) < r.lebar / 2 - 0.5 && Math.abs(z - r.z) < r.dalam / 2 - 0.5 && kosong(x, z);
+  const lumut = new Color(t.tumbuh);
+  const lempeng = (x: number, z: number, l: number, d: number, putar: number) => hasil.push(olah(new BoxGeometry(l, 0.14, d, 2, 1, 2), {
+    warna: new Color(a() < 0.4 ? t.batuGelap : t.batu).lerp(lumut, a() * 0.35).multiplyScalar(antara(a, 0.75, 1)), goyang: 0.014, ragam: 0.06,
+    putar: [antara(a, -0.03, 0.03), putar, antara(a, -0.03, 0.03)], posisi: [x, antara(a, -0.05, -0.03), z],
+  }));
+  if (t.hiasan !== 'takhta' && t.hiasan !== 'tambang') for (const [dari, ke] of jalan) {
+    const jauh = Math.hypot(ke.x - dari.x, ke.z - dari.z);
+    const [ux, uz] = [(ke.x - dari.x) / jauh, (ke.z - dari.z) / jauh];
+    for (let s = 0.4; s < jauh; s += 0.62) for (const g of [-0.62, 0, 0.62]) {
+      // Makin ke pinggir makin banyak yang hilang.
+      if (a() < 0.16 + Math.abs(g) * 0.5) continue;
+      const [x, z] = [dari.x + ux * s - uz * (g + antara(a, -0.09, 0.09)), dari.z + uz * s + ux * (g + antara(a, -0.09, 0.09))];
+      if (di(x, z)) lempeng(x, z, antara(a, 0.42, 0.58), antara(a, 0.4, 0.56), Math.atan2(ux, uz) + antara(a, -0.16, 0.16));
+    }
+  }
+  const banyak = Math.min(46, Math.round(r.lebar * r.dalam * 0.13));
+  for (let i = 0; i < banyak; i++) {
+    const [x, z, b] = [r.x + antara(a, -0.48, 0.48) * r.lebar, r.z + antara(a, -0.48, 0.48) * r.dalam, antara(a, 0.05, 0.17) * (a() < 0.12 ? 1.9 : 1)];
+    if (kosong(x, z)) hasil.push(olah(bongkah(b * 2, b * 1.3, b * 1.7, 0.6, 2), { warna: a() < 0.5 ? t.batu : t.batuGelap, goyang: b * 0.14, ragam: 0.06, putar: [a() * 3, a() * 6, 0], posisi: [x, b * 0.25, z] }));
+  }
+  return hasil;
+}
+
+/** Perkemahan penggali yang ditinggalkan, untuk ruangan awal yang tidak punya meja senjata. */
+export const perkemahan: Pembuat = (a, t) => {
+  const potongan: BufferGeometry[] = [];
+  for (let i = 0; i < 9; i++) {
+    const s = (i / 9) * 6.283;
+    potongan.push(olah(bongkah(0.24, 0.2, 0.2, 0.6, 2), { warna: i % 2 ? t.batu : t.batuGelap, goyang: 0.018, putar: [0, s, 0], posisi: [Math.cos(s) * 0.43, 0.07, Math.sin(s) * 0.43] }));
+  }
+  for (let i = 0; i < 5; i++) potongan.push(tabung(0.04, 0.05, 0.62, 0x2a1d14, [Math.cos(i * 1.26) * 0.13, 0.16, Math.sin(i * 1.26) * 0.13], [Math.sin(i * 1.26) * 0.95, 0, -Math.cos(i * 1.26) * 0.95], 7));
+  // Tiga tongkat penyangga periuk.
+  for (let i = 0; i < 3; i++) potongan.push(tabung(0.018, 0.024, 1.35, t.kayu, [Math.cos(i * 2.094) * 0.31, 0.6, Math.sin(i * 2.094) * 0.31], [Math.sin(i * 2.094) * -0.48, 0, Math.cos(i * 2.094) * 0.48], 6));
+  potongan.push(tabung(0.004, 0.004, 0.5, 0x4e4a46, [0, 0.95, 0], [0, 0, 0], 4), olah(new SphereGeometry(0.17, 14, 8, 0, 6.2832, 1.35), { warna: 0x3e3a38, logam: 0.7, posisi: [0, 0.72, 0] }), olah(new TorusGeometry(0.168, 0.014, 5, 18).rotateX(Math.PI / 2), { warna: 0x3e3a38, logam: 0.8, posisi: [0, 0.76, 0] }));
+  // Tikar tidur, ransel, dan peti kosong.
+  for (const [s, w] of [[0.9, 0x5a3a34], [2.5, 0x3a4a52]] as const) {
+    const [x, z] = [Math.cos(s) * 1.5, Math.sin(s) * 1.5];
+    potongan.push(olah(new BoxGeometry(0.72, 0.07, 1.7, 3, 1, 6), { warna: w, goyang: 0.02, putar: [0, -s, 0], posisi: [x, 0.04, z] }), tabung(0.12, 0.12, 0.66, 0x7a6848, [x + Math.sin(s) * 0.72, 0.14, z - Math.cos(s) * 0.72], [0, -s, Math.PI / 2], 10));
+  }
+  const [px, pz] = [Math.cos(4.3) * 1.5, Math.sin(4.3) * 1.5];
+  potongan.push(kotak(0.62, 0.42, 0.46, t.kayu, [px, 0.21, pz], [0, 0.6, 0]), kotak(0.66, 0.05, 0.5, t.kayu, [px + 0.24, 0.27, pz + 0.3], [0.9, 0.6, 0]), olah(bongkah(0.34, 0.42, 0.26, 0.55, 3), { warna: 0x5a4430, goyang: 0.02, putar: [0, 1.2 + a(), 0], posisi: [px + 0.72, 0.2, pz + 0.16] }));
+  return { potongan, api: [[0, 0.16, 0], [0.09, 0.12, 0.04], [-0.07, 0.12, -0.05], [0.02, 0.13, -0.1]], menyala: [olah(bongkah(0.34, 0.08, 0.34, 0.8, 2), { warna: 0xff6a20, goyang: 0.02, ragam: 0.6, posisi: [0, 0.05, 0] })], cahaya: [[0, 0.75, 0, 7]] };
+};
+
 /** Perabot kecil tanpa tabrakan yang mengisi ruangan. */
-export function isiTambahan(r: Persegi, a: Acak, kosong: Kosong, t: Tema, pintu: Kosong): Perabot {
+export function isiTambahan(r: Persegi, a: Acak, kosong: Kosong, t: Tema, pintu: Kosong, tambahan: readonly (readonly [Pembuat, Titik])[] = []): Perabot {
   const hasil: Required<Perabot> = { potongan: [], tempelan: [], api: [], menyala: [], cahaya: [] };
   const taruh = (buat: Pembuat, x: number, z: number, putar: number) => {
     const k = buat(a, t);
@@ -182,6 +231,7 @@ export function isiTambahan(r: Persegi, a: Acak, kosong: Kosong, t: Tema, pintu:
     hasil.api.push(...(k.api ?? []).map(pindah));
     hasil.cahaya.push(...(k.cahaya ?? []).map((l): [...Pos, number] => [...pindah(l), l[3]]));
   };
+  for (const [buat, p] of tambahan) taruh(buat, p.x, p.z, a() * 6.28);
   const { tengah, tepi } = ISI[t.hiasan];
   const banyak = t.hiasan === 'takhta' ? BANYAK_TAKHTA : BANYAK;
   const pilih = (isi: readonly Pembuat[]) => isi[Math.floor(a() * isi.length)]!;

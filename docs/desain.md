@@ -49,8 +49,8 @@ pulang atau bos kalah
 
 1. **Siapkan bekal.** Tim memasak, meracik potion, dan membuat penangkal anomali di markas.
 2. **Pilih wilayah.** Tim memilih wilayah di Meja Peta, termasuk wilayah lama untuk mengumpulkan bahan.
-3. **Pilih senjata dan armor.** Tim berbagi senjata acak dari satu meja. Dungeon pertama selalu menyediakan armor juga.
-4. **Bersihkan dungeon.** Tiap dungeon berisi 3–5 ruangan, sekitar 6–8 menit.
+3. **Pilih senjata dan armor.** Tim berbagi senjata acak dari satu meja, setiap dua dungeon: dungeon pertama, ketiga, dan kelima. Dungeon pertama selalu menyediakan armor juga.
+4. **Bersihkan dungeon.** Tiap dungeon berisi 3–5 ruangan, sekitar 6–8 menit. Pintu ke ruangan berikutnya terbuka setelah semua monster di ruangan itu mati.
 5. **Pilih satu kartu.** Setiap pemain mendapat tiga kartu acak dan mengambil satu.
 6. **Pilih cabang berikutnya.** Tim melihat isi tiap cabang, lalu memilih lanjut atau pulang.
 7. **Kembali ke markas.** Hasil dipakai untuk membangun, meracik, dan memperkuat senjata serta armor di arsip. Tim juga bisa bersantai dan bermain mini game sebelum berangkat lagi.
@@ -94,14 +94,14 @@ Informasi yang tampil di setiap cabang:
 | Gudang zirah | Armor pasti ada | Sedang |
 | Dungeon elite | Kristal Kutukan, armor, senjata satu tingkat rarity lebih tinggi | Tinggi |
 | Altar kebangkitan | Menghidupkan pemain yang menjadi hantu | Rendah |
-| Pedagang | Menukar bahan dengan potion, penangkal, atau Kit Reparasi | Tidak ada |
+| Pedagang | Menukar bahan dengan potion, penangkal, atau Kit Reparasi di gerobaknya. Tekan E untuk melihat dagangannya | Tidak ada |
 | Bos | Jantung Bos dan pembuka wilayah berikutnya | Sangat tinggi |
 
 Pilihan cabang memakai suara terbanyak. Kalau seri, permainan memilih acak di antara cabang yang seri (ASUMSI).
 
 ## Senjata
 
-Senjata menentukan peran pemain, jadi peran bisa berubah setiap ganti dungeon. Semua senjata bisa melukai musuh, sehingga pemain solo tetap bisa bertahan dengan senjata apa pun.
+Senjata menentukan peran pemain, jadi peran bisa berubah setiap dua dungeon. Semua senjata bisa melukai musuh, sehingga pemain solo tetap bisa bertahan dengan senjata apa pun.
 
 ### Enam jenis senjata
 
@@ -121,12 +121,12 @@ Serangan dan jurus pemain tidak melukai teman, kecuali saat duel di Arena Latiha
 
 ### Penawaran di awal dungeon
 
-1. Tim masuk ke Ruang Persenjataan, area aman di pintu setiap dungeon baru.
+1. Tim masuk ke Ruang Persenjataan, area aman di pintu setiap dungeon baru. Mejanya hanya berisi senjata di dungeon pertama, ketiga, dan kelima, supaya setiap senjata dipakai cukup lama. Di dungeon lain ruangannya berisi bekas perkemahan, dan hanya ada meja kalau ada armor.
 2. Satu meja bersama menampilkan senjata acak sebanyak jumlah pemain ditambah dua, jadi enam senjata untuk empat pemain (ASUMSI). Level, rarity, stat, dan tanda terlihat sebelum diambil.
 3. Armor muncul di meja yang sama sesuai informasi peta. Dungeon pertama selalu menyediakan armor sebanyak jumlah pemain.
 4. Tim berunding, lalu tiap pemain mengambil satu senjata atau tetap memakai yang sekarang. Di dungeon pertama, semua pemain wajib memilih.
 5. Senjata lama yang ditukar tertinggal di meja, jadi teman bisa mengambilnya.
-6. Dungeon pertama menjamin minimal satu perisai, buku, atau bell tree di meja.
+6. Dungeon pertama menjamin minimal satu perisai, buku, atau bell tree di meja. Setiap meja juga berisi minimal satu senjata penyerang.
 7. Pintu dungeon terbuka setelah semua pemain siap. Siapa yang mengambil lebih dulu mendapatkan senjatanya, tetapi sebelum pintu terbuka semua pilihan masih bisa ditukar.
 
 ### Stat acak
@@ -521,7 +521,8 @@ Setiap dungeon disusun dari potongan ruangan siap pakai berdasarkan satu angka a
 - Satu dungeon berisi Ruang Persenjataan, lalu 3–5 ruangan berukuran 16 × 16 sampai 28 × 28 meter yang dihubungkan lorong selebar 3 meter.
 - Setiap wilayah membutuhkan 13 potongan: 8 ruangan umum, 2 area panen, 1 altar, 1 pedagang, dan 1 arena bos.
 - Minimal satu ruangan punya jalan memutar, supaya tim bisa menyelinap.
-- Pintu tidak terkunci, kecuali ruangan elite dan arena bos. Peti hasil terbuka setelah penjaga ruangannya mati.
+- Pintu keluar setiap ruangan bermonster terkunci rantai dan segel merah sampai semua monster di ruangan itu mati, dan gerbang keluar berjeruji sampai ruangan terakhir bersih. Monster juga tidak bisa melewati pintu yang tertutup. Ruangan elite dan arena bos menutup pintunya begitu tim masuk. Peti hasil terbuka setelah penjaga ruangannya mati.
+- Kalau tidak ada monster yang memburu selama 12 detik, dua monster terakhir serta yang terkubur atau berwujud asap mendatangi tim, jadi tidak ada ruangan yang buntu.
 - Jatah monster dimulai dari 6 poin dan bertambah 2 poin per ruangan. Monster kecil bernilai 1, sedang 2, dan elite 6. Maksimal 24 monster hidup bersamaan.
 - Di area panen, gelombang monster datang setiap 60 detik dan makin besar.
 
@@ -575,6 +576,7 @@ Markas juga menjadi tempat berkumpul di sela ekspedisi. Semua kegiatan ini opsio
 | --- | --- | --- |
 | Arena Latihan | Duel satu lawan satu atau dua lawan dua dengan senjata dan armor dari arsip | Kostum |
 | Api unggun | Duduk bersama dan mengobrol | Tidak ada |
+| Bangku, dipan, tikar, peti, dan perahu | Duduk dengan E, dan berdiri dengan bergerak | Tidak ada |
 | Kedai | Permainan kartu dan dadu | Dekorasi |
 | Papan lempar kapak | Lomba mengenai sasaran | Dekorasi, kostum |
 | Kolam | Memancing; ikannya bisa dimasak di dapur | Ikan, dekorasi |
@@ -770,7 +772,7 @@ Suara adalah mekanik utama: tim butuh berbicara untuk bekerja sama, tetapi setia
 
 ## Visual, audio, dan batas 21+
 
-Gaya visualnya low-poly gelap dengan kabut tebal, dan rasa takut dibangun lewat cahaya dan suara lebih banyak daripada darah.
+Gaya visualnya gelap dengan kabut tebal, bentuk yang sederhana tetapi halus, dan permukaan yang rinci, dan rasa takut dibangun lewat cahaya dan suara lebih banyak daripada darah.
 
 - **Kabut** menyembunyikan batas ruangan sekaligus meringankan beban GPU.
 - **Warna** dibedakan per wilayah: hijau busuk, biru keruh, putih kebiruan, dan abu kemerahan.
@@ -789,7 +791,11 @@ Dunia di setiap wilayah:
 - **Monster.** Mata yang menyala berpendar dalam gelap. Di Tambang Beku, napas pemain dan monster berembun.
 - **Karakter.** Setinggi 1,8 meter dengan proporsi manusia: wajah di dalam tudung, bahu, siku, lutut, dan tangan berjari yang menggenggam senjatanya. Selempang dan tepi tudung memakai warna pemain.
 - **Lentera.** Lentera besi berkaca setinggi 28 cm dengan lilin di dalamnya, tergantung di pegangan kawat dan berayun mengikuti gerakan.
-- **Permukaan.** Batu dan kayu bertekstur di mutu Tinggi, dan berelief di Ultra. Teksturnya dibentuk kode saat memuat.
+- **Permukaan.** Di mutu Tinggi, batu dan kayu bertekstur, tepi baloknya membulat, dan permukaan lembap serta logam berkilau. Di Ultra ditambah relief rinci, retakan, dan pantulan langit. Teksturnya dibentuk kode saat memuat.
+- **Senjata.** Kesembilan belas senjata punya bentuk sendiri: bilah beralur, gagang berlilit, bara, kristal, segel, dan wajah di perisai. Di tangan sendiri, cahayanya dihitung dari lentera, bulan, dan api di sekitar.
+- **Pintu dan gerbang.** Kusen, papan, dan besinya mengikuti wilayah. Terkunci berarti rantai, segel merah, atau jeruji. Terbuka berarti tirai cahaya emas.
+- **Pedagang.** Gerobak beratap kain dengan dagangan di mejanya, dan penjual bertopeng yang menoleh ke pemain sambil menimbang.
+- **Sinar bulan.** Satu sampai enam berkas cahaya di setiap ruangan, sewarna bulannya. Lempeng batu dan kerikil hanya ada di mutu Tinggi ke atas.
 - **Warna.** Setiap wilayah punya gradasi warna sendiri di mutu Tinggi ke atas. Butir film bisa dimatikan.
 
 Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB.
@@ -798,8 +804,8 @@ Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU ter
 | --- | --- | --- |
 | Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 31% |
 | Sedang | Penghalus tepi 2x, 9 lampu, bayangan bulan | 94% |
-| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan bertekstur, dan efek layar | 236% |
-| Ultra | Seperti Tinggi, dengan permukaan berelief, bayangan lebih halus, dan resolusi sampai dua kali | 248% |
+| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan bertekstur dan berkilau, dan efek layar | UKUR_TINGGI |
+| Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 248% |
 
 Mutu dipilih sendiri saat permainan pertama kali dibuka, dan setiap unsurnya bisa diubah. Jarak pandang, terang kabut, letak monster, dan tanda bahaya sama di semua mutu. FPS bisa dikunci di 30, 60, 90, 120, atau 144. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 
@@ -893,7 +899,7 @@ Menekan E membuat kamera bergerak 0,6 detik ke bangunannya, lalu tulisannya munc
 
 ## Cutscene
 
-Cutscene dibuat langsung di dalam permainan, bukan sebagai file video, sehingga unduhan tetap kecil dan karakter pemain bisa ikut tampil. Cerita masa lalu memakai siluet di atas perkamen yang diterangi api, sedangkan bos memakai kamera tiga dimensi. Durasi berikut (ASUMSI).
+Cutscene dibuat langsung di dalam permainan, bukan sebagai file video, sehingga unduhan tetap kecil dan karakter pemain bisa ikut tampil. Cerita masa lalu memakai siluet berlapis: latar, tokoh, dan benda di dekat mata bergeser berbeda saat kamera bergerak. Cahayanya terpotong siluet, warnanya mengikuti wilayah, dan setiap babak berganti dengan perkamen yang terbakar. Bos dan wilayah memakai kamera tiga dimensi, dengan nama wilayah sebagai judul besar. Durasi berikut (ASUMSI).
 
 | Momen | Durasi | Isi |
 | --- | --- | --- |

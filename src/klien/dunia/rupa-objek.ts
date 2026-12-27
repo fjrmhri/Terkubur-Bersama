@@ -19,11 +19,13 @@ import type { Bahan } from '../../data/bahan';
 import { bongkah, gabung, olah } from './bentuk';
 import { logam, putaran } from './bentuk-halus';
 import { buatPedagang } from './rupa-pedagang';
-import { gerbang, pintu, type RupaObjek } from './rupa-pintu';
+import { gerbang, JAUH_RINCI, pintu, tanpaBayangan, type RupaObjek } from './rupa-pintu';
 import { batangLilin, type SumberCahaya } from './rupa-ruangan';
 import type { Tema } from './tema';
 
 const BESI = 0x4e4a46;
+/** Lebih jauh dari ini tertutup kabut. */
+const JAUH_TAMPIL = 32;
 const NYALA_ALTAR = 0x7fb4d8;
 
 type Acak = () => number;
@@ -34,32 +36,39 @@ function peti(t: Tema): RupaObjek {
   const kayu = new Color(t.kayu).lerp(new Color(0x6a4428), 0.6);
   const papan = (w: number, tinggi: number, p: number, x: number, y: number, z: number, terang = 1, putar = 0) => olah(new BoxGeometry(w, tinggi, p, 4, 1, 1), { warna: kayu.clone().multiplyScalar(terang), goyang: 0.005, ragam: 0.14, putar: [putar, 0, 0], posisi: [x, y, z] });
   const badan: BufferGeometry[] = [];
+  /** Besi di badan dan di tutupnya, dan harta yang baru terlihat setelah terbuka. */
+  const [besi, besiTutup, harta]: BufferGeometry[][] = [[], [], []];
   for (const y of [0, 1, 2]) for (const z of [-1, 1]) badan.push(papan(l, h / 3 - 0.012, 0.05, 0, (y + 0.5) * (h / 3), z * (d / 2 - 0.025), 0.9 + y * 0.07));
   for (const x of [-1, 1]) badan.push(papan(0.05, h, d - 0.08, x * (l / 2 - 0.025), h / 2, 0, 0.85));
   badan.push(papan(l - 0.08, 0.04, d - 0.08, 0, 0.03, 0, 0.7));
-  // Timbunan harta yang baru terlihat setelah tutupnya terbuka.
-  badan.push(olah(new BoxGeometry(l - 0.12, 0.05, d - 0.12, 7, 1, 5), { warna: 0xb08030, logam: 0.9, goyang: 0.03, ragam: 0.4, posisi: [0, 0.28, 0] }));
-  for (let i = 0; i < 26; i++) badan.push(olah(i % 5 ? new CylinderGeometry(0.026, 0.026, 0.007, 8) : new IcosahedronGeometry(0.03, 0), { warna: i % 5 ? 0xd0a040 : [0xd05a6a, 0x5ab0e0, 0x7ad08a][i % 3]!, ...(i % 5 ? { logam: 0.9 } : { pijar: 0.5 }), putar: [Math.sin(i * 5), i, Math.cos(i * 3)], posisi: [Math.sin(i * 2.4) * 0.38, 0.32 + (i % 3) * 0.012, Math.cos(i * 3.7) * 0.19] }));
+  harta!.push(olah(new BoxGeometry(l - 0.12, 0.05, d - 0.12, 7, 1, 5), { warna: 0xb08030, logam: 0.9, goyang: 0.03, ragam: 0.4, posisi: [0, 0.28, 0] }));
+  for (let i = 0; i < 26; i++) harta!.push(olah(i % 5 ? new CylinderGeometry(0.026, 0.026, 0.007, 8) : new IcosahedronGeometry(0.03, 0), { warna: i % 5 ? 0xd0a040 : [0xd05a6a, 0x5ab0e0, 0x7ad08a][i % 3]!, ...(i % 5 ? { logam: 0.9 } : { pijar: 0.5 }), putar: [Math.sin(i * 5), i, Math.cos(i * 3)], posisi: [Math.sin(i * 2.4) * 0.38, 0.32 + (i % 3) * 0.012, Math.cos(i * 3.7) * 0.19] }));
   const tutup: BufferGeometry[] = [];
   for (let i = 0; i < 6; i++) {
     const s = ((i + 0.5) / 6) * Math.PI;
     tutup.push(papan(l, 0.04, d * 0.27, 0, Math.sin(s) * d * 0.44, d / 2 - Math.cos(s) * d * 0.47, 0.9 + (i % 2) * 0.1, s - Math.PI / 2));
   }
   for (const x of [-1, 1]) tutup.push(olah(new CylinderGeometry(d / 2 - 0.03, d / 2 - 0.03, 0.05, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), { warna: kayu, ragam: 0.1, posisi: [x * (l / 2 - 0.03), 0, d / 2] }));
-  const paku = (x: number, y: number, z: number) => logam(new IcosahedronGeometry(0.014, 1), 0xb08a42, { posisi: [x, y, z] });
+  const paku = (x: number, y: number, z: number) => logam(new IcosahedronGeometry(0.014, 0), 0xb08a42, { posisi: [x, y, z] });
   for (const x of [-0.4, 0.4]) {
-    for (const z of [-1, 1]) badan.push(logam(new BoxGeometry(0.085, h + 0.012, 0.014), BESI, { posisi: [x, h / 2, z * (d / 2 + 0.006)] }));
-    for (const y of [0.09, 0.32]) badan.push(paku(x, y, d / 2 + 0.015));
-    tutup.push(logam(new CylinderGeometry(d / 2 + 0.014, d / 2 + 0.014, 0.085, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), BESI, { posisi: [x, 0, d / 2] }));
-    for (const s of [0.5, 1.1, 2]) tutup.push(paku(x, Math.sin(s) * (d / 2 + 0.017), d / 2 + Math.cos(s) * (d / 2 + 0.017)));
+    for (const z of [-1, 1]) besi!.push(logam(new BoxGeometry(0.085, h + 0.012, 0.014), BESI, { posisi: [x, h / 2, z * (d / 2 + 0.006)] }));
+    for (const y of [0.09, 0.32]) besi!.push(paku(x, y, d / 2 + 0.015));
+    besiTutup!.push(logam(new CylinderGeometry(d / 2 + 0.014, d / 2 + 0.014, 0.085, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), BESI, { posisi: [x, 0, d / 2] }));
+    for (const s of [0.5, 1.1, 2]) besiTutup!.push(paku(x, Math.sin(s) * (d / 2 + 0.017), d / 2 + Math.cos(s) * (d / 2 + 0.017)));
   }
-  for (const y of [0.012, h - 0.02]) for (const s of [-1, 1]) badan.push(logam(new BoxGeometry(l + 0.03, 0.035, 0.018), BESI, { posisi: [0, y, s * (d / 2 + 0.008)] }), logam(new BoxGeometry(0.018, 0.035, d + 0.03), BESI, { posisi: [s * (l / 2 + 0.008), y, 0] }));
-  tutup.push(logam(new BoxGeometry(0.15, 0.17, 0.03), 0xb08a42, { posisi: [0, -0.03, d + 0.022] }), logam(new TorusGeometry(0.032, 0.009, 5, 12), 0xd0a850, { posisi: [0, -0.02, d + 0.042] }), olah(new CylinderGeometry(0.011, 0.011, 0.006, 8), { warna: 0x0a0806, putar: [Math.PI / 2, 0, 0], posisi: [0, -0.07, d + 0.04] }));
-  for (const x of [-1, 1]) badan.push(logam(new TorusGeometry(0.07, 0.011, 5, 12, Math.PI).rotateX(Math.PI).rotateY(Math.PI / 2), BESI, { posisi: [x * (l / 2 + 0.018), 0.27, 0] }));
-  const atas = gabung(tutup);
+  for (const y of [0.012, h - 0.02]) for (const s of [-1, 1]) besi!.push(logam(new BoxGeometry(l + 0.03, 0.035, 0.018), BESI, { posisi: [0, y, s * (d / 2 + 0.008)] }), logam(new BoxGeometry(0.018, 0.035, d + 0.03), BESI, { posisi: [s * (l / 2 + 0.008), y, 0] }));
+  besiTutup!.push(logam(new BoxGeometry(0.15, 0.17, 0.03), 0xb08a42, { posisi: [0, -0.03, d + 0.022] }), logam(new TorusGeometry(0.032, 0.009, 5, 12), 0xd0a850, { posisi: [0, -0.02, d + 0.042] }), olah(new CylinderGeometry(0.011, 0.011, 0.006, 8), { warna: 0x0a0806, putar: [Math.PI / 2, 0, 0], posisi: [0, -0.07, d + 0.04] }));
+  for (const x of [-1, 1]) besi!.push(logam(new TorusGeometry(0.07, 0.011, 5, 12, Math.PI).rotateX(Math.PI).rotateY(Math.PI / 2), BESI, { posisi: [x * (l / 2 + 0.018), 0.27, 0] }));
+  const atas = new Group();
+  const [logamBawah, logamAtas, isi] = [besi, besiTutup, harta].map((g) => tanpaBayangan(gabung(g!)));
   atas.position.set(0, h + 0.01, -d / 2);
-  grup.add(gabung(badan), atas);
-  return { grup, atur: (n) => atas.rotation.set(-n * 1.9, 0, 0) };
+  atas.add(gabung(tutup), logamAtas!);
+  grup.add(gabung(badan), logamBawah!, isi!, atas);
+  return { grup, atur: (n, _w, _arah, jauh) => {
+    atas.rotation.set(-n * 1.9, 0, 0);
+    isi!.visible = n > 0.01;
+    logamBawah!.visible = logamAtas!.visible = jauh < JAUH_RINCI;
+  } };
 }
 
 /** Titik panen. Setelah diambil hanya tersisa bekasnya. */
@@ -166,7 +175,7 @@ export class RupaSemuaObjek {
 
   gerak(dt: number, waktu: number, x: number, z: number): void {
     for (const b of this.isi) {
-      b.rupa.grup.visible = Math.hypot(b.o.x - x, b.o.z - z) < 40;
+      b.rupa.grup.visible = Math.hypot(b.o.x - x, b.o.z - z) < JAUH_TAMPIL;
       if (!b.rupa.grup.visible) continue;
       b.kini += Math.sign(b.tuju - b.kini) * Math.min(Math.abs(b.tuju - b.kini), dt / (b.rupa.lama ?? 0.9));
       const sudut = Math.atan2(x - b.o.x, z - b.o.z) - b.o.putar;

@@ -445,7 +445,7 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Bahan yang jatuh, kuah, dan palu hanya terlihat oleh pemain yang membuka layarnya, dan tidak dikirim lewat jaringan. Kalau teman membuat bekal saat layarnya terbuka, animasinya ikut tampil, karena dibaca dari isi gudang bersama.
 - Kuali di Dapur diperbesar dari diameter 48 menjadi 63 sentimeter. Tapak dan tabrakan bangunannya tidak berubah.
 - Hasil masakan terbang ke kartunya, bukan diangkat dengan sendok seperti di rencana, supaya langsung terlihat bekal mana yang bertambah.
-- Kedai, Arena, dan Pedagang tetap memakai lembar biasa, karena isinya permainan atau daftar tukar (ASUMSI).
+- Kedai dan Arena tetap memakai lembar biasa, karena isinya permainan (ASUMSI). Pedagang punya layarnya sendiri sejak Tahap 11.
 - Gambar di buku rancangan digambar sekali setiap kali pilihannya berganti, bukan setiap bingkai, supaya mode bangun tidak lebih berat di laptop.
 - Bangunan tingkat 3 sempat tampil kosong di PR 10e, karena biaya tingkat berikutnya tetap dihitung. Sudah dibetulkan di PR itu juga.
 
@@ -475,3 +475,18 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Koin, cincin kolom, dan lampu gantung di Takhta Kosong tidak lagi menggambar bayangan. Penghematannya lebih besar daripada tambahan karakter: dungeon terberat turun dari 148.304 menjadi 142.497 segitiga. Markas yang penuh 1.500 potongan naik dari 267.866 menjadi 269.258.
 - Saat jongkok, lutut dan pinggulnya menekuk. Sebelumnya seluruh badan dimampatkan.
 - Kaki terangkat saat melangkah ke depan. Sebelumnya terbalik, tetapi tertutup jubah.
+
+## Tahap 11
+
+- "Pintu tertutup sebelum pintu habis" dibaca sebagai: pintu terkunci sampai **monster** di ruangan itu habis (ASUMSI).
+- Monster dulu menembus pintu karena jalurnya diakhiri langsung ke letak pemain, walau pemainnya di balik pintu. Sekarang titik terakhir jalur hanya dipakai kalau tempatnya sama. Dalam simulasi, 25 sampai 40 persen monster menembus sebelum diperbaiki, dan tidak ada setelahnya.
+- Senjata muncul di dungeon 1, 3, dan 5. Senjata yang dipegang dibawa ke dungeon berikutnya di ekspedisi yang sama, jadi keputusan "senjata tidak dibawa dari markas" tetap berlaku. Jeda dungeonnya ada di `PETA.jedaSenjata`.
+- Pemain yang tidak memegang senjata di dungeon tanpa meja, misalnya setelah tersambung ulang, dipinjami senjata biasa (ASUMSI).
+- Setiap meja berisi minimal satu senjata penyerang, karena senjatanya sekarang dipakai dua dungeon dan ruangannya wajib dibersihkan (ASUMSI).
+- Pedagang di dungeon 2 dan 4 tidak menyediakan meja senjata, mengikuti jeda yang sama (ASUMSI).
+- Monster yang tersisa mendatangi tim setelah 12 detik tanpa pengejaran, supaya ruangan terkunci tidak bisa buntu (ASUMSI).
+- Duduk di kursi tidak memberi efek. Berdiri cukup dengan bergerak. Satu kursi hanya untuk satu pemain, dan bangku punya beberapa tempat.
+- Pedagang sekarang memakai layarnya sendiri, menggantikan lembar daftar dari Tahap 10f. Harganya tidak berubah.
+- Permukaan, tepi bulat, kilau, dan relief dihitung di shader dari satu tekstur yang dibentuk saat memuat, jadi tidak ada berkas yang harus diunduh. Jenis bahannya dibaca dari warna: cokelat berarti kayu, kelabu berarti batu, dan logam serta yang menyala ditandai di bagian keempat warnanya.
+- Cahaya wilayah 1 dan 3 dinaikkan sedikit supaya rincian barunya terbaca. Kepekatan kabutnya turun 10 persen di wilayah 1 dan 6 persen di wilayah 3 (ASUMSI).
+- Lapisan siluet cutscene tetap digambar kode, lalu disatukan di kartu grafis. Selama cerita tampil, dunia tidak digambar.
