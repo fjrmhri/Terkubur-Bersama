@@ -1,6 +1,6 @@
 import { MASUKAN_DIAM, tinggiMata, type Masukan } from '../../bersama/gerak';
 import type { Monster } from '../../bersama/monster';
-import { dataSenjata, DATA_JENIS, type JenisSenjata } from '../../data/senjata';
+import { dataSenjata, DATA_JENIS, JURUS, type JenisSenjata } from '../../data/senjata';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
 import { cabangBerikut } from '../../bersama/tempat';
@@ -25,7 +25,10 @@ export class Bot {
   /** Lama setiap yang menyamar terlihat dari dekat. */
   private readonly curiga = new Map<number, number>();
 
-  constructor(private readonly sim: Simulasi, readonly id: number, private readonly acak: () => number) {}
+  private getar = { putar: 0, angguk: 0 };
+
+  /** `galat` adalah melesetnya bidikan dalam radian, karena tangan manusia tidak setepat mesin. */
+  constructor(private readonly sim: Simulasi, readonly id: number, private readonly acak: () => number, private readonly galat = 0) {}
 
   masukan(): Masukan {
     const p = this.sim.pemain.get(this.id)!;
@@ -81,6 +84,9 @@ export class Bot {
     const bidikY = musuh.data.tinggi * (DEKAT.has(jenis) ? 0.6 : 0.65);
     m.putar = Math.atan2(x - musuh.x, z - musuh.z);
     m.angguk = Math.atan2(bidikY - mata.y, Math.max(0.3, jarak));
+    if (this.galat && this.nomor % 9 === 0) this.getar = { putar: this.meleset(), angguk: this.meleset() };
+    m.putar += this.getar.putar;
+    m.angguk += this.getar.angguk;
 
     const jangkauan = DEKAT.has(jenis) ? data.jangkauan + musuh.data.jariJari - 0.4 : Math.min(13, data.jangkauan * 0.7);
     if (!terlihat || jarak > jangkauan) {
@@ -111,7 +117,7 @@ export class Bot {
     m.samping = jarak < 4 ? this.arahPutar : 0;
     if (this.acak() < 0.01) this.arahPutar *= -1;
 
-    m.jurus = !this.jurusLalu && p.gerak.jedaJurus <= 0 && this.mauJurus(jenis, p.nyawa / p.sifat.nyawaMaks, jarak);
+    m.jurus = !this.jurusLalu && p.gerak.jedaJurus <= 0 && this.mauJurus(jenis, p, jarak);
     this.jurusLalu = m.jurus;
     if (jenis === 'busur') {
       // Lepaskan tali setelah tarikan penuh.
@@ -136,12 +142,17 @@ export class Bot {
     return true;
   }
 
-  private mauJurus(jenis: JenisSenjata, bagianNyawa: number, jarak: number): boolean {
+  private mauJurus(jenis: JenisSenjata, p: PemainSimulasi, jarak: number): boolean {
     if (jenis === 'pedang') return false;
-    if (jenis === 'buku') return bagianNyawa < 0.7;
+    if (jenis === 'buku') return this.sim.berdiri.some((q) => q.nyawa < q.sifat.nyawaMaks * 0.7 && Math.hypot(q.gerak.x - p.gerak.x, q.gerak.z - p.gerak.z) < JURUS.doa.radius);
     if (jenis === 'lonceng') return true;
     if (jenis === 'mage') return jarak > 3;
     return true;
+  }
+
+  /** Kira-kira berdistribusi normal. */
+  private meleset(): number {
+    return (this.acak() + this.acak() + this.acak() - 1.5) * 2 * this.galat;
   }
 
   private memilih(): void {

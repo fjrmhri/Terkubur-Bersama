@@ -17,8 +17,8 @@ describe('serangan dasar', () => {
   it('pedang mengenai semua musuh di depan dalam 2,5 meter dan tidak yang di belakang', () => {
     const a = new Arena({ 1: { pakai: 'janjiAlgojo' } }, [['siTelinga', 0, -2], ['siTelinga', 1.2, -1.8], ['siTelinga', 0, 2], ['siTelinga', 0, -6]]);
     a.jalan(0.1, { 1: { serang: true } });
-    expect(a.nyawa(1)).toBeCloseTo(402);
-    expect(a.nyawa(2)).toBeCloseTo(402);
+    expect(a.nyawa(1)).toBeCloseTo(420 - DATA_JENIS.pedang.damage);
+    expect(a.nyawa(2)).toBeCloseTo(420 - DATA_JENIS.pedang.damage);
     expect(a.nyawa(3)).toBe(420);
     expect(a.nyawa(4)).toBe(420);
   });
@@ -28,7 +28,7 @@ describe('serangan dasar', () => {
     const angguk = Math.atan2(2.2 - 1.65, 10);
     a.jalan(1.2, { 1: { serang: true, angguk } });
     a.jalan(0.6, { 1: { angguk } });
-    expect(a.nyawa(1)).toBeCloseTo(420 - 34 * 1.5, 0);
+    expect(a.nyawa(1)).toBeCloseTo(420 - DATA_JENIS.busur.damage * 1.5, 0);
   });
 
   it('busur yang belum ditarik penuh lebih lemah, dan Urat Bangkai menembus satu musuh', () => {
@@ -40,7 +40,7 @@ describe('serangan dasar', () => {
     const tembus = new Arena({ 1: { pakai: 'uratBangkai' } }, [['siTelinga', 0, -5], ['siTelinga', 0, -9], ['siTelinga', 0, -13]]);
     tembus.jalan(1.2, { 1: { serang: true } });
     tembus.jalan(0.6);
-    expect([1, 2, 3].map((i) => Math.round(420 - tembus.nyawa(i)))).toEqual([34, 34, 0]);
+    expect([1, 2, 3].map((i) => Math.round(420 - tembus.nyawa(i)))).toEqual([DATA_JENIS.busur.damage, DATA_JENIS.busur.damage, 0]);
   });
 
   it('dinding menghentikan tebasan dan peluru', () => {

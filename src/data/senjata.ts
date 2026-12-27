@@ -25,19 +25,19 @@ const SUARA_BERTARUNG = 15;
 
 export const DATA_JENIS: Record<JenisSenjata, DataJenis> = {
   pedang: {
-    nama: 'Pedang', peran: 'Penyerang jarak dekat', damage: 18, jeda: 0.6, stamina: 6, jangkauan: 2.5, sudut: 110, suara: SUARA_BERTARUNG,
+    nama: 'Pedang', peran: 'Penyerang jarak dekat', damage: 20, jeda: 0.6, stamina: 6, jangkauan: 2.5, sudut: 110, suara: SUARA_BERTARUNG,
     jurus: { nama: 'Tangkis dan balas', keterangan: 'Menangkis serangan berikutnya, lalu membalas 50 damage', cooldown: 6, lama: 0.6 },
   },
   busur: {
-    nama: 'Busur', peran: 'Penyerang jarak jauh', damage: 34, jeda: 1.2, stamina: 9, jangkauan: 40, lajuPeluru: 42, suara: SUARA_BERTARUNG,
+    nama: 'Busur', peran: 'Penyerang jarak jauh', damage: 32, jeda: 1.2, stamina: 9, jangkauan: 40, lajuPeluru: 42, suara: SUARA_BERTARUNG,
     jurus: { nama: 'Hujan panah', keterangan: 'Total 90 damage di area yang dibidik', cooldown: 14, lama: 0.35 },
   },
   mage: {
-    nama: 'Staff Mage', peran: 'Sihir serang', damage: 23, jeda: 0.9, stamina: 8, jangkauan: 20, lajuPeluru: 20, suara: SUARA_BERTARUNG,
+    nama: 'Staff Mage', peran: 'Sihir serang', damage: 20, jeda: 0.9, stamina: 8, jangkauan: 20, lajuPeluru: 20, suara: SUARA_BERTARUNG,
     jurus: { nama: 'Ledakan', keterangan: '75 damage dalam 4 meter; batal kalau terkena serangan', cooldown: 12, lama: 0.8 },
   },
   scholar: {
-    nama: 'Staff Scholar', peran: 'Sihir strategi', damage: 14, jeda: 0.9, stamina: 6, jangkauan: 20, lajuPeluru: 24, suara: SUARA_BERTARUNG,
+    nama: 'Staff Scholar', peran: 'Sihir strategi', damage: 16, jeda: 0.9, stamina: 6, jangkauan: 20, lajuPeluru: 24, suara: SUARA_BERTARUNG,
     jurus: { nama: 'Perisai sihir', keterangan: 'Menahan 40 damage untuk tim selama 8 detik', cooldown: 15, lama: 0.4 },
   },
   perisai: {
@@ -45,8 +45,8 @@ export const DATA_JENIS: Record<JenisSenjata, DataJenis> = {
     jurus: { nama: 'Pancingan', keterangan: 'Musuh dalam 10 meter menyerangmu selama 6 detik', cooldown: 14, lama: 0.3 },
   },
   buku: {
-    nama: 'Buku', peran: 'Penyembuh', damage: 13, jeda: 0.9, stamina: 5, jangkauan: 20, lajuPeluru: 26, suara: SUARA_BERTARUNG,
-    jurus: { nama: 'Doa penyembuh', keterangan: 'Memulihkan 35 nyawa dalam 8 meter', cooldown: 12, lama: 0.5 },
+    nama: 'Buku', peran: 'Penyembuh', damage: 15, jeda: 0.9, stamina: 5, jangkauan: 20, lajuPeluru: 26, suara: SUARA_BERTARUNG,
+    jurus: { nama: 'Doa penyembuh', keterangan: 'Memulihkan 35 nyawa dalam 8 meter', cooldown: 10, lama: 0.5 },
   },
   lonceng: {
     nama: 'Bell tree', peran: 'Pemberi buff', damage: 14, jeda: 0.9, stamina: 5, jangkauan: 3, sudut: 360, suara: 18,
@@ -102,7 +102,8 @@ export interface Khas {
   tembus?: number;
   tandaiPenuh?: { damage: number; lama: number };
   senyap?: boolean;
-  apiLantai?: { lama: number };
+  /** Api di lantai membakar seperti serangan sebesar `damage` bagian dari pemicunya. */
+  apiLantai?: { lama: number; radius: number; damage: number };
   petir?: { target: number; jarak: number; damage: number };
   tandaMenyebar?: { target: number; jarak: number };
   pantulPerisai?: number;
@@ -132,7 +133,7 @@ export const SENJATA = {
   uratBangkai: { nama: 'Urat Bangkai', jenis: 'busur', efek: 'Panah menembus satu musuh', khas: { tembus: 1 } },
   mataPemburu: { nama: 'Mata Pemburu', jenis: 'busur', efek: 'Bidikan penuh menandai musuh untuk seluruh tim', khas: { tandaiPenuh: { damage: 0.15, lama: 6 } } },
   busurSunyi: { nama: 'Busur Sunyi', jenis: 'busur', efek: 'Tembakan tidak terdengar monster', khas: { senyap: true }, tandaTetap: 'bayangan' },
-  tongkatBara: { nama: 'Tongkat Bara', jenis: 'mage', efek: 'Api tertinggal di lantai selama 3 detik', khas: { apiLantai: { lama: 3 } }, tandaTetap: 'api' },
+  tongkatBara: { nama: 'Tongkat Bara', jenis: 'mage', efek: 'Api tertinggal di lantai selama 2 detik', khas: { apiLantai: { lama: 2, radius: 1.4, damage: 0.5 } }, tandaTetap: 'api' },
   tongkatBadai: { nama: 'Tongkat Badai', jenis: 'mage', efek: 'Petir menyambar ke dua musuh lain', khas: { petir: { target: 2, jarak: 7, damage: 0.4 } } },
   tongkatNaskah: { nama: 'Tongkat Naskah', jenis: 'scholar', efek: 'Tanda menyebar ke satu musuh terdekat', khas: { tandaMenyebar: { target: 1, jarak: 8 } } },
   tongkatPerjanjian: { nama: 'Tongkat Perjanjian', jenis: 'scholar', efek: 'Perisai sihir memantulkan 10% damage', khas: { pantulPerisai: 0.1 } },

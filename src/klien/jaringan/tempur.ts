@@ -21,7 +21,6 @@ import type { PemainSimulasi, Simulasi } from './simulasi';
 
 const RADIAN = Math.PI / 180;
 const LAMA_BUNYI = 0.35;
-const RADIUS_API_LANTAI = 1.6;
 const LAMA_LAMBAT_TAHAN = 2;
 /** Setengah sudut di belakang monster yang dihitung sebagai serangan dari belakang. */
 const SUDUT_BELAKANG = 60 * RADIAN;
@@ -515,12 +514,12 @@ export class Tempur {
     const oleh = this.sim.pemain.get(q.oleh);
     const cahaya = q.jenis === 'panah' && oleh?.sifat.daya.cahayaPanah;
     if (cahaya) this.sim.catat({ j: 'area', jenis: 'cahaya', x: di.x, y: Math.max(0, di.y - 0.5), z: di.z, r: cahaya.radius, lama: cahaya.lama });
-    if (oleh && q.jenis === 'bola' && oleh.sifat.khas.apiLantai) this.nyalakanLantai(oleh, di, RADIUS_API_LANTAI, q.damage);
+    if (oleh && q.jenis === 'bola' && oleh.sifat.khas.apiLantai) this.nyalakanLantai(oleh, di, oleh.sifat.khas.apiLantai.radius, q.damage);
   }
 
   private nyalakanLantai(p: PemainSimulasi, di: Titik, r: number, damage: number): void {
-    const lama = p.sifat.khas.apiLantai!.lama;
-    this.area.push({ jenis: 'api', oleh: p.id, x: di.x, z: di.z, r, sisa: lama, jeda: 0.5, sampaiPukul: 0, damage });
+    const { lama, damage: bagian } = p.sifat.khas.apiLantai!;
+    this.area.push({ jenis: 'api', oleh: p.id, x: di.x, z: di.z, r, sisa: lama, jeda: 0.5, sampaiPukul: 0, damage: damage * bagian });
     this.sim.catat({ j: 'area', jenis: 'api', x: di.x, y: 0, z: di.z, r, lama });
   }
 

@@ -152,7 +152,7 @@ Jumlah baris stat mengikuti rarity: Biasa 1, Langka 2, Epik 3, Legendaris 4.
 | Busur | Urat Bangkai | Panah menembus satu musuh |
 | Busur | Mata Pemburu | Bidikan penuh menandai musuh untuk seluruh tim |
 | Busur | Busur Sunyi | Tembakan tidak terdengar monster |
-| Staff: Mage | Tongkat Bara | Api tertinggal di lantai selama 3 detik |
+| Staff: Mage | Tongkat Bara | Api tertinggal di lantai selama 2 detik |
 | Staff: Mage | Tongkat Badai | Petir menyambar ke dua musuh lain |
 | Staff: Scholar | Tongkat Naskah | Tanda menyebar ke satu musuh terdekat |
 | Staff: Scholar | Tongkat Perjanjian | Perisai sihir memantulkan 10% damage |
@@ -620,12 +620,12 @@ Angka ini sudah dihitung dengan simulasi sederhana: bos memakan 3–6 menit, pem
 
 | Senjata | Damage dasar | Jeda serangan | Biaya stamina | Jurus |
 | --- | --- | --- | --- | --- |
-| Pedang | 18 | 0,6 detik | 6 | Serangan balasan 50 damage, cooldown 6 detik |
-| Busur | 34 | 1,2 detik | 9 | Hujan panah total 90 damage, cooldown 14 detik |
-| Staff: Mage | 23 | 0,9 detik | 8 | Ledakan 75 damage, radius 4 meter, cooldown 12 detik |
-| Staff: Scholar | 14 | 0,9 detik | 6 | Perisai 40 nyawa selama 8 detik, cooldown 15 detik |
+| Pedang | 20 | 0,6 detik | 6 | Serangan balasan 50 damage, cooldown 6 detik |
+| Busur | 32 | 1,2 detik | 9 | Hujan panah total 90 damage, cooldown 14 detik |
+| Staff: Mage | 20 | 0,9 detik | 8 | Ledakan 75 damage, radius 4 meter, cooldown 12 detik |
+| Staff: Scholar | 16 | 0,9 detik | 6 | Perisai 40 nyawa selama 8 detik, cooldown 15 detik |
 | Perisai + palu | 26 | 1,2 detik | 9 | Memancing musuh dalam 10 meter selama 6 detik, cooldown 14 detik |
-| Buku | 13 | 0,9 detik | 5 | Menyembuhkan 35 nyawa dalam 8 meter, cooldown 12 detik |
+| Buku | 15 | 0,9 detik | 5 | Menyembuhkan 35 nyawa dalam 8 meter, cooldown 10 detik |
 | Bell tree | 14 | 0,9 detik | 5 | Irama 20 detik dalam 12 meter, ganti irama setiap 4 detik |
 
 - Peluang critical dasar 5% dengan damage 1,5 kali. Titik lemah juga 1,5 kali.
@@ -744,7 +744,7 @@ Cerita utama memberi sekitar 8.250 Jiwa, jadi semua upgrade seharga 9.700 Jiwa s
 
 ### Tingkat Kutukan setelah tamat
 
-Tim memilih tingkat kesulitan 1 sampai 5. Setiap tingkat menambah 20% nyawa monster, 12% damage monster, dan 20% bahan. Tingkat 2 dan 4 masing-masing menambah satu anomali maksimal per dungeon.
+Tim memilih tingkat kesulitan 1 sampai 5. Setiap tingkat menambah 20% nyawa monster, 12% damage monster, dan 20% bahan. Tingkat 2 dan 4 masing-masing menambah satu anomali maksimal per dungeon. Tingkatnya dipilih di Meja Peta setelah Raja yang Dikubur kalah, dan semua tingkat langsung terbuka (ASUMSI).
 
 ## Voice, chat, dan suara
 

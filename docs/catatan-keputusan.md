@@ -350,3 +350,20 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 
 - Keseimbangan Raja dengan pemain sungguhan, terutama solo dan berdua.
 - Rasa pertarungan saat anomali berganti di tengah gelap.
+
+## Tahap 9: penyetelan dan rilis
+
+Semua butir berikut (ASUMSI) kecuali ditandai lain.
+
+### Tingkat Kutukan
+
+- Semua tingkat langsung bisa dipilih setelah tamat, tidak perlu dibuka satu per satu.
+- Tambahan 20% berlaku untuk semua bahan kecuali Jantung dan Serpihan Jantung, yang jumlahnya tetap.
+- Bos utuh melawan lagi di ekspedisi terkutuk, sedangkan mini boss sisa hanya muncul tanpa kutukan. Cutscene segel dan penutup tidak diulang.
+
+### Keseimbangan
+
+- `npm run seimbang` memainkan 3.024 pertarungan dengan pemain buatan dan menulis `docs/keseimbangan.md`. Perintah ini gagal kalau ada senjata yang unggul lebih dari 20% di dalam tim.
+- Angka yang diubah: damage pedang 18 menjadi 20, busur 34 menjadi 32, Mage 23 menjadi 20, Scholar 14 menjadi 16, dan buku 13 menjadi 15. Cooldown doa turun dari 12 menjadi 10 detik. Api Tongkat Bara di lantai turun dari 3 menjadi 2 detik.
+- Sebelumnya Tongkat Bara unggul 21% di dalam tim. Sekarang yang tertinggi Mata Pemburu 12,1%, diukur dengan seed yang tidak dipakai saat menyetel.
+- Saat bermain sendirian, senjata jarak jauh masih 33% sampai 99% lebih cepat dari rata-rata. Ini belum disetel, karena pemain buatan membidik menembus kabut dan gelap, sedangkan pemain sungguhan tidak bisa. Menurunkan busur dan Mage sebelum uji main berisiko membuatnya terlalu lemah.
