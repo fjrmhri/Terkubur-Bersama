@@ -473,8 +473,6 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .isi-tab { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 2.6rem; align-content: start; min-height: 23.5rem; }
 .isi-tab[data-tab='tombol'] { grid-template-columns: 1fr; gap: 0.7rem; }
 .pengaturan section { gap: 0.95rem; }
-.pengaturan section:has(.baris-pilihan) { gap: 0.45rem; }
-.pengaturan section:has(.kelompok-pilihan) { gap: 0.7rem; }
 .geser { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
 .geser output { font-variant-numeric: tabular-nums; color: var(--emas); }
 .geser input { grid-column: 1 / -1; appearance: none; width: 100%; height: 1.3rem; margin: 0; background: none; cursor: pointer; }
@@ -515,7 +513,8 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .kelompok-pilihan small { font-size: 0.95rem; }
 .baris-pilihan { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
 .isi-tab[data-tab='grafik'] { column-gap: 2.2rem; }
-.isi-tab[data-tab='grafik'] section { gap: 0.7rem; }
+.isi-tab[data-tab='grafik'] section { gap: 0.62rem; }
+.isi-tab[data-tab='grafik'] section:has(.baris-pilihan) { gap: 0.5rem; }
 
 /* Panel FPS */
 .panel-fps { position: absolute; right: 0.6rem; top: 0.4rem; z-index: 5; display: grid; justify-items: end; padding: 0.15rem 0.5rem; font-size: 0.88rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--tulang-redup); background: rgb(10 8 7 / 0.55); }
