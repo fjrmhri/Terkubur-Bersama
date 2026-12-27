@@ -31,7 +31,7 @@ export interface Tema {
 }
 
 const HUTAN: Tema = {
-  kabut: 0x1b2218, pekat: 0.082, langit: [0x7d9272, 0x2d281c, 1.2], bulan: [0xa9c098, 1.65],
+  kabut: 0x1b2218, pekat: 0.074, langit: [0x7d9272, 0x2d281c, 1.5], bulan: [0xa9c098, 2.2],
   batu: 0x5b5f52, batuGelap: 0x3f4339, tumbuh: 0x47552f, tanah: 0x2f2b1f, becek: 0x17160f, kayu: 0x3b3127,
   api: 0xffa858, lapisanKabut: 0x5d6b50, rumput: 0x4d5a2f, hiasan: 'hutan', air: null,
   nada: { gelap: [0.9, 1.05, 0.92], terang: [1.06, 1, 0.88] },
@@ -45,7 +45,7 @@ const BIARA: Tema = {
 };
 
 const TAMBANG: Tema = {
-  kabut: 0x121920, pekat: 0.062, langit: [0x8aa0b4, 0x4a3e32, 1.5], bulan: [0x9fc0dc, 0.9],
+  kabut: 0x121920, pekat: 0.058, langit: [0x8aa0b4, 0x4a3e32, 1.8], bulan: [0x9fc0dc, 1.3],
   batu: 0x565b62, batuGelap: 0x373c43, tumbuh: 0x7f9fb0, tanah: 0x33342f, becek: 0x5c7482, kayu: 0x463a2c,
   api: 0xffb060, lapisanKabut: 0x5f7688, rumput: null, hiasan: 'tambang', air: null,
   nada: { gelap: [0.84, 0.97, 1.16], terang: [1.05, 1, 0.92] },

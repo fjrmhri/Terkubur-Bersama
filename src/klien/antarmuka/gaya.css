@@ -431,13 +431,19 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 @keyframes pita { from { height: 0; } }
 .narasi { position: absolute; left: 50%; bottom: 13.5vh; transform: translateX(-50%); width: max-content; max-width: min(46rem, 86vw); font: 400 1.75rem/1.3 var(--judul); text-align: center; text-wrap: balance; text-shadow: 0 0 6px #000, 0 2px 14px #000, 0 0 30px #000; }
 .nama-bos { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); display: grid; justify-items: center; gap: 0.3rem; text-align: center; text-shadow: 0 2px 18px #000, 0 0 6px #000; animation: nama-bos 1.1s ease-out; }
+.judul-wilayah { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0.5rem; width: max-content; max-width: 92vw; text-align: center; text-shadow: 0 2px 24px #000, 0 0 8px #000; animation: judul-wilayah 3.4s both; }
+.judul-wilayah strong { font: 400 clamp(3.4rem, 9vw, 7rem)/0.95 var(--judul); }
+.judul-wilayah span { display: flex; align-items: center; gap: 1.2rem; font: 400 1.5rem var(--judul); color: var(--emas); }
+.judul-wilayah span::before, .judul-wilayah span::after { content: ''; width: min(9rem, 16vw); height: 1px; background: linear-gradient(90deg, transparent, var(--emas)); }
+.judul-wilayah span::after { rotate: 180deg; }
 .nama-bos strong { font: 400 clamp(3.2rem, 8vw, 6rem)/0.95 var(--judul); }
 .nama-bos span { font: italic 400 1.6rem var(--judul); color: var(--emas); }
 @keyframes nama-bos { from { opacity: 0; letter-spacing: 0.22em; } }
 .lewati { position: absolute; right: 1.5rem; bottom: 1.1rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.7rem; border: 0; background: rgb(10 8 7 / 0.6); pointer-events: auto; }
 .lewati.sudah { color: var(--emas); }
 #lapis:has(.adegan:not([hidden])) .main > :not(.obrolan, .menu, .ajakan) { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .nama-bos, .adegan.tiga-dimensi::before, .adegan.tiga-dimensi::after { animation: none; } }
+@keyframes judul-wilayah { 0% { opacity: 0; letter-spacing: 0.22em; filter: blur(8px); } 22% { opacity: 1; filter: none; } 78% { opacity: 1; filter: none; } 100% { opacity: 0; letter-spacing: 0.04em; filter: blur(5px); } }
+@media (prefers-reduced-motion: reduce) { .judul-wilayah, .nama-bos, .adegan.tiga-dimensi::before, .adegan.tiga-dimensi::after { animation: none; } }
 
 /* Menu jeda: satu kolom di tengah layar */
 .jeda .lembar { width: min(24rem, 100%); grid-template-columns: 1fr; padding: 2rem 2.4rem 2.2rem; }

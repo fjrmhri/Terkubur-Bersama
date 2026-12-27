@@ -271,6 +271,7 @@ function terapkanPengaturan(): void {
   const p = setelan.pengaturan;
   document.documentElement.style.fontSize = `${p.teks * 100}%`;
   adegan.terapkan(p);
+  layarAdegan.rinci = p.grafik.efekLayar;
   kendali.tombol = p.tombol;
   voice.kuat = p.voice;
   tataSuara.aturan = p;

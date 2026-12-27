@@ -585,7 +585,7 @@ export class Adegan {
     if (this.dekat) this.dekatiBangunan(null, true);
     this.kabut.density += (this.pekat * (a.jenis === 'wilayah' ? 0.42 : 0.6) - this.kabut.density) * Math.min(1, dt * 3);
     const lihat = this.kameraAdegan.gerak(a, tim, this.ruangan, dunia, this.waktu, dt);
-    this.aturFov(dt, 58);
+    this.aturFov(dt, this.kameraAdegan.pandangan);
     this.selaraskan(dunia?.pemain.map((p) => p.id) ?? [], anggota);
     for (const p of dunia?.pemain ?? []) this.gerakTeman(p, dt, Infinity);
     this.markas?.gerak(this.waktu, dunia?.pemain ?? [], this.kamera.position);

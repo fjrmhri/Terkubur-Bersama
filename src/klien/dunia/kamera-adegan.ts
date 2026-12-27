@@ -19,6 +19,8 @@ const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'ak
 const RAPAL_DI = 2.6;
 const LETUS_DI = 3.6;
 
+const pendarBelakang = (warna: number) => new Sprite(new SpriteMaterial({ map: teksturPendar(), color: warna, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+
 const halus = (t: number) => {
   const n = Math.min(1, Math.max(0, t));
   return n * n * (3 - 2 * n);
@@ -30,6 +32,12 @@ export class KameraAdegan {
   private jalur: CatmullRomCurve3 | null = null;
   private bayangan: { rupa: RupaMonster; pendar: Sprite; monster: PotretMonster } | null = null;
   private letus = false;
+  /** Cahaya di belakang bos, supaya siluetnya terbaca sebelum wajahnya. */
+  private sorot: Sprite | null = null;
+  private belok = 0;
+  private arahLalu: number | null = null;
+  /** Lebar pandang yang diminta, dalam derajat. */
+  pandangan = 58;
   private readonly pandang = new Vector3();
 
   constructor(private readonly dunia: Scene, private readonly kamera: PerspectiveCamera, private readonly terima: (k: Kejadian) => void) {}
@@ -48,6 +56,11 @@ export class KameraAdegan {
     this.mulai = -1;
     this.jalur = null;
     this.letus = false;
+    this.belok = 0;
+    this.arahLalu = null;
+    this.sorot?.removeFromParent();
+    this.sorot?.material.dispose();
+    this.sorot = null;
     if (!this.bayangan) return;
     this.bayangan.rupa.lepas();
     this.bayangan.pendar.removeFromParent();
@@ -77,6 +90,13 @@ export class KameraAdegan {
       m.z + (ux * s + uz * c) * jauh,
     );
     this.kamera.lookAt(this.pandang.set(m.x, tinggi * (0.5 + 0.18 * dekat), m.z));
+    this.kamera.rotateZ(0.05 * (1 - dekat) - 0.035 * dekat + Math.sin(waktu * 0.7) * 0.006);
+    // Lensa menyempit saat mendekat, lalu melebar begitu ia meletus.
+    this.pandangan = t < LETUS_DI ? 62 - 20 * dekat : 58;
+    if (!this.sorot) this.dunia.add((this.sorot = pendarBelakang(TEMA[tim.ekspedisi?.wilayah ?? 1].api)));
+    this.sorot.position.set(m.x - ux * (radius + 1.6), tinggi * 0.62, m.z - uz * (radius + 1.6));
+    this.sorot.scale.setScalar(tinggi * (2 + 0.6 * dekat));
+    this.sorot.material.opacity = 0.3 * halus((t - 0.8) / 2) + (t > LETUS_DI ? 0.6 * Math.exp(-(t - LETUS_DI) * 1.9) : 0);
     if (t > LETUS_DI && !this.letus) {
       this.letus = true;
       const bahaya = CIRI_BOS[jenis];
@@ -105,7 +125,14 @@ export class KameraAdegan {
     const panjang = halus(t / (LAMA_ADEGAN.wilayah - 1.5));
     this.jalur.getPointAt(panjang, this.kamera.position);
     const arah = this.jalur.getTangentAt(Math.min(1, panjang + 0.02), this.pandang.clone()).setY(0).normalize();
+    // Miring ke arah belokannya, seperti burung yang melayang.
+    const hadap = Math.atan2(arah.x, arah.z);
+    const beda = this.arahLalu === null ? 0 : Math.atan2(Math.sin(hadap - this.arahLalu), Math.cos(hadap - this.arahLalu));
+    this.arahLalu = hadap;
+    this.belok += (Math.max(-0.16, Math.min(0.16, (beda / Math.max(dt, 1e-3)) * 0.3)) - this.belok) * Math.min(1, dt * 1.6);
+    this.pandangan = 66 - 18 * halus((t - 3) / 6);
     this.kamera.lookAt(this.pandang.copy(this.kamera.position).addScaledVector(arah, 9).setY(this.kamera.position.y - 2.4 + 1.6 * halus((t - 5) / 4)));
+    this.kamera.rotateZ(-this.belok + Math.sin(waktu * 0.5) * 0.008);
     const b = this.bayangan!;
     const ujung = this.jalur.getPointAt(1, new Vector3());
     const arahUjung = this.jalur.getTangentAt(1, new Vector3()).setY(0).normalize();
@@ -124,7 +151,7 @@ export class KameraAdegan {
     const rupa = buatRupaMonster(jenis);
     rupa.grup.traverse((o) => ((o as Mesh).castShadow = false));
     rupa.gelapkan();
-    const pendar = new Sprite(new SpriteMaterial({ map: teksturPendar(), color: 0xb8c79a, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+    const pendar = pendarBelakang(0xb8c79a);
     pendar.scale.set(26, 20, 1);
     this.dunia.add(rupa.grup, pendar);
     const nyawa = dataMonster(jenis).nyawa;
