@@ -20,9 +20,8 @@ export interface Tema {
   lapisanKabut: number;
   /** Warna rumput, atau null kalau tidak ada yang tumbuh. */
   rumput: number | null;
-  /** Rupa huruf `T` dan `n` di potongan ruangan. */
-  tiang: 'pohon' | 'patung';
-  perabot: 'nisan' | 'bangku';
+  /** Bentuk benda dan hiasannya, lihat `hiasan.ts`. */
+  hiasan: 'hutan' | 'biara' | 'tambang';
   /** Air yang menggenangi lantai. */
   air: { warna: number; kilau: number; tinggi: number } | null;
 }
@@ -30,16 +29,22 @@ export interface Tema {
 const HUTAN: Tema = {
   kabut: 0x1b2218, pekat: 0.082, langit: [0x7d9272, 0x2d281c, 1.2], bulan: [0xa9c098, 1.65],
   batu: 0x5b5f52, batuGelap: 0x3f4339, tumbuh: 0x47552f, tanah: 0x2f2b1f, becek: 0x17160f, kayu: 0x3b3127,
-  api: 0xffa858, lapisanKabut: 0x5d6b50, rumput: 0x4d5a2f, tiang: 'pohon', perabot: 'nisan', air: null,
+  api: 0xffa858, lapisanKabut: 0x5d6b50, rumput: 0x4d5a2f, hiasan: 'hutan', air: null,
 };
 
 const BIARA: Tema = {
   kabut: 0x121c20, pekat: 0.068, langit: [0x86a6aa, 0x28322f, 1.4], bulan: [0x9ec4cc, 1.8],
   batu: 0x5a615f, batuGelap: 0x3a4142, tumbuh: 0x3f4b42, tanah: 0x2c3233, becek: 0x131a1b, kayu: 0x3a2f24,
-  api: 0xffb25c, lapisanKabut: 0x4f6b70, rumput: null, tiang: 'patung', perabot: 'bangku', air: { warna: 0x0f2226, kilau: 0x5c7274, tinggi: 0.13 },
+  api: 0xffb25c, lapisanKabut: 0x4f6b70, rumput: null, hiasan: 'biara', air: { warna: 0x0f2226, kilau: 0x5c7274, tinggi: 0.13 },
 };
 
-export const TEMA: Record<NomorWilayah, Tema> = { 1: HUTAN, 2: BIARA, 3: HUTAN, 4: HUTAN, 5: HUTAN };
+const TAMBANG: Tema = {
+  kabut: 0x121920, pekat: 0.062, langit: [0x8aa0b4, 0x4a3e32, 1.5], bulan: [0x9fc0dc, 0.9],
+  batu: 0x565b62, batuGelap: 0x373c43, tumbuh: 0x7f9fb0, tanah: 0x33342f, becek: 0x5c7482, kayu: 0x4d3b28,
+  api: 0xffb060, lapisanKabut: 0x5f7688, rumput: null, hiasan: 'tambang', air: null,
+};
+
+export const TEMA: Record<NomorWilayah, Tema> = { 1: HUTAN, 2: BIARA, 3: TAMBANG, 4: HUTAN, 5: HUTAN };
 
 /** Tanah lapang yang aman di tengah hutan: kabutnya menjauh dan cahayanya hangat. */
 export const TEMA_MARKAS: Tema = {

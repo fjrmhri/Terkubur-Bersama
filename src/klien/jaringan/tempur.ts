@@ -159,7 +159,7 @@ export class Tempur {
   }
 
   pukul(oleh: PemainSimulasi | null, m: Monster, h: Hantaman): number {
-    if (!m.hidup || m.tidur || (oleh && !this.lawan(oleh.id, m))) return 0;
+    if (!m.hidup || m.tidur || m.terkubur || (oleh && !this.lawan(oleh.id, m))) return 0;
     const s = oleh?.sifat;
     let buff = h.buff ?? 0;
     let critical = false;
@@ -181,6 +181,7 @@ export class Tempur {
     }
     let damage = oleh ? damageAkhir({ damage: h.damage, buff, critical, titikLemah: !!h.titikLemah }) : h.damage;
     if (oleh && m.mengikat === oleh.id && this.sim.berdiri.some((t) => t !== oleh && !t.debuff.terikat)) damage *= IKATAN.potongSendiri;
+    damage *= 1 - (m.penguat?.tahan ?? 0);
     damage = this.sim.watak.lewatiLapis(m, h.titikLemah ? 'lemah' : h.jenis === 'jurus' || h.jenis === 'palu' || h.jenis === 'lonceng' ? h.jenis : 'lain', damage);
     if (m.pemilik) this.pukulPemain(oleh, m, damage * DUEL.damage);
     else m.nyawa -= damage;
@@ -206,6 +207,7 @@ export class Tempur {
 
   /** Monster selalu lawan. Wakil pemain hanya lawan bagi regu lain. */
   private lawan(oleh: number, m: Monster): boolean {
+    if (m.terkubur) return false;
     return !m.pemilik || (this.sim.markas.santai.duel.d.babak === 'tanding' && !this.sim.markas.santai.duel.seregu(oleh, m.pemilik));
   }
 
@@ -251,10 +253,14 @@ export class Tempur {
   }
 
   private ausArmor(p: PemainSimulasi, berat: boolean): void {
+    this.kikisArmor(p, berat ? AUS_ARMOR.berat : AUS_ARMOR.biasa);
+  }
+
+  kikisArmor(p: PemainSimulasi, banyak: number): void {
     const a = this.sim.tim.pemain[p.id]?.armor;
     if (!a || a.sisa <= 0) return;
     const karat = anomaliTerasa(this.sim.tim, p.id).includes('karat') ? ANGKA_ANOMALI.karat.pengali : 1;
-    a.sisa = Math.max(0, a.sisa - (berat ? AUS_ARMOR.berat : AUS_ARMOR.biasa) * karat);
+    a.sisa = Math.max(0, a.sisa - banyak * karat);
     if (a.sisa > 0) return;
     this.sim.catat({ j: 'armorHancur', id: p.id });
     this.sim.tim.versi++;

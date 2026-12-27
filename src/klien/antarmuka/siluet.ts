@@ -376,3 +376,66 @@ export function tutupTanah(c: Kuas, t: number, tutup: number): void {
     c.fill();
   }
 }
+
+/** Langit-langit gua dengan tiang penyangga kayu. Bagian tengahnya kosong. */
+export function gua(c: Kuas, y: number, tinggi: number, biji: number): void {
+  const acak = buatAcak(biji);
+  c.fillStyle = TINTA;
+  c.beginPath();
+  c.moveTo(-10, -10);
+  for (let x = -10; x <= LEBAR + 30; x += 34) {
+    const tepi = Math.abs(x / LEBAR - 0.5) * 2;
+    c.lineTo(x, y - tinggi * (1 - tepi ** 4 * 0.62) + (acak() - 0.3) * 62);
+  }
+  c.lineTo(LEBAR + 30, -10);
+  c.fill();
+  for (const s of [0.13, 0.36, 0.64, 0.87]) {
+    const x = LEBAR * s;
+    c.fillRect(x - 11, y - tinggi - 60, 22, tinggi + 70);
+    c.fillRect(x - 85, y - tinggi * 0.83, 170, 18);
+  }
+}
+
+/** Es yang menyelimuti seseorang. `beku` 0 sampai 1. */
+export function kristal(c: Kuas, x: number, y: number, tinggi: number, beku: number, biji: number): void {
+  if (beku <= 0) return;
+  const acak = buatAcak(biji);
+  c.fillStyle = 'rgba(214,232,232,0.5)';
+  c.strokeStyle = 'rgba(244,250,246,0.85)';
+  c.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const [px, h, m] = [x + (i - 3) * tinggi * 0.1, tinggi * (0.55 + acak() * 0.75) * beku, (i - 3) * 0.08 + (acak() - 0.5) * 0.15];
+    c.beginPath();
+    c.moveTo(px - tinggi * 0.09, y);
+    c.lineTo(px + Math.sin(m) * h, y - Math.cos(m) * h);
+    c.lineTo(px + tinggi * 0.09, y);
+    c.fill();
+    c.stroke();
+  }
+}
+
+/** Jantung yang berdetak dan berpendar. */
+export function jantung(c: Kuas, x: number, y: number, r: number, t: number, nyala = 1): void {
+  const denyut = 1 + 0.16 * Math.max(0, Math.sin(t * 4.4)) ** 5 + 0.08 * Math.max(0, Math.sin(t * 4.4 - 0.9)) ** 5;
+  if (nyala > 0) {
+    const g = c.createRadialGradient(x, y, r * 0.3, x, y, r * 5 * denyut);
+    g.addColorStop(0, `rgba(255,120,60,${0.9 * nyala})`);
+    g.addColorStop(0.3, `rgba(214,60,30,${0.4 * nyala})`);
+    g.addColorStop(1, 'rgba(180,40,20,0)');
+    c.fillStyle = g;
+    c.fillRect(x - r * 6, y - r * 6, r * 12, r * 12);
+  }
+  di(c, x, y, r * denyut, () => {
+    c.fillStyle = nyala > 0 ? '#5a140c' : TINTA;
+    c.beginPath();
+    c.moveTo(0.1, 1.1);
+    c.bezierCurveTo(-0.9, 0.5, -1.05, -0.5, -0.45, -0.72);
+    c.bezierCurveTo(-0.1, -0.85, 0.1, -0.7, 0.2, -0.5);
+    c.bezierCurveTo(0.45, -0.9, 1, -0.6, 0.92, -0.05);
+    c.bezierCurveTo(0.85, 0.5, 0.45, 0.8, 0.1, 1.1);
+    c.fill();
+    c.strokeStyle = c.fillStyle;
+    garis(c, 0.26, [-0.25, -0.6], [-0.3, -1.1], [-0.05, -1.3]);
+    garis(c, 0.2, [0.15, -0.6], [0.2, -1.05]);
+  });
+}

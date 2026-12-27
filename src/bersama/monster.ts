@@ -1,5 +1,5 @@
 import { EFEK_MONSTER } from '../data/efek';
-import { dataMonster, PERILAKU, type DataMonster, type GerakanMonster, type IdMonster } from '../data/monster';
+import { dataMonster, PERILAKU, type DataKuat, type DataMonster, type GerakanMonster, type IdMonster } from '../data/monster';
 import type { Titik } from './ruangan';
 import { suaraTerkeras, type SumberSuara, type Titik3 } from './suara';
 
@@ -75,6 +75,10 @@ export class Monster {
   mengikat = 0;
   /** Tinggi kaki dari lantai, untuk yang menempel di punggung. */
   dasar = 0;
+  /** Sedang di bawah lantai: tidak bisa dilihat, dipukul, atau memukul. */
+  terkubur: boolean;
+  /** Penguatan dari mandor di dekatnya, dihitung ulang setiap langkah. */
+  penguat: DataKuat | null = null;
   /** Sisa nyawa lapisan pelindung. */
   lapis: number;
   readonly lapisMaks: number;
@@ -118,6 +122,7 @@ export class Monster {
   ) {
     this.data = dataMonster(jenis);
     this.buta = this.data.buta;
+    this.terkubur = !!this.data.terkubur;
     this.x = patroli[0]!.x;
     this.z = patroli[0]!.z;
     this.nyawa = this.nyawaMaks = Math.round(this.data.nyawa * pengaliNyawa);
@@ -223,6 +228,10 @@ export class Monster {
 
     if (this.sisaTerjang > 0) return this.terjang(dt, sasaran, dunia);
     if (this.sisaRapal > 0) return [];
+    if (this.terkubur) {
+      this.jalan(dt, dunia);
+      return [];
+    }
     const hasil = this.serang(dt, sasaran);
     if (this.gerakanKe < 0 && this.sisaPulih <= 0) this.jalan(dt, dunia);
     return hasil;
@@ -439,7 +448,7 @@ export class Monster {
         : this.keadaan === 'curiga' || this.keadaan === 'mencari'
           ? this.data.kecepatanCuriga
           : this.data.kecepatanPatroli) *
-      this.cepat * (1 - this.lambat);
+      this.cepat * (1 - this.lambat) * (1 + (this.penguat?.cepat ?? 0));
     let sisa = kecepatan * dt;
     while (sisa > 0 && this.jalur.length) {
       const t = this.jalur[0]!;

@@ -19,6 +19,8 @@ export interface GerakanMonster {
   debuff?: Debuff;
   /** Hanya dipakai di fase bos ini. */
   fase?: number;
+  /** Durability armor yang ikut terkikis selain aus biasa. */
+  aus?: number;
 }
 
 /** Cara serangan mengenai lapisan: titik lemah, jurus, palu, lonceng, atau yang lain. */
@@ -26,7 +28,7 @@ export type JenisHantam = 'lemah' | 'jurus' | 'palu' | 'lonceng' | 'lain';
 
 /** Lapisan yang melindungi monster sampai pecah. */
 export interface LapisMonster {
-  jenis: 'lonceng';
+  jenis: 'lonceng' | 'es';
   nyawa: number;
   /** Pengali damage ke lapisan dan ke badan selama lapisannya utuh. */
   kena: Readonly<Record<JenisHantam, readonly [lapis: number, badan: number]>>;
@@ -59,11 +61,39 @@ export interface DataMonster {
   /** Pukulannya menempel di badan pemain sampai dilepas. */
   hisap?: boolean;
   lapis?: LapisMonster;
+  terkubur?: DataKubur;
+  kuatkan?: DataKuat;
+}
+
+/** Bergerak di bawah lantai mengikuti getaran langkah, lalu menyembul di bawah kaki pemain. */
+export interface DataKubur {
+  /** Sedekat ini dari pemain, lantainya mulai bergetar. */
+  jarak: number;
+  r: number;
+  ancang: number;
+  damage: number;
+  /** Lama di atas lantai sebelum menggali lagi. */
+  muncul: number;
+  /** Lama terhuyung kalau semua orang di lingkarannya diam. */
+  bingung: number;
+  /** Pengali kecepatan selama di atas lantai. */
+  cepat: number;
+}
+
+/** Menguatkan semua monster lain di sekitarnya. */
+export interface DataKuat {
+  r: number;
+  damage: number;
+  /** Bagian damage yang tidak sampai ke badannya. */
+  tahan: number;
+  cepat: number;
 }
 
 const INDRA = { buta: false, jarakPandang: 12, sudutPandang: 100, pandangJongkok: 0.5 };
 
 const INDRA_BOS = { buta: false, jarakPandang: 40, sudutPandang: 360, pandangJongkok: 1 };
+/** Lapisan es di seluruh badan: paling cepat pecah oleh palu. */
+const ES = { jenis: 'es', kena: { lemah: [0.5, 0.4], jurus: [1, 0.4], palu: [3.5, 0.6], lonceng: [1, 0.4], lain: [0.5, 0.4] } } as const;
 /** Lonceng di atas kepala: hanya rusak kalau dibidik, atau oleh jurus dan gema lonceng lain. */
 const LONCENG = { jenis: 'lonceng', kena: { lemah: [1, 0.5], jurus: [0.6, 1], palu: [0, 1], lonceng: [1, 1], lain: [0, 1] } } as const;
 
@@ -152,6 +182,49 @@ export const MONSTER = {
     tinggiTelinga: 2.4, jariJari: 1, tinggi: 3.6,
     gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 2.7, ancang: 1, lama: 0, laju: 0, pulih: 1, jeda: 3 }],
     lapis: { ...LONCENG, nyawa: 600, marah: 1.35 },
+  },
+  kelabangBijih: {
+    nama: 'Kelabang Bijih', wilayah: 3, kelas: 'kecil', poin: 2, nyawa: 230, ...INDRA, buta: true,
+    kecepatanPatroli: 1.6, kecepatanCuriga: 3, kecepatanKejar: 6,
+    tinggiTelinga: 0.3, jariJari: 0.45, tinggi: 0.9,
+    gerakan: [{ jenis: 'pukul', damage: 26, berat: false, dari: 0, sampai: 1.8, ancang: 0.5, lama: 0, laju: 0, pulih: 0.5, jeda: 1.9, debuff: 'berdarah' }],
+    terkubur: { jarak: 1.2, r: 1.5, ancang: 1, damage: 26, muncul: 6, bingung: 2.5, cepat: 0.6 },
+  },
+  pekerjaBeku: {
+    nama: 'Pekerja Beku', wilayah: 3, kelas: 'sedang', poin: 2, nyawa: 300, ...INDRA,
+    kecepatanPatroli: 0.8, kecepatanCuriga: 1.4, kecepatanKejar: 2,
+    tinggiTelinga: 1.6, jariJari: 0.5, tinggi: 1.9,
+    gerakan: [{ jenis: 'pukul', damage: 28, berat: true, dari: 0, sampai: 2, ancang: 0.9, lama: 0, laju: 0, pulih: 0.8, jeda: 2.3, debuff: 'membeku' }],
+    lapis: { ...ES, nyawa: 130 },
+  },
+  mandor: {
+    nama: 'Mandor', wilayah: 3, kelas: 'elite', poin: 6, nyawa: 1300, ...INDRA, jarakPandang: 14,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.4, kecepatanKejar: 3.5,
+    tinggiTelinga: 1.9, jariJari: 0.55, tinggi: 2.5,
+    gerakan: [{ jenis: 'pukul', damage: 38, berat: true, dari: 0, sampai: 2.8, ancang: 0.8, lama: 0, laju: 0, pulih: 0.8, jeda: 2.4 }],
+    kuatkan: { r: 9, damage: 0.3, tahan: 0.3, cepat: 0.25 },
+  },
+  siPenggali: {
+    nama: 'Si Penggali', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 6200, ...INDRA_BOS,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.7,
+    tinggiTelinga: 2.8, jariJari: 1.1, tinggi: 4,
+    gerakan: [
+      { jenis: 'seruduk', damage: 44, berat: true, dari: 5, sampai: 14, ancang: 1.1, lama: 1.4, laju: 9, pulih: 1.8, jeda: 10, fase: 2, aus: 3 },
+      { jenis: 'pukul', damage: 46, berat: true, dari: 0, sampai: 3.2, ancang: 1.1, lama: 0, laju: 0, pulih: 1.2, jeda: 3.5, aus: 3 },
+    ],
+  },
+  sisaSiPenggali: {
+    nama: 'Sisa Si Penggali', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 3300, ...INDRA_BOS,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.2, kecepatanKejar: 2.8,
+    tinggiTelinga: 2, jariJari: 0.8, tinggi: 2.9,
+    gerakan: [{ jenis: 'pukul', damage: 36, berat: true, dari: 0, sampai: 2.6, ancang: 1, lama: 0, laju: 0, pulih: 1, jeda: 3.2, aus: 4 }],
+  },
+  mandorKembar: {
+    nama: 'Mandor Kembar', wilayah: 3, kelas: 'bos', poin: 0, nyawa: 1700, ...INDRA_BOS,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.4, kecepatanKejar: 3,
+    tinggiTelinga: 2, jariJari: 0.65, tinggi: 2.8,
+    gerakan: [{ jenis: 'pukul', damage: 34, berat: true, dari: 0, sampai: 2.8, ancang: 0.95, lama: 0, laju: 0, pulih: 1, jeda: 3.4 }],
+    kuatkan: { r: 6.5, damage: 0.2, tahan: 0.4, cepat: 0.15 },
   },
   /** Akar yang mengikat satu pemain sampai dipotong. */
   akarIkat: {

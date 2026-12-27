@@ -4,9 +4,9 @@ import { TINGGI_TEMBOK } from '../../bersama/dungeon';
 import { olah, warnaiTitik } from './bentuk';
 import type { Tema } from './tema';
 
-type Acak = () => number;
-type Persegi = Titik & { lebar: number; dalam: number };
-const antara = (a: Acak, min: number, maks: number) => min + (maks - min) * a();
+export type Acak = () => number;
+export type Persegi = Titik & { lebar: number; dalam: number };
+export const antara = (a: Acak, min: number, maks: number) => min + (maks - min) * a();
 
 export interface Perabot {
   potongan: BufferGeometry[];
@@ -15,11 +15,11 @@ export interface Perabot {
 }
 
 /** Memutar lalu meletakkan potongan yang dibuat di titik nol. */
-const letakkan = (potongan: BufferGeometry[], x: number, z: number, putar: number, skala = 1): BufferGeometry[] =>
+export const letakkan = (potongan: BufferGeometry[], x: number, z: number, putar: number, skala = 1): BufferGeometry[] =>
   potongan.map((g) => g.scale(skala, skala, skala).rotateY(putar).translate(x, 0, z));
 
 /** Patung biarawan bertudung di atas alas. Sebagian memegang lilin, sebagian sudah kehilangan kepala. */
-function patung(b: Benda, a: Acak, t: Tema): Perabot {
+export function patung(b: Benda, a: Acak, t: Tema): Perabot {
   const putar = Math.round(a() * 4) * (Math.PI / 2) + antara(a, -0.25, 0.25);
   const kepala = a() > 0.25;
   const lilin = a() > 0.4;
@@ -44,7 +44,7 @@ function patung(b: Benda, a: Acak, t: Tema): Perabot {
 }
 
 /** Bangku gereja dari kayu yang lapuk. */
-function bangku(b: Benda, a: Acak, t: Tema): Perabot {
+export function bangku(b: Benda, a: Acak, t: Tema): Perabot {
   const l = b.lebar;
   const kayu = (g: BufferGeometry, x: number, y: number, z: number, putar: [number, number, number] = [0, 0, 0]) => olah(g, { warna: t.kayu, goyang: 0.015, ragam: 0.4, posisi: [x, y, z], putar });
   const patah = a() < 0.3;
@@ -59,12 +59,8 @@ function bangku(b: Benda, a: Acak, t: Tema): Perabot {
   return { potongan: letakkan(potongan, b.x, b.z, b.putar ?? 0), api: [] };
 }
 
-/** Pengganti pohon dan nisan di wilayah yang bukan hutan. */
-export const TIANG = { patung } as const;
-export const PERABOT = { bangku } as const;
-
 /** Lengkungan batu yang membentang di atas lorong. */
-function lengkungLorong(l: Persegi, a: Acak, t: Tema): BufferGeometry[] {
+export function lengkungLorong(l: Persegi, a: Acak, t: Tema): BufferGeometry[] {
   const mendatar = l.lebar > l.dalam;
   const [panjang, bentang] = mendatar ? [l.lebar, l.dalam] : [l.dalam, l.lebar];
   const hasil: BufferGeometry[] = [];
@@ -140,5 +136,3 @@ export function hiasBiara(b: Persegi, a: Acak, kosong: (x: number, z: number) =>
   const apung = lilinApung(b, a, kosong, t.air?.tinggi ?? 0);
   return { potongan: [...rusukRuangan(b, a, t, pintu), ...puingBiara(b, a, kosong, t), ...apung.potongan], api: apung.api };
 }
-
-export { lengkungLorong };

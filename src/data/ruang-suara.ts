@@ -10,7 +10,7 @@ export interface RuangSuara {
   basahVoice: number;
   /** Batas nada tinggi voice, dalam hertz. */
   redamVoice: number;
-  latar: 'anginHutan' | 'apiUnggun' | 'airBiara' | null;
+  latar: 'anginHutan' | 'apiUnggun' | 'airBiara' | 'anginTambang' | null;
   langkah: IdBunyi;
   /** Bunyi saat sesuatu akan muncul dari lantai. */
   tumbuh: IdBunyi;
@@ -20,11 +20,12 @@ export interface RuangSuara {
 
 const HUTAN: RuangSuara = { gema: 0.9, gelap: 1.6, basahEfek: 0.16, basahVoice: 0.07, redamVoice: 3_600, latar: 'anginHutan', langkah: 'langkahTanah', tumbuh: 'akarNaik', sesekali: ['derit', 'burungHantu'] };
 const BIARA: RuangSuara = { gema: 2.9, gelap: 0.9, basahEfek: 0.36, basahVoice: 0.24, redamVoice: 6_500, latar: 'airBiara', langkah: 'langkahAir', tumbuh: 'airNaik', sesekali: ['tetes', 'nyanyianJauh', 'derit'] };
+const TAMBANG: RuangSuara = { gema: 2, gelap: 0.7, basahEfek: 0.3, basahVoice: 0.2, redamVoice: 9_000, latar: 'anginTambang', langkah: 'langkahEs', tumbuh: 'lantaiRetak', sesekali: ['beliungJauh', 'tetes', 'derit'] };
 
 export const RUANG_WILAYAH: Record<NomorWilayah, RuangSuara> = {
   1: HUTAN,
   2: BIARA,
-  3: HUTAN,
+  3: TAMBANG,
   4: HUTAN,
   5: HUTAN,
 };

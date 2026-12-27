@@ -1,9 +1,9 @@
-import { AdditiveBlending, CircleGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, type BufferGeometry } from 'three';
+import { AdditiveBlending, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, type BufferGeometry } from 'three';
 import type { JenisBahaya, Kejadian } from '../jaringan/kejadian';
 import { gabungBersama, olah } from './bentuk';
 import { akarLancip } from './rupa-dasar';
 
-type Letusan = 'paku' | 'gelombang' | 'debu' | 'tangan';
+type Letusan = 'paku' | 'gelombang' | 'debu' | 'tangan' | 'batu';
 const RUPA: Record<JenisBahaya, { warna: number; letusan: Letusan }> = {
   akar: { warna: 0xff7a3a, letusan: 'paku' },
   sulur: { warna: 0xf04a2c, letusan: 'paku' },
@@ -11,6 +11,8 @@ const RUPA: Record<JenisBahaya, { warna: number; letusan: Letusan }> = {
   teriakan: { warna: 0x8fd0f0, letusan: 'gelombang' },
   racun: { warna: 0xa6d04a, letusan: 'debu' },
   air: { warna: 0x6fe0dc, letusan: 'tangan' },
+  batu: { warna: 0xffa24a, letusan: 'batu' },
+  getar: { warna: 0xffd27a, letusan: 'debu' },
 };
 const LAMA_LETUS = 0.75;
 
@@ -35,7 +37,15 @@ const tangan = () => Array.from({ length: 7 }, (_, i) => {
   ];
 }).flat();
 
-const NAIK: Partial<Record<Letusan, () => BufferGeometry[]>> = { paku, tangan };
+/** Bijih runcing yang menyembul dari lantai. */
+const batu = () => Array.from({ length: 10 }, (_, i) => {
+  const s = i * 2.4 + 0.3;
+  const r = i ? 0.3 + (i % 3) * 0.22 : 0;
+  const t = 1.3 - r * 0.8;
+  return olah(new ConeGeometry(0.17 + (i % 2) * 0.05, t, 5).translate(0, t * 0.42, 0), { warna: [0x4b5056, 0x9a5a2c, 0x33383e, 0x8fb6c8][i % 4]!, goyang: 0.03, ragam: 0.35, posisi: [Math.cos(s) * r, 0, Math.sin(s) * r], putar: [Math.sin(s) * r * 0.7, 0, -Math.cos(s) * r * 0.7] });
+});
+
+const NAIK: Partial<Record<Letusan, () => BufferGeometry[]>> = { paku, tangan, batu };
 
 /** Lingkaran di lantai yang terisi sampai bahayanya datang. */
 export class ZonaBahaya {

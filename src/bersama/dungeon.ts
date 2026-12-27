@@ -1,4 +1,5 @@
 import { BAHAN, type Hasil } from '../data/bahan';
+import { dataBos } from '../data/bos';
 import { JATAH_MONSTER, LOKASI, TITIK_PANEN } from '../data/lokasi';
 import { dataMonster, ID_MONSTER, type IdMonster } from '../data/monster';
 import { PERSENJATAAN, POTONGAN, type Potongan, type UkuranPerabot } from '../data/potongan';
@@ -349,7 +350,11 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
     pasang({ jenis: 'pintu', x: akhir.masuk.x + KE[masuk].x * (TEBAL / 2), z: akhir.masuk.z + KE[masuk].z * (TEBAL / 2), y: 0, putar: (masuk % 2) * (Math.PI / 2), bagian: ruang.length - 1, lebar: LEBAR_LORONG });
   }
 
-  if (simpul.bos) penghuni.push({ jenis: simpul.bos, bagian: ruang.length - 1, patroli: [isiSemua.at(-1)!.bos!] });
+  if (simpul.bos) {
+    const di = isiSemua.at(-1)!.bos!;
+    const jarak = dataBos(simpul.bos).kembar?.jarak;
+    for (const s of jarak ? [-1, 1] : [0]) penghuni.push({ jenis: simpul.bos, bagian: ruang.length - 1, patroli: [{ x: di.x + s * (jarak ?? 0), z: di.z }] });
+  }
 
   const ada = simpul.jenis === 'tempur' || simpul.jenis === 'zirah' || simpul.jenis === 'elite' || simpul.jenis === 'panen' || simpul.jenis === 'altar';
   let eliteSisa = simpul.jenis === 'elite' ? 2 : simpul.jenis === 'tempur' && simpul.lapis > 1 ? 1 : 0;

@@ -25,6 +25,7 @@ import type { JenisArea, JenisPeluru, Kejadian } from '../jaringan/kejadian';
 import { BAHAN_DASAR, gabungBersama, teksturPendar } from './bentuk';
 import { ZonaBahaya } from './rupa-bahaya';
 import type { SumberCahaya } from './rupa-ruangan';
+import { RupaRuntuh } from './rupa-runtuh';
 import { anakPanah, kapakLempar } from './rupa-senjata';
 
 const MAKS_PERCIKAN = 260;
@@ -36,10 +37,12 @@ const WARNA_AREA: Record<JenisArea, number> = {
   uap: 0xbccace, jeritan: 0x8fd0f0, umpan: 0xb08ae0, tunjuk: 0xf0ce6a, racun: 0x8fb03a,
 };
 const WARNA_BOLA = 0xff5a48;
-const WARNA_PECAH: Record<Extract<Kejadian, { j: 'pecah' }>['jenis'], number> = { lonceng: 0x9a7a3e };
+const WARNA_PECAH: Record<Extract<Kejadian, { j: 'pecah' }>['jenis'], number> = { lonceng: 0x9a7a3e, es: 0xbfe0ec };
 /** Pengganti darah kalau gore dimatikan. */
 const DEBU = 0x6a6152;
 const GUMPALAN_UAP = 12;
+/** Seluruh arena berguncang saat atap jatuh. */
+const JAUH_RUNTUH = 30;
 const BERKABUT: ReadonlySet<JenisArea> = new Set(['uap', 'racun']);
 /** Area yang menyala di lantai selama umurnya, bukan gelombang sekali lewat. */
 const MENETAP: ReadonlySet<JenisArea> = new Set(['api', 'cahaya', 'panah', 'uap', 'umpan', 'tunjuk', 'racun']);
@@ -93,6 +96,7 @@ export class Efek {
   private readonly peluru = new Map<number, Peluru>();
   private area: Area[] = [];
   private zona: ZonaBahaya[] = [];
+  private runtuh: RupaRuntuh | null = null;
   /** Dipanggil saat bahaya bos meletus, dengan jaraknya dari titik tengah. */
   onLetus: (x: number, z: number, r: number) => void = () => {};
   private readonly bola = new Map<number, Bola>();
@@ -135,6 +139,9 @@ export class Efek {
       const z = new ZonaBahaya(k);
       this.zona.push(z);
       this.grup.add(z.grup);
+    } else if (k.j === 'runtuh') {
+      this.buangRuntuh();
+      if (k.lama) this.grup.add((this.runtuh = new RupaRuntuh(k.x, k.z, k.r, k.lama)).grup);
     }
   }
 
@@ -152,6 +159,7 @@ export class Efek {
     }
     this.area = this.area.filter((a) => this.gerakArea(a, dt, waktu));
     this.zona = this.zona.filter((z) => this.gerakZona(z, dt, waktu));
+    if (this.runtuh) this.gerakRuntuh(this.runtuh, dt, waktu);
     for (const [n, b] of this.bola) {
       b.sisa -= dt;
       b.rupa.position.y = 0.55 + Math.sin(waktu * 2.6 + n) * 0.09;
@@ -194,12 +202,13 @@ export class Efek {
     this.area = [];
     for (const z of this.zona) z.lepas();
     this.zona = [];
+    this.buangRuntuh();
     for (const n of [...this.bola.keys()]) this.buangBola(n);
   }
 
   /** Cahaya dari area dan bola nyawa, untuk dipinjami lampu. */
   get sumber(): SumberCahaya[] {
-    return [...this.area.flatMap((a) => a.cahaya ?? []), ...[...this.bola.values()].map((b) => b.cahaya)];
+    return [...this.area.flatMap((a) => a.cahaya ?? []), ...[...this.bola.values()].map((b) => b.cahaya), ...(this.runtuh ? [this.runtuh.cahaya] : [])];
   }
 
   private nyalakan(x: number, y: number, z: number, kuat: number, warna: number): void {
@@ -320,6 +329,23 @@ export class Efek {
     if (hasil !== 'habis') return true;
     z.lepas();
     return false;
+  }
+
+  private gerakRuntuh(r: RupaRuntuh, dt: number, waktu: number): void {
+    const hasil = r.gerak(dt, waktu);
+    if (hasil === 'habis') return this.buangRuntuh();
+    const jatuh = hasil === 'jatuh';
+    if (jatuh) this.onLetus(r.grup.position.x, r.grup.position.z, JAUH_RUNTUH);
+    // Debu gugur dari retakan, makin rapat menjelang jatuh.
+    for (let i = jatuh ? 14 : Math.random() < dt * 22 ? 1 : 0; i > 0; i--) {
+      const [x, z] = r.titikDebu();
+      this.semburkan(x, jatuh ? 0.3 : 4.6, z, jatuh ? 9 : 5, 0x6d6a64, jatuh ? 3 : 0.5, 0.05);
+    }
+  }
+
+  private buangRuntuh(): void {
+    this.runtuh?.lepas();
+    this.runtuh = null;
   }
 
   private jatuhkanPanah(x: number, z: number): void {

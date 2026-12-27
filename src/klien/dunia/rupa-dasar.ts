@@ -57,6 +57,7 @@ export abstract class RupaMonster {
     if (this.kilat > 0) e.setRGB(0.55, 0.42, 0.3).multiplyScalar(this.kilat / LAMA_KILAT);
     else if (m.efek & EFEK.beku) e.setHex(0x1d3f5c);
     else if (m.efek & EFEK.bakar) e.setHex(0x6a2a08).multiplyScalar(0.7 + 0.3 * Math.sin(waktu * 21));
+    else if (m.efek & EFEK.dikuatkan) e.setHex(0x3a1804).multiplyScalar(0.75 + 0.25 * Math.sin(waktu * 5));
     else if (m.efek & EFEK.lambat) e.setHex(0x0c1f2e);
     else if (m.efek & EFEK.darah) e.setHex(0x2c0503);
     else e.setHex(0);

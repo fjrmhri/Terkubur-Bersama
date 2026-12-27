@@ -53,6 +53,16 @@ export class Bot {
       this.lalai = this.acak() < 0.15;
     }
     if (padam && !this.lalai) return { ...m, jongkok: true };
+    // Berpindah ke pilar yang bertahan begitu waktunya tinggal cukup untuk berlari.
+    const { runtuh } = this.sim.bos;
+    if (runtuh) {
+      const d = Math.hypot(runtuh.di.x - x, runtuh.di.z - z);
+      if (d > runtuh.data.r - 0.8 && (d / 3.6 + 1.2 > runtuh.sisa || runtuh.sisa < 2)) {
+        this.dekati(m, runtuh.di, 1.6);
+        return m;
+      }
+      if (d <= runtuh.data.r && runtuh.sisa < 1.5) return m;
+    }
     if (this.hindariBahaya(m, p)) return m;
     if (p.debuff.dihisap && this.sim.berdiri.length === 1 && p.gerak.stamina > 25) {
       return { ...m, hindar: true, maju: 1 };
@@ -114,6 +124,8 @@ export class Bot {
     // Kadang terlambat bereaksi, seperti pemain sungguhan.
     const b = this.sim.bahaya.isi.find((b) => b.jenis !== 'tumbuh' && b.sisa < 0.9 && Math.sin(b.x * 91 + b.z * 47 + this.id) > -0.4 && Math.hypot(b.x - x, b.z - z) < b.r + 0.5);
     if (!b) return false;
+    // Lantai bergetar: berhenti bergerak sampai kelabangnya menyembul.
+    if (b.jenis === 'getar') return true;
     m.putar = Math.hypot(b.x - x, b.z - z) < 0.05 ? this.acak() * 6 : Math.atan2(b.x - x, b.z - z);
     m.maju = 1;
     m.lari = true;
@@ -192,6 +204,7 @@ export class Bot {
     for (const m of this.sim.monster.values()) {
       // Akar teman didahulukan. Akar sendiri hanya dipotong kalau tidak ada yang bisa menolong.
       if (m.mengikat === this.id && this.sim.berdiri.some((p) => p.id !== this.id && !p.debuff.terikat)) continue;
+      if (m.terkubur) continue;
       if (terkunci.has(m.bagian) && !diDalam(this.sim.ruangan.bagian[m.bagian]!, { x, z })) continue;
       const n = Math.hypot(m.x - x, m.z - z) - (m.sadar ? 6 : 0) - (m.mengikat ? 40 : 0);
       if (n < nilai) {

@@ -89,10 +89,11 @@ const BUNYI_AREA: Partial<Record<JenisArea, IdBunyi>> = {
   api: 'api', panah: 'busur', cahaya: 'cahaya', ledakan: 'ledakan', doa: 'sembuh', irama: 'lonceng', pancingan: 'jeritan', perisai: 'tahan', uap: 'uap', jeritan: 'jeritan', umpan: 'umpan', tunjuk: 'lilin', racun: 'ledakBasah',
 };
 /** `tumbuh` mengikuti wilayahnya. */
-const BUNYI_BAHAYA: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'akarNaik', air: 'airNaik', racun: 'perutBergolak' };
+const BUNYI_BAHAYA: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'akarNaik', air: 'airNaik', racun: 'perutBergolak', batu: 'lantaiRetak', getar: 'galiBawah' };
 /** Bunyi saat bahaya meletus. */
-const BUNYI_LETUS: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'letusTanah', sulur: 'letusTanah', tumbuh: 'letusTanah', air: 'letusAir' };
-const BUNYI_TANDA_BOS: Record<TandaBos, IdBunyi> = { padam: 'loncengPadam', fase: 'raungBesar', ikat: 'derit', semburan: 'semburan', panggil: 'panggilan', teriak: 'teriakan' };
+const BUNYI_LETUS: Partial<Record<JenisBahaya, IdBunyi>> = { akar: 'letusTanah', sulur: 'letusTanah', tumbuh: 'letusTanah', air: 'letusAir', batu: 'letusTanah', getar: 'letusTanah' };
+const BUNYI_PECAH: Record<Extract<Kejadian, { j: 'pecah' }>['jenis'], IdBunyi> = { lonceng: 'loncengPecah', es: 'esPecah' };
+const BUNYI_TANDA_BOS: Record<TandaBos, IdBunyi> = { padam: 'loncengPadam', fase: 'raungBesar', ikat: 'derit', semburan: 'semburan', panggil: 'panggilan', teriak: 'teriakan', runtuh: 'atapRetak' };
 const BUNYI_BENDA: Record<string, IdBunyi> = { pintu: 'pintu', peti: 'peti', sumber: 'panen', altar: 'altar' };
 const LAPIS_DIAM: Record<LapisMusik, number> = { tenang: 1, waspada: 0, bertarung: 0, bos: 0 };
 
@@ -280,7 +281,9 @@ export class TataSuara {
       case 'padam':
         this.sisaPadam = k.lama && k.ancang + k.lama;
         return k.lama ? undefined : this.bunyikan('lilin');
-      case 'pecah': return this.bunyikan('loncengPecah', { di: { x: k.x, y: 2, z: k.z } });
+      case 'pecah': return this.bunyikan(BUNYI_PECAH[k.jenis], { di: { x: k.x, y: 2, z: k.z } });
+      case 'runtuh': return k.lama ? this.bunyikan('atapRuntuh', { tunda: k.lama }) : undefined;
+      case 'kembar': return this.bunyikan('peluit', { laju: k.lama ? 0.7 : 1.15 });
       case 'kabar': return k.bunyi && this.bunyikan(k.bunyi);
       default: return;
     }

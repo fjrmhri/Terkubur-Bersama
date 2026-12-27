@@ -1,11 +1,12 @@
 import { Monster } from '../../bersama/monster';
-import type { Titik } from '../../bersama/ruangan';
+import { diDalam, type Titik } from '../../bersama/ruangan';
 import { suaraTerkeras } from '../../bersama/suara';
-import { kocok } from '../../bersama/acak';
-import { adalahBos, dataBos, LAMA_RAPAL_PANGGIL, PADAM, type DataBos, type FaseBos, type Mekanik } from '../../data/bos';
+import { ambilAcak, kocok } from '../../bersama/acak';
+import { adalahBos, dataBos, LAMA_BANGKIT, LAMA_RAPAL_PANGGIL, LAMA_RAPAL_RUNTUH, PADAM, type DataBos, type FaseBos, type Mekanik } from '../../data/bos';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
 type MekanikPadam = Extract<Mekanik, { jenis: 'padam' }>;
+type MekanikRuntuh = Extract<Mekanik, { jenis: 'runtuh' }>;
 
 /** Jarak akar pengikat dari pemain yang diikatnya. */
 const JARAK_AKAR = 0.9;
@@ -14,6 +15,11 @@ const JARAK_AKAR = 0.9;
 export class PengaturBos {
   /** Lilin yang sedang padam. `sampai` adalah waktu sebelum gelapnya benar-benar datang. */
   padam: { sampai: number; sisa: number; data: MekanikPadam; bersuara: boolean; jeda: Map<number, number> } | null = null;
+  /** Atap yang sedang retak, dan pilar yang akan bertahan. */
+  runtuh: { sisa: number; di: Titik; data: MekanikRuntuh } | null = null;
+  private pilarLalu: Titik | null = null;
+  /** Kembaran yang tumbang dan sisa waktunya sebelum bangkit. */
+  private tumbang: { m: Monster; sisa: number; nyawa: number } | null = null;
   private fase = 0;
   /** Sisa jeda setiap mekanik di fase ini. */
   private jeda: number[] = [];
@@ -33,6 +39,9 @@ export class PengaturBos {
 
   kosongkan(): void {
     this.padam = null;
+    this.runtuh = null;
+    this.pilarLalu = null;
+    this.tumbang = null;
     this.fase = 0;
     this.jeda = [];
   }
@@ -47,6 +56,8 @@ export class PengaturBos {
     const data = this.data;
     if (!bos || !data || bos.tidur) return;
     if (this.padam) return this.dengarkan(bos, this.padam, dt);
+    if (this.runtuh) this.jatuhkanAtap(bos, this.runtuh, dt);
+    if (this.tumbang) this.bangkitkan(this.tumbang, dt);
     this.aturFase(bos, data);
     const { mekanik } = data.fase[this.fase - 1]!;
     mekanik.forEach((m, i) => {
@@ -59,8 +70,19 @@ export class PengaturBos {
 
   /** Setelah bos mati, semua panggilannya ikut hancur. */
   mati(m: Monster): void {
-    if (!adalahBos(m.jenis) || this.bos) return;
+    if (!adalahBos(m.jenis)) return;
+    const { kembar } = dataBos(m.jenis);
+    if (this.bos && kembar) {
+      this.tumbang = { m, sisa: kembar.tenggang, nyawa: kembar.nyawa };
+      this.sim.catat({ j: 'kembar', m: m.id, lama: kembar.tenggang });
+      this.sim.catat({ j: 'kabar', teks: `Satu mandor tumbang. Kalahkan kembarannya dalam ${kembar.tenggang} detik.` });
+    }
+    if (this.bos) return;
     this.sim.bahaya.kosongkan();
+    if (this.tumbang) this.sim.catat({ j: 'kembar', m: this.tumbang.m.id, lama: 0 });
+    this.tumbang = null;
+    if (this.runtuh) this.sim.catat({ j: 'runtuh', x: 0, z: 0, r: 0, lama: 0 });
+    this.runtuh = null;
     if (this.padam) this.sim.catat({ j: 'padam', ancang: 0, lama: 0 });
     this.padam = null;
     for (const s of [...this.sim.monster.values()]) if (s.bagian === m.bagian) this.sim.tempur.hancurkan(s);
@@ -98,6 +120,8 @@ export class PengaturBos {
         return this.teriak(bos, m);
       case 'padam':
         return this.padamkan(bos, m);
+      case 'runtuh':
+        return this.retakkan(bos, m);
     }
   }
 
@@ -105,10 +129,10 @@ export class PengaturBos {
     return daftar[Math.min(daftar.length, Math.max(1, this.sim.berdiri.length)) - 1]!;
   }
 
-  private lukaiDariTitik(bos: Monster, t: Titik, p: PemainSimulasi, damage: number, berat: boolean): void {
+  private lukaiDariTitik(bos: Monster, t: Titik, p: PemainSimulasi, damage: number, berat: boolean): boolean {
     const [dx, dz] = [p.gerak.x - t.x, p.gerak.z - t.z];
     const d = Math.hypot(dx, dz) || 1;
-    this.sim.tempur.lukai(p, bos, damage * this.sim.kaliDamage(p.id, bos), berat, dx / d, dz / d);
+    return this.sim.tempur.lukai(p, bos, damage * this.sim.kaliDamage(p.id, bos), berat, dx / d, dz / d);
   }
 
   private ikat(bos: Monster, { ancang, r, damage, sasaran }: Extract<Mekanik, { jenis: 'ikat' }>): boolean {
@@ -152,7 +176,7 @@ export class PengaturBos {
     for (const p of this.sim.pemain.values()) if (p.debuff.terikat && !terikat.has(p.id)) delete p.debuff.terikat;
   }
 
-  private sembur(bos: Monster, { ancang, r, damage, banyak, wujud }: Extract<Mekanik, { jenis: 'semburan' }>): boolean {
+  private sembur(bos: Monster, { ancang, r, damage, banyak, wujud, aus }: Extract<Mekanik, { jenis: 'semburan' }>): boolean {
     const suara = this.sim.berdiri.filter((p) => p.jarakSuara > 0).map((p) => ({ id: p.id, x: p.gerak.x, y: 1.5, z: p.gerak.z, jangkauan: p.jarakSuara }));
     const keras = suaraTerkeras({ x: bos.x, y: bos.data.tinggiTelinga, z: bos.z }, suara, () => false);
     if (!keras) return false;
@@ -161,10 +185,50 @@ export class PengaturBos {
       const s = this.sim.acak() * Math.PI * 2;
       const t = { x: keras.x + Math.cos(s) * r * 1.4 * Math.min(1, i), z: keras.z + Math.sin(s) * r * 1.4 * Math.min(1, i) };
       this.sim.bahaya.pasang({ jenis: wujud ?? 'sulur', ...t, r, kena: (kena) => {
-        for (const p of kena) this.lukaiDariTitik(bos, t, p, damage, true);
+        for (const p of kena) if (this.lukaiDariTitik(bos, t, p, damage, true) && aus) this.sim.tempur.kikisArmor(p, aus);
       } }, ancang);
     }
     return true;
+  }
+
+  /** Atap retak. Semua orang harus sampai ke pilar yang bertahan. */
+  private retakkan(bos: Monster, m: MekanikRuntuh): boolean {
+    const b = this.sim.ruangan.bagian[bos.bagian];
+    const { pilarLalu } = this;
+    const pilar = this.sim.ruangan.benda.filter((p) => p.jenis === 'pilar' && b && diDalam(b, p) && !(pilarLalu?.x === p.x && pilarLalu.z === p.z));
+    if (!pilar.length || this.runtuh) return false;
+    const { x, z } = ambilAcak(this.sim.acak, pilar);
+    this.pilarLalu = { x, z };
+    this.runtuh = { sisa: m.ancang, di: { x, z }, data: m };
+    bos.rapal(LAMA_RAPAL_RUNTUH);
+    this.sim.catat({ j: 'bos', m: bos.id, tanda: 'runtuh', lama: LAMA_RAPAL_RUNTUH });
+    this.sim.catat({ j: 'runtuh', x, z, r: m.r, lama: m.ancang });
+    return true;
+  }
+
+  private jatuhkanAtap(bos: Monster, r: NonNullable<PengaturBos['runtuh']>, dt: number): void {
+    r.sisa -= dt;
+    if (r.sisa > 0) return;
+    this.runtuh = null;
+    for (const p of this.sim.berdiri) {
+      if (Math.hypot(p.gerak.x - r.di.x, p.gerak.z - r.di.z) <= r.data.r) continue;
+      // Batu datang dari atas, jadi tidak bisa ditahan atau dihindari dengan berguling.
+      p.gerak.sisaHindar = 0;
+      const s = p.terakhir.putar;
+      if (this.sim.tempur.lukai(p, null, r.data.damage * this.sim.kaliDamage(p.id, bos), true, -Math.sin(s), -Math.cos(s))) this.sim.tempur.kikisArmor(p, r.data.aus);
+    }
+  }
+
+  private bangkitkan(t: NonNullable<PengaturBos['tumbang']>, dt: number): void {
+    t.sisa -= dt;
+    if (t.sisa > 0) return;
+    this.tumbang = null;
+    const { m } = t;
+    Object.assign(m, { nyawa: m.nyawaMaks * t.nyawa });
+    m.goyahkan(LAMA_BANGKIT);
+    this.sim.monster.set(m.id, m);
+    this.sim.catat({ j: 'kembar', m: m.id, lama: 0 });
+    this.sim.catat({ j: 'kabar', teks: 'Peluit berbunyi. Mandor yang tumbang bangkit lagi.' });
   }
 
   /** Lonceng berdentang, lalu semua lilin padam. Bos dan umatnya berlutut mendengarkan. */

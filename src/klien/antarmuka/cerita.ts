@@ -1,6 +1,6 @@
 import type { JenisAdegan } from '../../data/adegan';
 import type { NomorWilayah } from '../../data/wilayah';
-import { air, akar, antara, biara, di, jepit, latar, LEBAR, lemparan, lilin, nisan, orang, pohon, raja, segel, TANAH, tanah, tanganBawah, TINGGI, tutupTanah, type Kuas } from './siluet';
+import { air, akar, antara, biara, di, gua, jantung, jepit, kristal, latar, LEBAR, lemparan, lilin, nisan, orang, pohon, raja, segel, TANAH, tanah, tanganBawah, TINGGI, tutupTanah, type Kuas } from './siluet';
 
 /** Satu babak cerita. `t` dihitung dari awal babak. */
 interface Babak {
@@ -184,6 +184,49 @@ const SEGEL: Partial<Record<NomorWilayah, Babak[]>> = {
         const y = TANAH - antara(t, 0, 3.6) * 330;
         for (let i = 0; i < 4; i++) orang(c, 480 + i * 320, TANAH + 6 - Math.max(0, TANAH - y - 150) * 0.8, 215, 'mengangkat', null, Math.sin(t * 5 + i));
         air(c, y, t);
+      },
+    },
+  ],
+  3: [
+    segelTerbuka(4),
+    {
+      // Rakyat menggali sampai membeku di tempatnya.
+      sampai: 11,
+      gambar: (c, t) => {
+        latar(c, t);
+        gua(c, TANAH, 520, 41);
+        tanah(c, TANAH, 33);
+        for (let i = 0; i < 5; i++) {
+          const x = 300 + i * 250;
+          const beku = antara(t, 2.2 + i * 0.7, 4 + i * 0.7);
+          const fase = ((t * (1 - beku * 0.9)) * 0.7 + i * 0.31) % 1;
+          orang(c, x, TANAH + 6, 210, 'menggali', null, beku > 0.6 ? 0.5 : fase < 0.6 ? fase / 0.6 : 0, i > 2);
+          kristal(c, x, TANAH + 10, 210, beku, 50 + i);
+        }
+      },
+    },
+    {
+      // Jantung yang masih berdetak di dasar tambang.
+      sampai: 16,
+      gambar: (c, t) => {
+        latar(c, t, 0.45);
+        gua(c, TANAH, 520, 41);
+        tanah(c, TANAH, 33, { x: LEBAR / 2, lebar: 300, dalam: 150, isi: 0 });
+        jantung(c, LEBAR / 2, TANAH + 62, 54, t, antara(t, 0.5, 2.2));
+        for (const [x, balik] of [[560, false], [1040, true]] as const) orang(c, x, TANAH + 6, 215, 'berlutut', null, 0, balik);
+        for (let i = 0; i < 8; i++) akar(c, LEBAR / 2, TANAH + 100, Math.PI * (i / 7), 520, 610 + i, antara(t, 1.6, 4.6), 10, '#7a2415');
+      },
+    },
+    {
+      // Raja memasang jantung itu di dadanya.
+      sampai: 20,
+      gambar: (c, t) => {
+        latar(c, t, 0.75);
+        gua(c, TANAH, 560, 41);
+        tanah(c, TANAH, 33);
+        raja(c, LEBAR / 2, TANAH + 6, 430, 0.15 + 0.6 * antara(t, 1.8, 3.4));
+        const masuk = antara(t, 0.3, 1.9);
+        jantung(c, LEBAR / 2 + 210 * (1 - masuk), TANAH - 235 - Math.sin(masuk * Math.PI) * 40, 32, t * (1 + masuk), 1);
       },
     },
   ],

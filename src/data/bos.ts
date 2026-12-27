@@ -6,7 +6,7 @@ export type Mekanik =
   /** Akar mengikat pemain. Teman harus memotong akarnya. `sasaran` menurut jumlah pemain yang berdiri. */
   | { jenis: 'ikat'; awal: number; jeda: number; ancang: number; r: number; damage: number; sasaran: readonly [number, number, number, number] }
   /** Bahaya muncul dari tanah di tempat bunyi paling keras. */
-  | { jenis: 'semburan'; awal: number; jeda: number; ancang: number; r: number; damage: number; banyak: number; wujud?: 'air' }
+  | { jenis: 'semburan'; awal: number; jeda: number; ancang: number; r: number; damage: number; banyak: number; wujud?: 'air' | 'batu'; /** Durability armor yang terkikis. */ aus?: number }
   | ({ jenis: 'panggil'; awal: number; jeda: number } & Panggilan)
   /** Gelombang bunyi dari badannya. `bungkam` menutup voice seluruh tim selama sekian detik. */
   | { jenis: 'teriak'; awal: number; jeda: number; ancang: number; r: number; damage: number; bungkam: number }
@@ -14,7 +14,9 @@ export type Mekanik =
    * Semua lilin padam. Selama `lama` detik, siapa pun yang bunyinya terdengar lebih jauh dari `ambang` meter diserang.
    * Kalau semua diam, bos terhuyung selama `hadiah` detik.
    */
-  | { jenis: 'padam'; awal: number; jeda: number; ancang: number; lama: number; ambang: number; r: number; damage: number; hadiah: number };
+  | { jenis: 'padam'; awal: number; jeda: number; ancang: number; lama: number; ambang: number; r: number; damage: number; hadiah: number }
+  /** Seluruh atap jatuh kecuali di sekitar satu pilar. Pilar yang sama tidak dipakai dua kali berturut-turut. */
+  | { jenis: 'runtuh'; awal: number; jeda: number; ancang: number; r: number; damage: number; aus: number };
 
 export type JenisMekanik = Mekanik['jenis'];
 
@@ -36,6 +38,8 @@ export interface DataBos {
   mini: boolean;
   /** Petunjuk mekanik di peta. */
   petunjuk: string;
+  /** Muncul berdua. Yang tumbang bangkit lagi kalau kembarannya masih hidup sesudah `tenggang` detik. */
+  kembar?: { jarak: number; tenggang: number; nyawa: number };
   fase: readonly FaseBos[];
 }
 
@@ -135,6 +139,55 @@ export const BOS = {
       },
     ],
   },
+  siPenggali: {
+    nama: 'Si Penggali', julukan: 'Penjaga segel ketiga', wilayah: 3, mini: false,
+    petunjuk: 'Saat atap retak, lari ke pilar yang bercahaya. Pukulannya mengikis armor.',
+    fase: [
+      {
+        mulai: 1,
+        mekanik: [
+          { jenis: 'runtuh', awal: 13, jeda: 30, ancang: 6, r: 3.4, damage: 42, aus: 8 },
+          { jenis: 'semburan', awal: 6, jeda: 11, ancang: 1.2, r: 1.8, damage: 28, banyak: 1, wujud: 'batu', aus: 4 },
+          { jenis: 'panggil', awal: 22, jeda: 36, monster: ['pekerjaBeku'], banyak: [1, 1, 2, 2], maks: 2 },
+        ],
+      },
+      {
+        mulai: 0.5, cepat: 1.3, kabar: 'Si Penggali menggali makin dalam. Atapnya lebih sering retak.',
+        mekanik: [
+          { jenis: 'runtuh', awal: 7, jeda: 21, ancang: 5.2, r: 3.2, damage: 48, aus: 10 },
+          { jenis: 'semburan', awal: 4, jeda: 9, ancang: 1.15, r: 1.9, damage: 30, banyak: 2, wujud: 'batu', aus: 4 },
+          { jenis: 'panggil', awal: 15, jeda: 38, monster: ['kelabangBijih', 'pekerjaBeku'], banyak: [1, 2, 2, 3], maks: 3 },
+        ],
+      },
+    ],
+  },
+  sisaSiPenggali: {
+    nama: 'Sisa Si Penggali', julukan: 'Tangan yang masih menggali', wilayah: 3, mini: true,
+    petunjuk: 'Setiap pukulannya mengikis armor. Hindari, jangan ditahan dengan badan.',
+    fase: [
+      {
+        mulai: 1,
+        mekanik: [
+          { jenis: 'semburan', awal: 5, jeda: 9, ancang: 1.2, r: 1.8, damage: 24, banyak: 2, wujud: 'batu', aus: 6 },
+          { jenis: 'panggil', awal: 16, jeda: 34, monster: ['kelabangBijih'], banyak: [1, 1, 2, 2], maks: 2 },
+        ],
+      },
+    ],
+  },
+  mandorKembar: {
+    nama: 'Mandor Kembar', julukan: 'Dua peluit, satu perintah', wilayah: 3, mini: true,
+    petunjuk: 'Pisahkan keduanya, lalu kalahkan hampir bersamaan. Yang tumbang lebih dulu akan bangkit lagi.',
+    kembar: { jarak: 2.4, tenggang: 12, nyawa: 0.4 },
+    fase: [
+      {
+        mulai: 1,
+        mekanik: [
+          { jenis: 'panggil', awal: 8, jeda: 30, monster: ['pekerjaBeku'], banyak: [1, 1, 2, 2], maks: 2 },
+          { jenis: 'semburan', awal: 12, jeda: 14, ancang: 1.2, r: 1.7, damage: 22, banyak: 1, wujud: 'batu', aus: 2 },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DataBos>;
 
 export type IdBos = keyof typeof BOS;
@@ -169,5 +222,8 @@ export const PADAM = {
 
 /** Bos berhenti menyerang selama merapal, jadi pemain punya celah. */
 export const LAMA_RAPAL_PANGGIL = 1.2;
+/** Bos menghantam langit-langit sebelum atap retak, dan lama kembaran yang bangkit masih limbung. */
+export const LAMA_RAPAL_RUNTUH = 1.6;
+export const LAMA_BANGKIT = 1.5;
 /** Monster panggilan muncul minimal sejauh ini dari pemain. */
 export const JARAK_PANGGIL = 6;

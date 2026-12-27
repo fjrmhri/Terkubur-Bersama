@@ -39,6 +39,14 @@ const pipa = (f: number, seed: number): Gelombang => {
   return campur(lama, [satu(1, 0), 0, 0.7], [satu(2, 0.0015), 0, 0.32], [satu(3, -0.001), 0, 0.13], [satu(4, 0.002), 0, 0.1], [saring(derau(lama, seed + 1), 'pita', f * 5, 0.8), 0, 0.05]);
 };
 
+const dengung = (f: number, seed: number): Gelombang => {
+  const lama = 7;
+  const [g, h] = [goyah(0.7, seed), goyah(1.9, seed + 1)];
+  const satu = (kali: number, geser: number) => sinus((t) => f * kali * (1 + geser + 0.003 * g(t + kali)), lama);
+  const kaca = saring(derau(lama, seed + 2), 'pita', (t) => f * (6 + 1.5 * h(t)), 22);
+  return campur(lama, [satu(1, 0), 0, 0.6], [satu(1, 0.006), 0, 0.5], [satu(2.01, -0.002), 0, 0.26], [satu(5.04, 0.003), 0, 0.07], [kaca, 0, 1.1]);
+};
+
 export const ALAT = {
   cello: { contoh: [33, 38, 45, 52, 59], bentuk: (f) => gesek(f, 11, 0.004, 801), naik: 0.35, lepas: 0.6, kuat: 0.5 },
   /** Gesekan pendek yang menggigit. */
@@ -54,6 +62,10 @@ export const ALAT = {
   /** Organ pipa yang kemasukan air: sedikit goyah, dengan desis udara. */
   organ: { contoh: [36, 43, 50, 57, 64], bentuk: (f) => pipa(f, 871), naik: 0.14, lepas: 0.6, kuat: 0.4 },
   tetes: { contoh: [74, 83], bentuk: (f) => tetesan(f, 1.1), kuat: 0.26 },
+  /** Palu memukul besi: sebagian nadanya tidak selaras. */
+  landasan: { contoh: [50, 57, 64], bentuk: (f) => campur(1.8, [denting(f, 1.8, [[1, 1, 0.5], [2.41, 0.7, 0.3], [3.9, 0.5, 0.2], [6.2, 0.3, 0.1]]), 0, 0.9], [pudar(saring(derau(0.2, 881), 'pita', 2_600, 0.8), 0.001, 0.02), 0, 0.7]), kuat: 0.36 },
+  /** Es yang bergesek pelan sampai berdengung. */
+  dengungEs: { contoh: [38, 45, 52, 59], bentuk: (f) => dengung(f, 891), naik: 1.4, lepas: 1.8, kuat: 0.34 },
 } as const satisfies Record<IdAlat, DataAlat>;
 
 export const bentukAlat = (id: IdAlat, contoh: number): Gelombang => rapikan((ALAT[id] as DataAlat).bentuk(frekuensi(contoh)), 0.16);

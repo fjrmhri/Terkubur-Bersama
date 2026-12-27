@@ -2,6 +2,7 @@ import type { IdBunyi } from '../../data/bunyi';
 import type { RuangSuara } from '../../data/ruang-suara';
 import { desir, gedebuk, geraman, KACA, langkah, LOGAM, LONCENG, remah, tetesan } from './bahan-bunyi';
 import { RESEP_BIARA } from './resep-biara';
+import { RESEP_TAMBANG } from './resep-tambang';
 import {
   amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
 } from './sintesis';
@@ -92,6 +93,7 @@ export const RESEP: Record<IdBunyi, () => Gelombang> = {
   lilin: () => campur(0.6, [desir(0.4, 500, 2_400, 591, 0.7), 0, 1.2], [remah(0.35, 3_100, 592), 0.1, 0.6]),
   besi: () => campur(0.5, [denting(560, 0.5, LOGAM), 0, 0.6], [denting(730, 0.35, LOGAM), 0.07, 0.4], [remah(0.04, 2_600, 601), 0, 0.8]),
   ...RESEP_BIARA,
+  ...RESEP_TAMBANG,
 };
 
 export type IdLatar = NonNullable<RuangSuara['latar']>;
@@ -104,6 +106,13 @@ export const LATAR: Record<IdLatar, () => Gelombang> = {
   },
   apiUnggun: () => ulangi(campur(7, [saring(derau(7, 711), 'bawah', 260), 0, 0.55], [saring(derak(7, 22, 0.004, 712), 'pita', 2_300, 0.8), 0, 2.2], [saring(derak(7, 5, 0.012, 713), 'pita', 900, 0.8), 0, 2]), 0.8),
   /** Air yang pelan bergerak di lorong batu, dengan tetesan dari langit-langit. */
+  /** Angin yang ditarik lubang tambang, dengan kayu dan es yang sesekali berderak. */
+  anginTambang: () => {
+    const [a, b] = [goyah(0.35, 731), goyah(0.8, 732)];
+    const x = derau(11, 733);
+    const derakan = [1.1, 3.8, 4.1, 7.4, 9.2].map((t, i) => [denting(1_500 + ((i * 577) % 1_300), 0.4, KACA), t, 0.05] as const);
+    return ulangi(campur(11, [saring(x, 'pita', (t) => 150 + 60 * a(t), 3.4), 0, 1.6], [saring(x, 'pita', (t) => 480 + 190 * b(t), 7), 0, 0.34], [saring(x, 'bawah', 90), 0, 0.8], ...derakan), 1.4);
+  },
   airBiara: () => {
     const [a, b] = [goyah(0.6, 721), goyah(1.4, 722)];
     const x = derau(11, 723);

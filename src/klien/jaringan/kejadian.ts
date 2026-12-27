@@ -8,8 +8,8 @@ export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya' | 'kapak';
 export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk' | 'racun';
 
 /** Bahaya bertanda di lantai sebelum mengenai pemain. */
-export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan' | 'racun' | 'air';
-export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak' | 'padam';
+export type JenisBahaya = 'akar' | 'sulur' | 'tumbuh' | 'teriakan' | 'racun' | 'air' | 'batu' | 'getar';
+export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak' | 'padam' | 'runtuh';
 
 /** Hal sesaat yang ditampilkan dan dibunyikan setiap klien. */
 export type Kejadian =
@@ -40,6 +40,10 @@ export type Kejadian =
   | { j: 'bungkam'; lama: number }
   /** Lilin padam setelah `ancang` detik, selama `lama` detik. Lama nol berarti batal. */
   | { j: 'padam'; ancang: number; lama: number }
+  /** Atap jatuh setelah `lama` detik, kecuali dalam jarak `r` dari titik ini. Lama nol berarti batal. */
+  | { j: 'runtuh'; x: number; z: number; r: number; lama: number }
+  /** Kembaran bos yang tumbang akan bangkit setelah `lama` detik. Lama nol berarti sudah bangkit atau batal. */
+  | { j: 'kembar'; m: number; lama: number }
   /** Lapisan pelindung monster pecah. */
   | { j: 'pecah'; m: number; jenis: LapisMonster['jenis']; x: number; z: number }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };

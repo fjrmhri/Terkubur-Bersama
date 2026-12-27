@@ -33,7 +33,8 @@ import { letakMeja, type Benda, type Objek, type Ruangan, type Titik } from '../
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { RARITY, SENJATA } from '../../data/senjata';
 import { gabung, olah, warnaiTitik } from './bentuk';
-import { hiasBiara, lengkungLorong, PERABOT, TIANG, type Perabot } from './perabot';
+import { HIASAN } from './hiasan';
+import type { Perabot } from './perabot';
 import { armorDiMeja } from './rupa-armor';
 import { buatSenjata3d } from './rupa-senjata';
 import { TEMA, TEMA_MARKAS, type Tema } from './tema';
@@ -494,14 +495,15 @@ export class RupaRuangan {
       k.potongan.push(...potongan);
       for (const [x, y, z] of api) k.api.push({ x, y, z, fase: a() * 9 });
     };
+    const hias = HIASAN[T.hiasan];
     for (const b of ruangan.benda) {
       const kelompok = this.kelompokDi(b);
       const { potongan } = kelompok;
       if (b.jenis === 'dinding') potongan.push(...dinding(b, a));
-      else if (b.jenis === 'pilar') potongan.push(...pilar(b, a));
-      else if (b.jenis === 'pohon') T.tiang === 'pohon' ? potongan.push(...pohon(b, a)) : pasang(kelompok, TIANG[T.tiang](b, a, T));
-      else if (b.jenis === 'nisan') T.perabot === 'nisan' ? potongan.push(...nisan(b, a)) : pasang(kelompok, PERABOT[T.perabot](b, a, T));
-      else if (b.jenis === 'batu') potongan.push(...batu(b));
+      else if (b.jenis === 'pilar') hias.pilar ? pasang(kelompok, hias.pilar(b, a, T)) : potongan.push(...pilar(b, a));
+      else if (b.jenis === 'pohon') hias.tiang ? pasang(kelompok, hias.tiang(b, a, T)) : potongan.push(...pohon(b, a));
+      else if (b.jenis === 'nisan') hias.perabot ? pasang(kelompok, hias.perabot(b, a, T)) : potongan.push(...nisan(b, a));
+      else if (b.jenis === 'batu') hias.batu ? pasang(kelompok, hias.batu(b, a, T)) : potongan.push(...batu(b));
       else if (b.jenis === 'balok') potongan.push(...balok(b));
       else if (b.jenis === 'undakan') potongan.push(...undakan(b, a));
       else if (b.jenis === 'meja') potongan.push(...meja(b, a));
@@ -525,7 +527,7 @@ export class RupaRuangan {
       const { tempat: t, grup, potongan, api } = k;
       const l = { ...t, lebar: t.lebar + (i < bagian.length ? 1.2 : 0), dalam: t.dalam + (i < bagian.length ? 1.2 : 0) };
       if (potongan.length) grup.add(gabung(potongan));
-      const dasar = gabung([lantai(l), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a))]);
+      const dasar = gabung([lantai(l), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a)), ...(bagian.length && hias.atap ? [hias.atap(l, T)] : [])]);
       dasar.castShadow = false;
       grup.add(dasar);
       if (this.tema.rumput !== null) grup.add(rumput(t, ruangan.benda.filter((b) => jarakPersegi(t, b.x, b.z) < 1), this.tema.rumput, a));
@@ -615,8 +617,9 @@ export class RupaRuangan {
         if (kosong(x, z)) tumpukan.push([x, z]);
       }
       potongan.push(...tulang(tumpukan, a));
-      if (this.tema.air) {
-        const hiasan = hiasBiara(b, a, kosong, this.tema, (x, z) => this.ruangan.lorong.some((l) => Math.abs(x - l.x) < l.lebar / 2 + 1 && Math.abs(z - l.z) < l.dalam / 2 + 1));
+      const { ruang } = HIASAN[this.tema.hiasan];
+      if (ruang) {
+        const hiasan = ruang(b, a, kosong, this.tema, (x, z) => this.ruangan.lorong.some((l) => Math.abs(x - l.x) < l.lebar / 2 + 1 && Math.abs(z - l.z) < l.dalam / 2 + 1));
         potongan.push(...hiasan.potongan);
         for (const [x, y, z] of hiasan.api) kelompok.api.push({ x, y, z, fase: a() * 9 });
       }
@@ -627,7 +630,7 @@ export class RupaRuangan {
       const geser = (mendatar ? l.dalam : l.lebar) / 2 - 0.12;
       const [x, z] = mendatar ? [l.x, l.z + geser] : [l.x + geser, l.z];
       const k = this.kelompokDi(l);
-      if (this.tema.air) k.potongan.push(...lengkungLorong(l, a, this.tema));
+      k.potongan.push(...(HIASAN[this.tema.hiasan].lorong?.(l, a, this.tema) ?? []));
       k.potongan.push(
         olah(new CylinderGeometry(0.045, 0.03, 0.6, 5), { warna: T.kayu, posisi: [x, 1.75, z] }),
         olah(new CylinderGeometry(0.085, 0.05, 0.14, 6), { warna: 0x2c2622, posisi: [x, 2.05, z] }),

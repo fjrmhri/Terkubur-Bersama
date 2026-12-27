@@ -46,7 +46,7 @@ export interface KeadaanHud {
   roda: { terbuka: boolean; irama: number };
   isyarat: { terbuka: boolean; pilih: Isyarat | null };
   /** Bos yang sedang dilawan. */
-  bos: { jenis: IdBos; nyawa: number; nyawaMaks: number; /** Sisa lapisan pelindungnya, 0 sampai 1. */ lapis: number } | null;
+  bos: BosHud | null;
   /** Voice tim sedang tertutup teriakan bos. */
   bungkam: boolean;
   /** Baris keadaan mini game atau duel. */
@@ -54,6 +54,21 @@ export interface KeadaanHud {
   /** Pergeseran titik bidik dari tengah layar, dalam piksel. */
   bidik: { x: number; y: number };
 }
+
+export interface BosHud {
+  jenis: IdBos;
+  /** Dua angka untuk bos kembar. */
+  nyawa: readonly number[];
+  nyawaMaks: number;
+  /** Sisa lapisan pelindungnya, 0 sampai 1. */
+  lapis: number;
+}
+
+/** Perintah saat bos memakai mekanik yang harus dijawab seluruh tim. */
+const PERINGATAN = {
+  diam: ['Diam', 'Jangan bicara, berjalan, atau menyerang. Jongkok masih aman.'],
+  runtuh: ['Atap runtuh', 'Lari ke dalam lingkaran cahaya di pilar.'],
+} as const;
 
 interface BarisTeman {
   unsur: HTMLElement;
@@ -100,14 +115,19 @@ export class LayarMain {
   private readonly tawaran = el('div', { class: 'tawaran', role: 'status' });
   private readonly roda = el('div', { class: 'roda' }, ...IRAMA.map((i) => el('div', { class: `irama ${i}` }, ikonIrama(i), el('span', {}, NAMA_IRAMA[i]))));
   private readonly rodaIsyarat = el('div', { class: 'roda isyarat', hidden: true }, ...ISYARAT.map((i) => el('div', { class: `irama ${i}` }, ikonIsyarat(i), el('span', {}, TEKS_ISYARAT[i]))));
-  private readonly nyawaBos = el('i', {});
+  private readonly nyawaBos = [el('i', {}), el('i', {})];
+  private readonly hitungBangkit = el('span', { class: 'bangkit' });
   private readonly bos = el('div', { class: 'bos', role: 'status', hidden: true });
   private readonly lapisBos = el('i', {});
   private bosTampil: IdBos | null = null;
-  private readonly sisaDiam = el('i', {});
-  private readonly diam = el('div', { class: 'diam', role: 'alert', hidden: true }, el('strong', {}, 'Diam'), el('span', {}, 'Jangan bicara, berjalan, atau menyerang. Jongkok masih aman.'), el('span', { class: 'bar' }, this.sisaDiam));
-  private lamaDiam = 0;
-  private waktuDiam = 0;
+  private readonly sisaPeringatan = el('i', {});
+  private readonly judulBahaya = el('strong', {});
+  private readonly teksBahaya = el('span', {});
+  private readonly peringatan = el('div', { class: 'peringatan', role: 'alert', hidden: true }, this.judulBahaya, this.teksBahaya, el('span', { class: 'bar' }, this.sisaPeringatan));
+  private lamaPeringatan = 0;
+  private waktuPeringatan = 0;
+  /** Kembaran bos yang tumbang dan sisa waktunya sebelum bangkit. */
+  private bangkit: { id: number; sisa: number } | null = null;
   private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
   private readonly permainan = el('p', { class: 'permainan', role: 'status' });
   private readonly kabar = el('ul', { class: 'kabar', role: 'status' });
@@ -150,7 +170,7 @@ export class LayarMain {
     this.unsur = el('main', { class: 'layar main' },
       el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, this.bunyi.lingkar, this.bunyi.teks, el('div', { class: 'tim' }, this.teman, this.absen),
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
-      this.petunjukBaru, this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.diam, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
+      this.petunjukBaru, this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.peringatan, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
     this.ajakan.hidden = this.tawaran.hidden = this.roda.hidden = this.gugur.hidden = true;
   }
@@ -319,10 +339,11 @@ export class LayarMain {
     [...this.roda.children].forEach((u, i) => u.classList.toggle('dipilih', i === k.roda.irama));
     this.rodaIsyarat.hidden = !k.isyarat.terbuka;
     ISYARAT.forEach((s, i) => this.rodaIsyarat.children[i]!.classList.toggle('dipilih', s === k.isyarat.pilih));
+    if (this.bangkit && (this.bangkit.sisa -= k.dt) <= 0) this.bangkit = null;
     this.tampilkanBos(k.bos);
-    this.waktuDiam = Math.max(0, this.waktuDiam - k.dt);
-    this.diam.hidden = this.waktuDiam <= 0;
-    if (this.waktuDiam > 0) this.sisaDiam.style.width = `${(this.waktuDiam / this.lamaDiam) * 100}%`;
+    this.waktuPeringatan = Math.max(0, this.waktuPeringatan - k.dt);
+    this.peringatan.hidden = this.waktuPeringatan <= 0;
+    if (this.waktuPeringatan > 0) this.sisaPeringatan.style.width = `${(this.waktuPeringatan / this.lamaPeringatan) * 100}%`;
 
     this.sisaGugur = k.saya?.jatuh ? this.sisaGugur - k.dt : JATUH.lama;
     this.gugur.hidden = !k.saya?.jatuh;
@@ -336,26 +357,35 @@ export class LayarMain {
     }
   }
 
-  /** Semua lilin padam. Lama nol berarti lilinnya sudah menyala lagi. */
-  padamkan(ancang: number, lama: number): void {
-    this.lamaDiam = this.waktuDiam = lama && ancang + lama;
+  /** Perintah besar di tengah layar dengan sisa waktunya. Lama nol berarti bahayanya lewat. */
+  peringatkan(jenis: keyof typeof PERINGATAN, lama: number): void {
+    this.lamaPeringatan = this.waktuPeringatan = lama;
+    [this.judulBahaya.textContent, this.teksBahaya.textContent] = PERINGATAN[jenis];
+  }
+
+  /** Kembaran bos tumbang dan akan bangkit setelah `lama` detik. */
+  tumbangkan(id: number, lama: number): void {
+    this.bangkit = lama ? { id, sisa: lama } : null;
   }
 
   private tampilkanBos(b: KeadaanHud['bos']): void {
     this.bos.hidden = !b;
     if (!b) return;
+    const { nama, fase, kembar } = dataBos(b.jenis);
     if (b.jenis !== this.bosTampil) {
       this.bosTampil = b.jenis;
-      const { nama, fase } = dataBos(b.jenis);
       const berlapis = !!dataMonster(b.jenis).lapis;
       this.bos.replaceChildren(
         el('strong', {}, nama),
-        el('span', { class: 'bar' }, this.nyawaBos, ...fase.slice(1).map((f) => el('b', { style: `left:${f.mulai * 100}%` }))),
+        ...(kembar ? this.nyawaBos : this.nyawaBos.slice(0, 1)).map((n) => el('span', { class: 'bar' }, n, ...fase.slice(1).map((f) => el('b', { style: `left:${f.mulai * 100}%` })))),
         ...(berlapis ? [el('span', { class: 'bar lapis' }, this.lapisBos)] : []),
+        this.hitungBangkit,
       );
     }
-    this.nyawaBos.style.width = `${(b.nyawa / b.nyawaMaks) * 100}%`;
+    this.nyawaBos.forEach((n, i) => (n.style.width = `${((b.nyawa[i] ?? 0) / b.nyawaMaks) * 100}%`));
     this.lapisBos.style.width = `${b.lapis * 100}%`;
+    const teks = this.bangkit ? `Kembarannya bangkit dalam ${Math.ceil(this.bangkit.sisa)} detik` : '';
+    if (this.hitungBangkit.textContent !== teks) this.hitungBangkit.textContent = teks;
   }
 
   private tampilkanArmor(sisa: number): void {

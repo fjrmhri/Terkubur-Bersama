@@ -1,4 +1,4 @@
-export type IdAlat = 'cello' | 'celloPendek' | 'biola' | 'paduan' | 'gitar' | 'genderang' | 'detak' | 'kayu' | 'lonceng' | 'organ' | 'tetes';
+export type IdAlat = 'cello' | 'celloPendek' | 'biola' | 'paduan' | 'gitar' | 'genderang' | 'detak' | 'kayu' | 'lonceng' | 'organ' | 'tetes' | 'landasan' | 'dengungEs';
 
 /** Lapis yang saling menyatu menurut tingkat bahaya. */
 export const LAPIS_MUSIK = ['tenang', 'waspada', 'bertarung', 'bos'] as const;

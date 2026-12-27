@@ -31,6 +31,10 @@ const MASUK: Partial<Record<NomorWilayah, Narasi[]>> = {
     { di: 0.5, teks: 'Biara Tenggelam' },
     { di: 4, teks: 'Airnya sudah setinggi altar. Doanya belum juga berhenti.' },
   ],
+  3: [
+    { di: 0.5, teks: 'Tambang Beku' },
+    { di: 4, teks: 'Mereka masih menggali. Tidak ada yang menyuruh mereka berhenti.' },
+  ],
 };
 
 const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
@@ -45,6 +49,12 @@ const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
     { di: 4, teks: 'Anak itu pulang, tetapi tidak bersuara. Raja menyuruh para biarawan berdoa siang dan malam.' },
     { di: 11, teks: 'Sesuatu menjawab doa mereka. Bukan anaknya.' },
     { di: 16, teks: 'Mereka ingin berhenti. Raja mengunci pintunya, lalu mengalirkan sungai ke dalam.' },
+  ],
+  3: [
+    { di: 0.5, teks: 'Segel ketiga terbuka.' },
+    { di: 4, teks: 'Raja ingin melihat yang menjawab itu. Ia menyuruh rakyatnya menggali sampai tangan mereka membeku.' },
+    { di: 11, teks: 'Di dasar tambang ada jantung yang masih berdetak.' },
+    { di: 16, teks: 'Raja membuka dadanya, dan menukar jantungnya dengan yang itu.' },
   ],
 };
 

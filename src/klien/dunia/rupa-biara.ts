@@ -18,7 +18,7 @@ const NYALA = new MeshBasicMaterial({ color: 0xffb45e, fog: false });
 const MATA_AIR = new MeshBasicMaterial({ color: 0xa8e6e0, fog: false });
 
 /** Kain yang bagian bawahnya basah dan menghitam. */
-function kain(profil: readonly (readonly [number, number])[], warna: number, sisi = 11, goyang = 0.035, basah = 0.7): BufferGeometry {
+export function kain(profil: readonly (readonly [number, number])[], warna: number, sisi = 11, goyang = 0.035, basah = 0.7): BufferGeometry {
   const g = olah(new LatheGeometry(profil.map(([r, y]) => new Vector2(r, y)), sisi), { warna, goyang, ragam: 0.3 });
   const air = new Color(KAIN_BASAH);
   return warnaiTitik(g, (p, w) => p.y < basah && w.lerp(air, Math.min(0.85, (basah - p.y) / basah)));
@@ -33,7 +33,7 @@ function tudung(r: number, y: number, z: number, warna: number): BufferGeometry[
   ];
 }
 
-function lengan(kunci: string, bahan: MeshLambertMaterial, panjang: number, tebal: number, warnaKain: number, warnaKulit: number): { pangkal: Group; tengah: Group } {
+export function lengan(kunci: string, bahan: MeshLambertMaterial, panjang: number, tebal: number, warnaKain: number, warnaKulit: number): { pangkal: Group; tengah: Group } {
   const pangkal = new Group();
   const tengah = new Group();
   pangkal.add(gabungBersama(`${kunci}:atas`, () => [

@@ -7,7 +7,7 @@ import { sifatPemain } from '../bersama/sifat';
 import { jarakDariVolume } from '../bersama/suara';
 import { masihBersiap, petaTim, simpulKini } from '../bersama/tempat';
 import { ANGKA_BEKAL, RAMUAN } from '../data/bekal';
-import { adalahBos, type IdBos } from '../data/bos';
+import { adalahBos, dataBos } from '../data/bos';
 import { DEBUFF } from '../data/debuff';
 import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
@@ -18,7 +18,7 @@ import { LayarAdegan } from './antarmuka/layar-adegan';
 import { LayarJudul } from './antarmuka/layar-judul';
 import { LayarLobi } from './antarmuka/layar-lobi';
 import { LayarEkspedisi } from './antarmuka/layar-ekspedisi';
-import { LayarMain, teksStatus } from './antarmuka/layar-main';
+import { LayarMain, teksStatus, type BosHud } from './antarmuka/layar-main';
 import { LayarMarkas } from './antarmuka/layar-markas';
 import { LayarPengaturan } from './antarmuka/layar-pengaturan';
 import { Obrolan } from './antarmuka/obrolan';
@@ -125,7 +125,9 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (k.j === 'kabar') return main.beriKabar(k.teks);
     if (k.j === 'bungkam') return voice.bungkam(k.lama);
     adegan.terima(k, s.id);
-    if (k.j === 'padam') main.padamkan(k.ancang, k.lama);
+    if (k.j === 'padam') main.peringatkan('diam', k.lama && k.ancang + k.lama);
+    else if (k.j === 'runtuh') main.peringatkan('runtuh', k.lama);
+    else if (k.j === 'kembar') main.tumbangkan(k.m, k.lama);
     if (k.j === 'isyarat' && k.id === s.id) main.beriKabar(`Isyarat: ${TEKS_ISYARAT[k.jenis]}`);
     if (k.j === 'luka' && k.id === s.id && k.hasil === 'kena') {
       adegan.terpukul();
@@ -410,9 +412,13 @@ function cariBenda(p: { x: number; z: number }): Objek | null {
 }
 
 /** Bos yang sudah bangun, untuk bilah nyawanya. */
-function bosAktif(dunia: Potret | null): { jenis: IdBos; nyawa: number; nyawaMaks: number; lapis: number } | null {
-  const m = dunia?.monster.find((n) => adalahBos(n.jenis) && !(n.efek & EFEK.tidur));
-  return m && adalahBos(m.jenis) ? { jenis: m.jenis, nyawa: m.nyawa, nyawaMaks: m.nyawaMaks, lapis: m.lapis } : null;
+function bosAktif(dunia: Potret | null): BosHud | null {
+  const semua = dunia?.monster.filter((n) => adalahBos(n.jenis) && !(n.efek & EFEK.tidur)) ?? [];
+  const [m] = semua;
+  if (!m || !adalahBos(m.jenis)) return null;
+  // Bilah kembaran selalu berada di urutan yang sama.
+  const nyawa = dataBos(m.jenis).kembar ? [0, 1].map((i) => semua.find((n) => n.id % 2 === i)?.nyawa ?? 0) : [m.nyawa];
+  return { jenis: m.jenis, nyawa, nyawaMaks: m.nyawaMaks, lapis: m.lapis };
 }
 
 function bunyikan(dt: number, telinga: Pendengar | null, dunia: Potret | null): void {
