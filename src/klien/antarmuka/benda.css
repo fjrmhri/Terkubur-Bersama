@@ -101,7 +101,7 @@
 .entri small { font: 700 0.95rem 'Alegreya Sans', sans-serif; }
 .entri:hover { background: rgb(142 31 18 / 0.1); }
 .entri.dipilih { background: rgb(142 31 18 / 0.18); box-shadow: inset 4px 0 0 #8e1f12; }
-.nomor-halaman { display: flex; align-items: center; justify-content: center; gap: 1rem; padding-top: 0.2rem; }
+.nomor-halaman { display: grid; grid-template-columns: 7.2rem auto 7.2rem; align-items: center; justify-content: center; gap: 1rem; padding-top: 0.2rem; }
 .halaman-buku .tombol { border-color: #3a2212; background: #3a2212; color: #f4e2c4; }
 .halaman-buku .tombol:hover:not(:disabled) { border-color: #8e1f12; background: #8e1f12; color: #fff0d8; }
 .halaman-buku .kosong { padding-top: 0.6rem; font: italic 400 1.25rem/1.35 var(--judul); }

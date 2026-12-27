@@ -104,6 +104,9 @@ input[type='checkbox'], input[type='radio'] { width: 1.15rem; height: 1.15rem; m
 .redup { color: var(--tulang-redup); }
 .salah { color: #f0a08c; min-height: 1.45em; }
 .sebaris { display: flex; gap: 0.6rem; align-items: center; }
+/* Tombol dalam satu kelompok selalu sama lebar dan sama tinggi, mengikuti yang tulisannya paling panjang. */
+.sama { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.6rem; width: max-content; max-width: 100%; }
+.sama > .tombol { text-align: center; }
 
 /* Halaman judul */
 .judul { display: grid; grid-template-columns: minmax(0, 27rem) 1fr; align-items: center; padding: clamp(0.6rem, 4vh, 5.5rem) clamp(1rem, 5vw, 5.5rem); overflow: auto; }
@@ -375,7 +378,7 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .markas section { display: grid; gap: 0.55rem; align-content: start; }
 .markas .tombol.dipilih { border-color: var(--emas); box-shadow: inset 0 0 0 1px var(--emas); }
 .dua-kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 2.2rem; }
-.bungkus { flex-wrap: wrap; }
+.bungkus { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
 .daftar-bahan { list-style: none; margin: 0; padding: 0.6rem 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; border-block: 1px solid var(--besi); font-size: 0.98rem; }
 .daftar-bahan li { display: flex; gap: 0.35rem; }
 .daftar-bahan b { font-variant-numeric: tabular-nums; }
@@ -494,15 +497,17 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .kaki-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 13rem)); justify-content: center; gap: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--besi); }
 
 /* Pilihan grafik */
-.jajaran { display: flex; border: 1px solid var(--besi); border-radius: 2px; background: #0f0c0a; }
-.jajaran button { flex: 1 1 auto; padding: 0.28rem 0.55rem; border: 0; border-left: 1px solid var(--besi); background: none; color: var(--tulang-redup); font-size: 0.95rem; line-height: 1.25; white-space: nowrap; }
+.jajaran { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--besi); border-radius: 2px; background: #0f0c0a; }
+.jajaran button { padding: 0.28rem 0.55rem; border: 0; border-left: 1px solid var(--besi); background: none; color: var(--tulang-redup); font-size: 0.95rem; line-height: 1.25; white-space: nowrap; }
 .jajaran button:first-child { border-left: 0; }
 .jajaran button:hover { color: var(--tulang); }
 .jajaran .dipilih { background: rgb(217 164 65 / 0.24); color: var(--emas); font-weight: 700; }
 .kelompok-pilihan { display: grid; gap: 0.35rem; }
 .kelompok-pilihan .jajaran button { padding-block: 0.45rem; }
 .kelompok-pilihan small { font-size: 0.95rem; }
-.baris-pilihan { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+.baris-pilihan { display: grid; grid-template-columns: minmax(0, 1fr) 16.4rem; align-items: center; gap: 0.8rem; }
+.baris-pilihan > span { white-space: nowrap; }
+.baris-pilihan .jajaran button { padding-inline: 0.2rem; }
 .isi-tab[data-tab='grafik'] { column-gap: 2.2rem; }
 .isi-tab[data-tab='grafik'] section { gap: 0.62rem; }
 .isi-tab[data-tab='grafik'] section:has(.baris-pilihan) { gap: 0.5rem; }

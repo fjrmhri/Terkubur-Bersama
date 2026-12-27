@@ -81,7 +81,7 @@ function dadu(m: MejaDadu, saya: boolean, lakukan: Konteks['lakukan']): HTMLElem
   return [
     el('ul', { class: 'papan-skor' }, ...m.pemain.map((p, i) => el('li', { class: i === m.giliran && m.menang === null ? 'dipilih' : '' }, el('span', {}, p.nama), el('b', {}, String(m.skor[i])), i === m.giliran && m.tumpuk > 0 && el('small', {}, `+${m.tumpuk}`)))),
     el('div', { class: 'arena-dadu' }, m.mata ? gambarDadu(m.mata) : el('span', { class: 'redup' }, 'Dadu belum digulung'), m.mata === DADU.hangus && el('p', {}, 'Angka 1. Tumpukannya hangus.')),
-    el('div', { class: 'sebaris' }, tombol('Gulung', () => lakukan({ a: 'kedai', lakukan: 'gulung' }), { utama: true, bisa, id: 'gulung' }), tombol(m.tumpuk ? `Simpan ${m.tumpuk}` : 'Simpan', () => lakukan({ a: 'kedai', lakukan: 'simpan' }), { bisa: bisa && m.tumpuk > 0, id: 'simpan-dadu' })),
+    el('div', { class: 'sama' }, tombol('Gulung', () => lakukan({ a: 'kedai', lakukan: 'gulung' }), { utama: true, bisa, id: 'gulung' }), tombol(m.tumpuk ? `Simpan ${m.tumpuk}` : 'Simpan', () => lakukan({ a: 'kedai', lakukan: 'simpan' }), { bisa: bisa && m.tumpuk > 0, id: 'simpan-dadu' })),
   ];
 }
 

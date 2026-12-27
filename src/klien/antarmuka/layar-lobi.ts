@@ -67,7 +67,7 @@ export class LayarLobi {
     this.unsur = el('main', { class: 'layar lobi' },
       el('section', { class: 'lembar buka' },
         el('h2', {}, 'Tim'),
-        el('div', { class: 'sebaris' }, this.kode, salin, this.tombolGanti),
+        el('div', { class: 'sebaris' }, this.kode, el('div', { class: 'sama' }, salin, this.tombolGanti)),
         this.pesanGanti,
         el('p', { class: 'redup' }, 'Bagikan kode ini hanya ke teman, karena alamat IP kalian saling terlihat.'),
         this.daftar,
@@ -83,7 +83,7 @@ export class LayarLobi {
         this.alasan,
         this.tombolTurun,
         this.tombolSiap,
-        el('button', { type: 'button', class: 'tombol kecil', click: () => this.onKeluar() }, 'Keluar dari tim'),
+        el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
       ),
     );
   }

@@ -39,7 +39,7 @@ export class LayarJudul {
             },
           }, el('label', { for: 'kode', class: 'redup' }, kodeAwal ? 'Masuk ke tim yang sudah ada' : 'Sudah punya kode dari teman?'), el('div', { class: 'sebaris' }, this.kode, gabung)),
           this.salah,
-          el('div', { class: 'sebaris' },
+          el('div', { class: 'sama' },
             el('button', { type: 'button', class: 'tombol kecil', id: 'pengaturan-judul', click: () => this.onPengaturan() }, 'Pengaturan'),
             el('button', { type: 'button', class: 'tombol kecil', id: 'kredit', click: () => this.onKredit() }, 'Kredit'),
           ),

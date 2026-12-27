@@ -128,7 +128,7 @@ export class MejaPeta implements Halaman {
     this.kutukan.hidden = !bisaDikutuk(m);
     if (this.kutukan.hidden) return;
     isiUlang(this.kutukan, el('h3', {}, 'Tingkat Kutukan'),
-      el('div', { class: 'sebaris' }, ...TINGKAT_KUTUKAN.map((t) =>
+      el('div', { class: 'sama' }, ...TINGKAT_KUTUKAN.map((t) =>
         el('button', { type: 'button', class: `tombol kecil ${tim.kutukan === t ? 'dipilih' : ''}`, disabled: !host, 'aria-pressed': String(tim.kutukan === t), 'data-kutukan': String(t), click: () => lakukan({ a: 'kutukan', tingkat: t }) }, t ? String(t) : 'Tanpa'))),
       el('p', { class: 'redup' }, teksKutukan(tim.tujuan, tim.kutukan)));
   }
