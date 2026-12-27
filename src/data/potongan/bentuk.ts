@@ -18,10 +18,11 @@ export interface Potongan {
 
 export interface PotonganWilayah {
   umum: readonly Potongan[];
-  panen: readonly Potongan[];
-  altar: Potongan;
-  pedagang: Potongan;
   bos: Potongan;
+  /** Tidak ada di Takhta Kosong. */
+  panen?: readonly Potongan[];
+  altar?: Potongan;
+  pedagang?: Potongan;
   perabot: UkuranPerabot;
 }
 

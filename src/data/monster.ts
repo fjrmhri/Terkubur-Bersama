@@ -17,7 +17,7 @@ export interface GerakanMonster {
   jeda: number;
   /** Debuff untuk pemain yang kena dan tidak menahannya. */
   debuff?: Debuff;
-  /** Hanya dipakai di fase bos ini. */
+  /** Baru dipakai mulai fase bos ini. */
   fase?: number;
   /** Durability armor yang ikut terkikis selain aus biasa. */
   aus?: number;
@@ -311,6 +311,15 @@ export const MONSTER = {
     buru: 'penyerang',
   },
   /** Salinan pemain dari abu, dibuat Ratu Jelaga. */
+  rajaTerkubur: {
+    nama: 'Raja yang Dikubur', wilayah: 5, kelas: 'bos', poin: 0, nyawa: 10500, ...INDRA_BOS,
+    kecepatanPatroli: 1.2, kecepatanCuriga: 2.4, kecepatanKejar: 3.1,
+    tinggiTelinga: 3, jariJari: 0.9, tinggi: 3.8,
+    gerakan: [
+      { jenis: 'seruduk', damage: 46, berat: true, dari: 5.5, sampai: 14, ancang: 1.1, lama: 1.2, laju: 10, pulih: 1.8, jeda: 11, fase: 2 },
+      { jenis: 'pukul', damage: 54, berat: true, dari: 0, sampai: 3.3, ancang: 1.15, lama: 0, laju: 0, pulih: 1.2, jeda: 4 },
+    ],
+  },
   salinanAbu: {
     nama: 'Salinan abu', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 220, ...INDRA_BOS,
     kecepatanPatroli: 1.6, kecepatanCuriga: 3, kecepatanKejar: 4.5,

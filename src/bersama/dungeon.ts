@@ -241,7 +241,7 @@ export function isiMonster(acak: Acak, wilayah: NomorWilayah, jatah: number, eli
 }
 
 function pilihPotongan(simpul: Simpul, wilayah: NomorWilayah, acak: Acak): { jenis: JenisBagian; potongan: Potongan }[] {
-  const p = POTONGAN[wilayah]!;
+  const p = POTONGAN[wilayah];
   const [min, maks] = LOKASI[simpul.jenis].ruangan;
   const banyak = bulatAcak(acak, min, maks);
   const umum = (n: number) => {
@@ -252,10 +252,10 @@ function pilihPotongan(simpul: Simpul, wilayah: NomorWilayah, acak: Acak): { jen
   };
   const awal = { jenis: 'persenjataan' as const, potongan: PERSENJATAAN };
   switch (simpul.jenis) {
-    case 'pedagang': return [awal, { jenis: 'pedagang', potongan: p.pedagang }];
+    case 'pedagang': return [awal, { jenis: 'pedagang', potongan: p.pedagang! }];
     case 'bos': return [awal, { jenis: 'bos', potongan: p.bos }];
-    case 'altar': return [awal, ...umum(banyak - 1), { jenis: 'altar', potongan: p.altar }];
-    case 'panen': return [awal, ...umum(1), ...kocok(acak, p.panen).map((potongan) => ({ jenis: 'panen' as const, potongan }))];
+    case 'altar': return [awal, ...umum(banyak - 1), { jenis: 'altar', potongan: p.altar! }];
+    case 'panen': return [awal, ...umum(1), ...kocok(acak, p.panen!).map((potongan) => ({ jenis: 'panen' as const, potongan }))];
     default: return [awal, ...umum(banyak)];
   }
 }
@@ -285,7 +285,7 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
   const bagian: Bagian[] = [];
   const pasang = (o: Omit<Objek, 'id'>) => objek.push({ id: objek.length + 1, ...o });
   let munculPemain: Titik[] = [];
-  const isiSemua = ruang.map((r) => isiRuang(r, acak, POTONGAN[wilayah]!.perabot));
+  const isiSemua = ruang.map((r) => isiRuang(r, acak, POTONGAN[wilayah].perabot));
 
   const berpeti = ['tempur', 'zirah', 'elite'].includes(simpul.jenis) ? ruang.flatMap((r, i) => (r.jenis === 'umum' ? [i] : [])) : [];
   const isiPeti = bagiHasil(simpul.hasil, Math.max(1, berpeti.length));
@@ -383,5 +383,5 @@ export function susunDungeon(simpul: Simpul, wilayah: NomorWilayah): Ruangan {
   return { seed: simpul.seed, ukuran, wilayah, benda, objek, munculPemain, arahMuncul: Math.PI, penghuni, lilin, bagian, lorong };
 }
 
-/** Wilayah terjauh yang bisa didatangi: segelnya terbuka dan ruangannya sudah ada. */
-export const wilayahTertinggi = (m: Markas): NomorWilayah => Math.min(m.wilayah, Math.max(...Object.keys(POTONGAN).map(Number))) as NomorWilayah;
+/** Wilayah terjauh yang segelnya sudah terbuka. */
+export const wilayahTertinggi = (m: Markas): NomorWilayah => m.wilayah;

@@ -399,7 +399,7 @@ export class Monster {
       return this.kenai(sasaran, g, g.sampai * 1.25);
     }
     if (this.keadaan !== 'mengejar' || this.hilang > 0 || this.sisaPulih > 0 || !korban) return [];
-    const pilih = this.data.gerakan.findIndex((g, i) => this.jeda[i]! <= 0 && (g.fase ?? this.fase) === this.fase && jarak >= g.dari && jarak <= g.sampai);
+    const pilih = this.data.gerakan.findIndex((g, i) => this.jeda[i]! <= 0 && (g.fase ?? 1) <= this.fase && jarak >= g.dari && jarak <= g.sampai);
     if (pilih >= 0) {
       const g = this.data.gerakan[pilih]!;
       this.gerakanKe = pilih;

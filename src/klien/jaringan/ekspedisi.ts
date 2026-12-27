@@ -1,4 +1,4 @@
-import { kocok } from '../../bersama/acak';
+import { ambilAcak, kocok } from '../../bersama/acak';
 import { keadaanAwal } from '../../bersama/gerak';
 import { Monster } from '../../bersama/monster';
 import { adalahArmor, adalahHantu, bawaanKosong, ekspedisiBaru, PULANG, type Absen, type AkhirEkspedisi, type Bawaan, type KeadaanEkspedisi } from '../../bersama/perlengkapan';
@@ -11,7 +11,7 @@ import { tambahTingkah } from '../../bersama/tingkah';
 import { isiArmor, isiMeja } from '../../bersama/tawaran';
 import { kartuTersedia, tawarkanKartu } from '../../bersama/tawaran-kartu';
 import { isiMonster } from '../../bersama/dungeon';
-import { ANGKA_ANOMALI } from '../../data/anomali';
+import { ANGKA_ANOMALI, type IdAnomali } from '../../data/anomali';
 import { BAHAN, NAMA_BAHAN, type Hasil } from '../../data/bahan';
 import { dataBekal, PENGALI_PEDAGANG, type IdBekal } from '../../data/bekal';
 import { dataKartu, type IdKartu } from '../../data/kartu';
@@ -39,6 +39,7 @@ export class PengaturEkspedisi {
   private lamaKalah = 0;
   /** Pemain yang ikut berangkat, termasuk yang koneksinya masih menyusul. */
   private banyakPemain = 1;
+  private anomaliLalu: IdAnomali[] = [];
 
   constructor(private readonly sim: Simulasi) {}
 
@@ -91,6 +92,7 @@ export class PengaturEkspedisi {
     this.isiMeja(banyak + 2 + (this.tim.markas?.upgrade.mataPandaiBesi ?? 0), simpul.armor ? banyak : 0);
     this.banyakPemain = 1;
     this.sisaGelombang = GELOMBANG.jeda;
+    this.anomaliLalu = [];
     e.gelombang = 0;
     this.lamaKalah = 0;
     const ruangan = bangunTempat(this.tim);
@@ -278,6 +280,19 @@ export class PengaturEkspedisi {
     if (!s?.bos) return;
     tambahHasil(this.e!.hasil, s.hasil);
     this.sim.catat({ j: 'kabar', teks: teksHasil(s.hasil) });
+    this.berubah();
+  }
+
+  /** Anomali arena diganti di tengah pertarungan. Yang sudah pernah muncul tidak diulang. */
+  gantiAnomali(calon: readonly IdAnomali[]): void {
+    const e = this.e;
+    if (!e) return;
+    this.anomaliLalu.push(...e.anomali);
+    const baru = calon.filter((a) => !this.anomaliLalu.includes(a));
+    const id = ambilAcak(this.sim.acak, baru.length ? baru : calon);
+    e.anomali = [id];
+    this.sim.hitungSemua();
+    this.sim.catat({ j: 'anomali', anomali: id });
     this.berubah();
   }
 
@@ -483,7 +498,7 @@ export class PengaturEkspedisi {
       markas.tamat = Math.max(markas.tamat, e.wilayah);
       markas.wilayah = Math.max(markas.wilayah, Math.min(5, e.wilayah + 1)) as NomorWilayah;
       this.tim.tujuan = wilayahTertinggi(markas);
-      this.sim.adegan.putar('segel', e.wilayah);
+      this.sim.adegan.putar(e.wilayah === 5 ? 'penutup' : 'segel', e.wilayah);
     }
     // Bekal yang tersisa sudah kembali ke gudang.
     for (const b of semua) Object.assign(b, { bekal: b.bekal.map(() => null), hantu: false, terlambat: false });

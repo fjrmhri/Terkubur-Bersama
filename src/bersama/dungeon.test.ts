@@ -9,6 +9,7 @@ import { buatPeta, type Peta, type Simpul } from './peta';
 import { diDalam } from './ruangan';
 
 const WILAYAH_ADA = Object.keys(POTONGAN).map(Number) as NomorWilayah[];
+const isiWilayah = (w: NomorWilayah) => [...POTONGAN[w].umum, ...(POTONGAN[w].panen ?? []), POTONGAN[w].altar, POTONGAN[w].pedagang, POTONGAN[w].bos].filter((p) => !!p);
 const semuaSimpul = (p: Peta) => p.lapis.flat();
 
 describe('peta bercabang', () => {
@@ -45,6 +46,17 @@ describe('peta bercabang', () => {
     }
   });
 
+  it('Takhta Kosong: tiga dungeon tanpa cabang, lalu Raja yang Dikubur', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const { lapis } = buatPeta(5, seed);
+      expect(lapis.map((b) => b.map((s) => s.jenis))).toEqual([['tempur'], ['tempur'], ['tempur'], ['bos']]);
+      expect(lapis[3]![0]!.bos).toBe('rajaTerkubur');
+      expect(lapis[3]![0]!.hasil.jantung).toBe(1);
+      expect(lapis[3]![0]!.anomali).toHaveLength(1);
+      expect(buatPeta(5, seed, { ulang: true }).lapis[3]![0]!.hasil).toMatchObject({ serpihan: 5 });
+    }
+  });
+
   it('ketujuh jenis lokasi muncul', () => {
     const ada = new Set(Array.from({ length: 50 }, (_, i) => buatPeta(1, i)).flatMap(semuaSimpul).map((s) => s.jenis));
     expect(ada).toEqual(new Set(Object.keys(LOKASI)));
@@ -53,16 +65,13 @@ describe('peta bercabang', () => {
 
 describe('potongan ruangan', () => {
   const semua = WILAYAH_ADA.flatMap((w) => {
-    const p = POTONGAN[w]!;
-    return [...p.umum, ...p.panen, p.altar, p.pedagang, p.bos].map((potongan) => ({ w, potongan }));
+    return isiWilayah(w).map((potongan) => ({ w, potongan }));
   });
 
-  it('setiap wilayah punya 13 potongan yang berbeda', () => {
+  it('setiap wilayah punya 13 potongan yang berbeda, dan Takhta Kosong 9', () => {
     for (const w of WILAYAH_ADA) {
-      const p = POTONGAN[w]!;
-      expect([p.umum.length, p.panen.length]).toEqual([8, 2]);
-      const nama = [...p.umum, ...p.panen, p.altar, p.pedagang, p.bos].map((k) => k.nama);
-      expect(new Set(nama).size).toBe(13);
+      expect([POTONGAN[w].umum.length, POTONGAN[w].panen?.length ?? 0]).toEqual([8, w === 5 ? 0 : 2]);
+      expect(new Set(isiWilayah(w).map((k) => k.nama)).size).toBe(w === 5 ? 9 : 13);
     }
   });
 

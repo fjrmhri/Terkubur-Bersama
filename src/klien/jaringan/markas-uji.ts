@@ -4,7 +4,9 @@ import { adalahArmor } from '../../bersama/perlengkapan';
 import type { JenisObjek } from '../../bersama/ruangan';
 import { ID_CERITA, markasBaru, type Markas } from '../../bersama/simpanan';
 import type { IdPotongan } from '../../data/markas';
+import { PETA } from '../../data/lokasi';
 import { RUANGAN_UJI } from '../../data/ruangan-uji';
+import type { NomorWilayah } from '../../data/wilayah';
 import type { Kejadian } from './kejadian';
 import { Simulasi, type AksiTim } from './simulasi';
 
@@ -106,4 +108,28 @@ export class Markas3d {
     for (const id of this.sim.idPemain) this.aksi(id, { a: 'suara', ke });
     this.jalan(0.1);
   }
+}
+
+/** Berangkat, lalu langsung ke lapis bos dengan pintu persenjataan terbuka dan semua pemain di arena. */
+export function keBos(nama: string[], wilayah: NomorWilayah = 1, tamat: number = wilayah - 1): Markas3d {
+  const t = new Markas3d(nama, (m) => Object.assign(m, { tamat, wilayah }));
+  t.sim.tim.tujuan = wilayah;
+  t.berangkat(false);
+  const lapis = wilayah === 5 ? PETA.lapisTakhta : PETA.lapis;
+  Object.assign(t.sim.tim.ekspedisi!, { lapis: lapis + 1, jalur: Array(lapis + 1).fill(0) });
+  (t.sim.ekspedisi as unknown as { masuk(): void }).masuk();
+  t.bukaPintu();
+  const pintu = t.sim.ruangan.objek.findLast((o) => o.jenis === 'pintu')!;
+  for (const p of t.sim.pemain.values()) Object.assign(p.gerak, { x: pintu.x, z: pintu.z + 1.5 });
+  t.aksi(1, { a: 'pakai', id: pintu.id });
+  const arena = t.sim.ruangan.bagian.find((b) => b.jenis === 'bos')!;
+  for (const p of t.sim.pemain.values()) Object.assign(p.gerak, { x: arena.x + p.id - 1, z: arena.z });
+  t.jalan(0.2);
+  return t;
+}
+
+/** Semua pemain melewati cutscene yang sedang diputar. */
+export function lewati(t: Markas3d): void {
+  for (const id of t.sim.idPemain) t.aksi(id, { a: 'lewati' });
+  t.jalan(0.1);
 }

@@ -7,7 +7,7 @@ import { BOS, dataBos, ID_BOS } from '../../data/bos';
 import { dataMonster } from '../../data/monster';
 import { Arena } from './arena-uji';
 import type { Kejadian } from './kejadian';
-import { Markas3d } from './markas-uji';
+import { keBos, lewati, Markas3d } from './markas-uji';
 import { bacaPotret, tulisPotret } from './paket';
 import { Simulasi } from './simulasi';
 import { bangunTempat } from '../../bersama/tempat';
@@ -122,26 +122,6 @@ describe('Telinga Raksasa', () => {
   });
 });
 
-/** Berangkat, lalu langsung ke lapis bos dengan pintu persenjataan terbuka dan semua pemain di arena. */
-function keBos(nama: string[], tamat = 0): Markas3d {
-  const t = new Markas3d(nama, (m) => (m.tamat = tamat));
-  t.berangkat(false);
-  Object.assign(t.sim.tim.ekspedisi!, { lapis: 6, jalur: [0, 0, 0, 0, 0, 0] });
-  (t.sim.ekspedisi as unknown as { masuk(): void }).masuk();
-  t.bukaPintu();
-  const pintu = t.sim.ruangan.objek.findLast((o) => o.jenis === 'pintu')!;
-  for (const p of t.sim.pemain.values()) Object.assign(p.gerak, { x: pintu.x, z: pintu.z + 1.5 });
-  t.aksi(1, { a: 'pakai', id: pintu.id });
-  const arena = t.sim.ruangan.bagian.find((b) => b.jenis === 'bos')!;
-  for (const p of t.sim.pemain.values()) Object.assign(p.gerak, { x: arena.x + p.id - 1, z: arena.z });
-  t.jalan(0.2);
-  return t;
-}
-const lewati = (t: Markas3d) => {
-  for (const id of t.sim.idPemain) t.aksi(id, { a: 'lewati' });
-  t.jalan(0.1);
-};
-
 describe('akhir wilayah', () => {
   it('kemenangan pertama memberi Jantung Bos dan membuka segel wilayah berikutnya', () => {
     const t = keBos(['Ana', 'Budi']);
@@ -161,7 +141,7 @@ describe('akhir wilayah', () => {
   });
 
   it('wilayah yang diulang berakhir dengan mini boss dan memberi serpihan', () => {
-    const t = keBos(['Ana'], 1);
+    const t = keBos(['Ana'], 1, 1);
     const s = simpulKini(t.sim.tim)!;
     expect(dataBos(s.bos!).mini).toBe(true);
     lewati(t);

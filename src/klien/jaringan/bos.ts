@@ -117,6 +117,7 @@ export class PengaturBos {
     this.fase = ke;
     this.jeda = f.mekanik.map((m) => m.awal);
     Object.assign(bos, { fase: ke, buta: f.buta ?? bos.data.buta, cepat: f.cepat ?? 1 });
+    if (!pertama && f.anomali) this.sim.ekspedisi.gantiAnomali(f.anomali);
     if (!pertama && f.kabar) {
       bos.rapal(LAMA_RAPAL_PANGGIL);
       this.sim.catat({ j: 'kabar', teks: f.kabar });

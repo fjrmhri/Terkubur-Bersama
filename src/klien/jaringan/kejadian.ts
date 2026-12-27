@@ -1,3 +1,4 @@
+import type { IdAnomali } from '../../data/anomali';
 import type { IdBunyi } from '../../data/bunyi';
 import type { Debuff } from '../../data/debuff';
 import type { Isyarat } from '../../data/isyarat';
@@ -44,6 +45,8 @@ export type Kejadian =
   | { j: 'runtuh'; x: number; z: number; r: number; lama: number }
   /** Kembaran bos yang tumbang akan bangkit setelah `lama` detik. Lama nol berarti sudah bangkit atau batal. */
   | { j: 'kembar'; m: number; lama: number }
+  /** Anomali arena berganti di tengah pertarungan. */
+  | { j: 'anomali'; anomali: IdAnomali }
   /** Salinan pemain muncul setelah `ancang` detik, selama `lama` detik. Ancang nol berarti waktunya terpotong, dan lama nol berarti selesai. */
   | { j: 'salin'; ancang: number; lama: number }
   /** Penyamaran sebuah monster terbuka. */

@@ -3,7 +3,7 @@ import { BAHAN, type Hasil } from '../data/bahan';
 import {
   BAHAN_PANEN, BAHAN_UTAMA, IMBALAN, JENIS_LOKASI, LOKASI, LOKASI_BERANOMALI, LOKASI_BERARMOR, PENGALI_HASIL, PETA, SENJATA_PENDUKUNG, type JenisLokasi,
 } from '../data/lokasi';
-import { bosAsli, bosMini, SERPIHAN_MINI, type IdBos } from '../data/bos';
+import { bosAsli, bosMini, dataBos, SERPIHAN_MINI, type IdBos } from '../data/bos';
 import { JENIS_SENJATA, type JenisSenjata } from '../data/senjata';
 import { WILAYAH, type NomorWilayah } from '../data/wilayah';
 import { ambilAcak, ambilBerbobot, buatAcak, bulatAcak, kocok, turunkanSeed, type Acak } from './acak';
@@ -126,7 +126,13 @@ export function buatPeta(wilayah: NomorWilayah, seed: number, aturan: AturanPeta
   const mini = aturan.ulang ? bosMini(wilayah) : [];
   akhir.bos = mini.length ? ambilAcak(buatAcak(turunkanSeed(akhir.seed, 5)), mini) : bosAsli(wilayah);
   // Jantung utuh hanya didapat dari bos asli.
-  if (mini.length) akhir.hasil = { inti: akhir.hasil.inti, serpihan: SERPIHAN_MINI[wilayah] };
+  if (aturan.ulang) akhir.hasil = { inti: akhir.hasil.inti, serpihan: SERPIHAN_MINI[wilayah] };
+  // Anomali yang dibawa bosnya sendiri juga terlihat sebelum didatangi.
+  const dibawa = akhir.bos && dataBos(akhir.bos).fase[0]!.anomali;
+  if (dibawa) {
+    akhir.anomali = [ambilAcak(buatAcak(turunkanSeed(akhir.seed, 6)), dibawa)];
+    akhir.hasil = hasilBeranomali(akhir.hasil, 1);
+  }
   lapis.push([akhir]);
   return { wilayah, seed, ...aturan, lapis };
 }

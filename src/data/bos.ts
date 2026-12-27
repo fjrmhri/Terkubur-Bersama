@@ -1,3 +1,4 @@
+import type { IdAnomali } from './anomali';
 import type { IdMonster, Panggilan } from './monster';
 import type { NomorWilayah } from './wilayah';
 
@@ -32,6 +33,8 @@ export interface FaseBos {
   /** Pengali kecepatan gerak. */
   cepat?: number;
   kabar?: string;
+  /** Anomali arena berganti ke salah satunya begitu fase ini dimulai. Milik fase pertama sudah terlihat di peta. */
+  anomali?: readonly IdAnomali[];
   mekanik: readonly Mekanik[];
 }
 
@@ -238,6 +241,45 @@ export const BOS = {
         mekanik: [
           { jenis: 'teriak', awal: 8, jeda: 13, ancang: 1.3, r: 5, damage: 34, bungkam: 0 },
           { jenis: 'panggil', awal: 22, jeda: 44, monster: ['anakJelaga'], banyak: [1, 1, 2, 2], maks: 2 },
+        ],
+      },
+    ],
+  },
+  /** Setiap fase memakai ingatan satu penjaga segel. */
+  rajaTerkubur: {
+    nama: 'Raja yang Dikubur', julukan: 'Yang menolak mati', wilayah: 5, mini: false,
+    petunjuk: 'Ia mengingat keempat penjaga segel. Setiap kehilangan seperempat nyawa, anomali arenanya berganti.',
+    fase: [
+      {
+        mulai: 1, anomali: ['rawaDarah', 'kabutRacun'],
+        mekanik: [
+          { jenis: 'ikat', awal: 7, jeda: 16, ancang: 1.3, r: 1.3, damage: 14, sasaran: [1, 1, 2, 2] },
+          { jenis: 'semburan', awal: 12, jeda: 11, ancang: 1.2, r: 1.9, damage: 30, banyak: 1 },
+          { jenis: 'panggil', awal: 20, jeda: 36, monster: ['perayapAkar'], banyak: [1, 2, 3, 4], maks: 4 },
+        ],
+      },
+      {
+        mulai: 0.75, cepat: 1.1, anomali: ['dindingBertelinga', 'gelapTotal'], kabar: 'Dindingnya berubah. Raja mengingat doa dari biara.',
+        mekanik: [
+          { jenis: 'padam', awal: 9, jeda: 30, ancang: 2.4, lama: 4, ambang: 3.2, r: 1.6, damage: 32, hadiah: 4 },
+          { jenis: 'semburan', awal: 5, jeda: 10, ancang: 1.2, r: 1.9, damage: 30, banyak: 1, wujud: 'air' },
+          { jenis: 'panggil', awal: 22, jeda: 40, monster: ['lintahDoa'], banyak: [1, 1, 2, 2], maks: 2 },
+        ],
+      },
+      {
+        mulai: 0.5, cepat: 1.2, anomali: ['beku', 'karat'], kabar: 'Dindingnya berubah lagi. Raja mengingat palu dari tambang.',
+        mekanik: [
+          { jenis: 'runtuh', awal: 8, jeda: 26, ancang: 5.5, r: 3.4, damage: 46, aus: 8 },
+          { jenis: 'semburan', awal: 5, jeda: 10, ancang: 1.2, r: 1.9, damage: 32, banyak: 1, wujud: 'batu', aus: 4 },
+          { jenis: 'panggil', awal: 24, jeda: 60, monster: ['pekerjaBeku'], banyak: [1, 1, 1, 2], maks: 2 },
+        ],
+      },
+      {
+        mulai: 0.25, cepat: 1.3, anomali: ['cerminTerkutuk', 'kabutRacun'], kabar: 'Raja mengingat kotanya yang terbakar. Tinggal ini yang tersisa.',
+        mekanik: [
+          { jenis: 'salin', awal: 9, jeda: 34, ancang: 2, lama: 17, banyak: [2, 2, 3, 4], salah: 2, r: 2.6, damage: 32, hadiah: 5 },
+          { jenis: 'semburan', awal: 5, jeda: 9, ancang: 1.2, r: 1.9, damage: 32, banyak: 2, wujud: 'bara' },
+          { jenis: 'panggil', awal: 24, jeda: 44, monster: ['anakJelaga'], banyak: [1, 1, 1, 2], maks: 2 },
         ],
       },
     ],
