@@ -34,7 +34,7 @@ function peti(t: Tema): RupaObjek {
   const grup = new Group();
   const [l, h, d] = [1.05, 0.42, 0.66];
   const kayu = new Color(t.kayu).lerp(new Color(0x6a4428), 0.6);
-  const papan = (w: number, tinggi: number, p: number, x: number, y: number, z: number, terang = 1, putar = 0) => olah(new BoxGeometry(w, tinggi, p, 4, 1, 1), { warna: kayu.clone().multiplyScalar(terang), goyang: 0.005, ragam: 0.14, putar: [putar, 0, 0], posisi: [x, y, z] });
+  const papan = (w: number, tinggi: number, p: number, x: number, y: number, z: number, terang = 1, putar = 0) => olah(new BoxGeometry(w, tinggi, p, 2, 1, 1), { warna: kayu.clone().multiplyScalar(terang), goyang: 0.005, ragam: 0.14, putar: [putar, 0, 0], posisi: [x, y, z] });
   const badan: BufferGeometry[] = [];
   /** Besi di badan dan di tutupnya, dan harta yang baru terlihat setelah terbuka. */
   const [besi, besiTutup, harta]: BufferGeometry[][] = [[], [], []];
@@ -58,7 +58,7 @@ function peti(t: Tema): RupaObjek {
   }
   for (const y of [0.012, h - 0.02]) for (const s of [-1, 1]) besi!.push(logam(new BoxGeometry(l + 0.03, 0.035, 0.018), BESI, { posisi: [0, y, s * (d / 2 + 0.008)] }), logam(new BoxGeometry(0.018, 0.035, d + 0.03), BESI, { posisi: [s * (l / 2 + 0.008), y, 0] }));
   besiTutup!.push(logam(new BoxGeometry(0.15, 0.17, 0.03), 0xb08a42, { posisi: [0, -0.03, d + 0.022] }), logam(new TorusGeometry(0.032, 0.009, 5, 12), 0xd0a850, { posisi: [0, -0.02, d + 0.042] }), olah(new CylinderGeometry(0.011, 0.011, 0.006, 8), { warna: 0x0a0806, putar: [Math.PI / 2, 0, 0], posisi: [0, -0.07, d + 0.04] }));
-  for (const x of [-1, 1]) besi!.push(logam(new TorusGeometry(0.07, 0.011, 5, 12, Math.PI).rotateX(Math.PI).rotateY(Math.PI / 2), BESI, { posisi: [x * (l / 2 + 0.018), 0.27, 0] }));
+  for (const x of [-1, 1]) besi!.push(logam(new TorusGeometry(0.07, 0.011, 4, 8, Math.PI).rotateX(Math.PI).rotateY(Math.PI / 2), BESI, { posisi: [x * (l / 2 + 0.018), 0.27, 0] }));
   const atas = new Group();
   const [logamBawah, logamAtas, isi] = [besi, besiTutup, harta].map((g) => tanpaBayangan(gabung(g!)));
   atas.position.set(0, h + 0.01, -d / 2);

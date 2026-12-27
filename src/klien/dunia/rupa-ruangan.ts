@@ -495,6 +495,7 @@ export const BAHAN_API = beriAngin(new MeshBasicMaterial({ vertexColors: true, f
 const BAHAN_MENYALA = new MeshBasicMaterial({ vertexColors: true });
 const JARAK_TAMPIL = 34;
 const KUAT_SINAR = 0.3;
+const JARAK_OBJEK = 2.6;
 /** Lapisan kabut yang digambar menurut banyaknya. */
 const LAPIS_KABUT = [[0], [0, 2], [0, 1, 2]] as const satisfies readonly (readonly number[])[];
 /** Lebih jauh dari ini di luar ruangan berarti di balik separuh tebal tembok. */
@@ -716,7 +717,9 @@ export class RupaRuangan {
         const pilih = calon.sort((p, q) => jauh(q.x, q.z) - jauh(p.x, p.z))[0];
         if (pilih) kemah.push(pilih);
       }
-      this.pasangPerabot(kelompok, isiTambahan(b, a, kosong, this.tema, pintu, kemah.map((p) => [perkemahan, p])), a);
+      // Perabot tidak boleh menutupi gerbang, peti, altar, dan benda lain yang dipakai.
+      const lapang = (x: number, z: number) => kosong(x, z) && !this.ruangan.objek.some((o) => Math.hypot(o.x - x, o.z - z) < JARAK_OBJEK);
+      this.pasangPerabot(kelompok, isiTambahan(b, a, lapang, this.tema, pintu, kemah.map((p) => [perkemahan, p])), a);
       const keluar = lorong.map((l) => ({ x: Math.max(b.x - b.lebar / 2, Math.min(b.x + b.lebar / 2, l.x)), z: Math.max(b.z - b.dalam / 2, Math.min(b.z + b.dalam / 2, l.z)) })).filter((p) => lorong.some((l) => Math.abs(l.x - p.x) < l.lebar / 2 + 0.6 && Math.abs(l.z - p.z) < l.dalam / 2 + 0.6));
       kelompok.lantai.push(...lantaiBatu(b, a, kosong, this.tema, keluar.map((p) => [p, b])));
       // Cahaya bulan turun lewat celah. Di bawah langit-langit celahnya lebih sedikit.

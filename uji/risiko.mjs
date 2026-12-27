@@ -118,8 +118,11 @@ try {
     s.bersihkanMonster();
     const o = ruangan.objek.find((b) => b.jenis === 'gerbang');
     for (const p of s.pemain.values()) Object.assign(p.gerak, { x: o.x, z: o.z + 1.5 });
-    s.aksi(window.uji.sesi.id, { a: 'pakai', id: o.id });
   });
+  // Gerbangnya baru terbuka setelah ruangannya bersih.
+  const gerbang = await sinta.evaluate(() => window.uji.sesi.ruangan.objek.find((b) => b.jenis === 'gerbang').id);
+  await sampai('gerbang terbuka', async () => !(await tim(sinta)).objek[gerbang]);
+  await sinta.evaluate((id) => window.uji.sesi.simulasi.aksi(window.uji.sesi.id, { a: 'pakai', id }), gerbang);
   await raka.locator('.kartu').first().waitFor();
   await sampai('dungeon pertama tersimpan', async () => (await tim(raka)).simpanKe > nomor);
   await raka.evaluate(() => (window.uji.sesi.tim = null));

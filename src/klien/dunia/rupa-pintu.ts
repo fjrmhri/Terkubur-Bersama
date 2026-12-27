@@ -8,7 +8,7 @@ import type { Tema } from './tema';
 const TINGGI = 3.4;
 const BESI = 0x4e4a46;
 const SEGEL = 0xff3a1c;
-export const JAUH_RINCI = 17;
+export const JAUH_RINCI = 14;
 
 export interface RupaObjek {
   grup: Group;
@@ -26,10 +26,10 @@ interface Corak {
   kusen: 'batu' | 'kayu' | 'marmer';
 }
 const CORAK: Record<Tema['hiasan'], Corak> = {
-  hutan: { papan: 0x5a4027, besi: BESI, hias: 0x8a7a4a, kusen: 'batu' },
-  biara: { papan: 0x4a3322, besi: 0x5a605e, hias: 0x9a8a5a, kusen: 'batu' },
-  tambang: { papan: 0x6a4a2c, besi: 0x5e5c5a, hias: 0x9a6a3a, kusen: 'kayu' },
-  kota: { papan: 0x3e2a1e, besi: 0x5a4a42, hias: 0x8a5a34, kusen: 'kayu' },
+  hutan: { papan: 0x524130, besi: BESI, hias: 0x8a7a4a, kusen: 'batu' },
+  biara: { papan: 0x463527, besi: 0x5a605e, hias: 0x9a8a5a, kusen: 'batu' },
+  tambang: { papan: 0x5f4932, besi: 0x5e5c5a, hias: 0x9a6a3a, kusen: 'kayu' },
+  kota: { papan: 0x3b2b22, besi: 0x5a4a42, hias: 0x8a5a34, kusen: 'kayu' },
   takhta: { papan: 0x3a1c1c, besi: 0xa8843c, hias: 0xd8b050, kusen: 'marmer' },
 };
 
@@ -80,12 +80,12 @@ function besiPintu(l: number, c: Corak, z: number): BufferGeometry[] {
   const [papan, lebar] = [PAPAN, lebarDaun(l)];
   for (const y of [0.52, 1.72, 2.9]) {
     g.push(logam(new BoxGeometry(lebar - 0.04, 0.15, 0.022), c.besi, { posisi: [0, y, z * 0.072] }));
-    for (let i = 0; i < papan; i++) g.push(logam(putaran([[0.024, 0], [0.015, 0.016], [0, 0.021]], 6), c.hias, { putar: [(z * Math.PI) / 2, 0, 0], posisi: [((i + 0.5) * lebar) / papan - lebar / 2, y, z * 0.082] }));
+    for (let i = 0; i < papan; i++) g.push(logam(putaran([[0.024, 0], [0.015, 0.016], [0, 0.021]], 5), c.hias, { putar: [(z * Math.PI) / 2, 0, 0], posisi: [((i + 0.5) * lebar) / papan - lebar / 2, y, z * 0.082] }));
   }
   // Engsel berujung mata tombak.
   for (const y of [1.12, 2.31]) for (const s of [-1, 1]) g.push(logam(keping([[0, 0.045], [0.5, 0.034], [0.56, 0.085], [0.76, 0], [0.56, -0.085], [0.5, -0.034], [0, -0.045]].map(([a, b]) => [s * a!, s * b!] as const), 0.016), c.besi, { posisi: [-s * (lebar / 2 - 0.03), y, z * 0.073] }, 0.4));
   // Pelat dan gelang penarik.
-  for (const s of [-1, 1]) g.push(logam(putaran([[0, 0], [0.095, 0.002], [0.1, 0.012], [0.05, 0.026], [0, 0.034]], 14), c.besi, { putar: [(z * Math.PI) / 2, 0, 0], posisi: [s * 0.24, 1.42, z * 0.066] }), logam(new TorusGeometry(0.105, 0.0145, 6, 16), c.hias, { putar: [z * 0.13, 0, 0], posisi: [s * 0.24, 1.32, z * 0.112] }));
+  for (const s of [-1, 1]) g.push(logam(putaran([[0, 0], [0.095, 0.002], [0.1, 0.012], [0.05, 0.026], [0, 0.034]], 10), c.besi, { putar: [(z * Math.PI) / 2, 0, 0], posisi: [s * 0.24, 1.42, z * 0.066] }), logam(new TorusGeometry(0.105, 0.0145, 5, 13), c.hias, { putar: [z * 0.13, 0, 0], posisi: [s * 0.24, 1.32, z * 0.112] }));
   return g;
 }
 
@@ -97,7 +97,7 @@ function belenggu(l: number, c: Corak, z: number): BufferGeometry[] {
     if (Math.abs(f) < 0.07) continue;
     g.push(logam(new TorusGeometry(0.082, 0.021, 3, 7), c.besi, { skala: [1.45, 0.78, 1], putar: [i % 2 ? 1.1 : 0, 0, s * 0.69], posisi: [f * (l - 0.35), 1.72 + s * f * 2.2, z * (0.125 + (i % 2) * 0.012)] }));
   }
-  g.push(logam(putaran([[0, 0], [0.27, 0.004], [0.3, 0.02], [0.27, 0.045], [0.21, 0.034], [0.19, 0.046], [0, 0.05]], 24), c.besi, { putar: [(z * Math.PI) / 2, 0, 0], posisi: [0, 1.72, z * 0.1] }));
+  g.push(logam(putaran([[0, 0], [0.27, 0.004], [0.3, 0.02], [0.27, 0.045], [0.21, 0.034], [0.19, 0.046], [0, 0.05]], 18), c.besi, { putar: [(z * Math.PI) / 2, 0, 0], posisi: [0, 1.72, z * 0.1] }));
   g.push(olah(new CylinderGeometry(0.188, 0.188, 0.012, 24), { warna: 0x0c0807, putar: [Math.PI / 2, 0, 0], posisi: [0, 1.72, z * 0.147] }));
   for (let i = 0; i < 6; i++) g.push(logam(bolaKecil(), c.hias, { posisi: [Math.cos(i * 1.047) * 0.245, 1.72 + Math.sin(i * 1.047) * 0.245, z * 0.146] }));
   return g;

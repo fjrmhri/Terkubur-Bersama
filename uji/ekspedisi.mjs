@@ -96,7 +96,8 @@ try {
   await raka.locator('[data-cabang]').first().click();
   await sampai('dungeon kedua', async () => (await tim(raka)).ekspedisi.lapis === 2 && (await tempat(raka)) === (await tempat(sinta)));
   const jenis = await raka.evaluate(() => { const s = window.uji.sesi; return window.uji.peta().lapis[1][s.tim.ekspedisi.jalur[1]].senjata.length; });
-  assert.ok(jenis >= 2);
+  assert.equal(jenis, 0, 'meja senjata hanya ada setiap dua dungeon');
+  assert.ok(Object.values((await tim(raka)).pemain).every((p) => p.senjata), 'senjatanya tetap terbawa ke dungeon kedua');
   await sampai('layar pilihan tertutup', async () => !(await raka.locator('.jejer-cabang').isVisible()));
   lolos(`tim masuk ke cabang yang dipilih bersama: ${cabang.split('\n').filter(Boolean)[1]}`);
 
