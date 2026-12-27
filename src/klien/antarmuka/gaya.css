@@ -115,9 +115,10 @@ input[type='checkbox'], input[type='radio'] { width: 1.15rem; height: 1.15rem; m
 .pemisah { height: 1px; background: linear-gradient(90deg, var(--besi), transparent); }
 
 /* Lobi */
-.lobi { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: clamp(1rem, 3vw, 3rem); }
+.lobi { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: clamp(0.6rem, 2.4vh, 3rem) clamp(1rem, 3vw, 3rem); }
 .lobi .lembar { width: min(26rem, 38vw); max-height: 100%; overflow: auto; }
 .lobi .lembar::before { inset: 9px; }
+@media (max-height: 760px) { .lobi .lembar { padding-block: 1.45rem; gap: 0.75rem; } }
 .kode-tim { font-family: var(--judul); font-size: 1.95rem; line-height: 1; letter-spacing: 0.09em; color: var(--emas); user-select: all; }
 .anggota { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .anggota li { display: flex; align-items: center; gap: 0.6rem; min-height: 1.6rem; }
@@ -190,6 +191,12 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .bekal li { display: grid; justify-items: center; gap: 0.15rem; }
 .bekal .ikon { width: 1.75rem; height: 1.75rem; }
 .bekal kbd { order: 1; padding: 0 0.35rem; font-size: 0.85rem; line-height: 1.35; }
+/* Sepuluh slot tidak boleh menyentuh nama armor di pojok kanan. */
+@media (max-width: 1500px) {
+  .bekal { left: calc(50% + 7.6rem); gap: 0.2rem; }
+  .bekal .ikon { width: 1.4rem; height: 1.4rem; }
+  .bekal kbd { min-width: 1.4rem; padding: 0 0.1rem; }
+}
 .anomali { position: absolute; right: 1.5rem; top: 1.25rem; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; justify-items: end; text-shadow: 0 1px 3px #000; }
 .anomali li { display: flex; align-items: center; gap: 0.7rem; text-align: right; line-height: 1.2; }
 .anomali li > span { display: grid; gap: 0.15rem; }
@@ -205,7 +212,8 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .pengaruh .baik { color: var(--tulang); }
 .irama-aktif { grid-column: 1 / -1; order: -1; list-style: none; margin: 0; padding: 0; display: flex; justify-content: end; gap: 0.8rem; color: var(--emas); }
 .irama-aktif li { display: flex; align-items: center; gap: 0.3rem; }
-.tawaran { position: absolute; right: clamp(1.5rem, 6vw, 7rem); top: 50%; transform: translateY(-50%); width: 19rem; padding: 1.1rem 1.25rem; background: rgb(20 17 15 / 0.93); border: 1px solid var(--besi); }
+/* Di atas keterangan senjata sendiri, supaya keduanya bisa dibandingkan. */
+.tawaran { position: absolute; right: clamp(1.5rem, 6vw, 7rem); top: max(1rem, calc(50% - 19.5rem)); width: 19rem; padding: 1.1rem 1.25rem; background: rgb(20 17 15 / 0.93); border: 1px solid var(--besi); }
 .ajak-ambil { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; margin-top: 0.3rem; }
 .roda { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .irama { position: absolute; display: grid; justify-items: center; gap: 0.25rem; width: 8rem; margin: -2rem -4rem; padding: 0.6rem; background: rgb(20 17 15 / 0.85); border: 1px solid var(--besi); color: var(--tulang-redup); }
@@ -272,6 +280,8 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 
 /* Pilihan kartu, cabang, dan hasil */
 .pilihan-tim { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.2rem; overflow: auto; background: rgb(10 8 7 / 0.86); pointer-events: auto; }
+.main:has(.tawaran:not([hidden])) .anomali,
+.main:has(:is(.panel-tim, .peta-kini):not([hidden])) :is(.tawaran, .petunjuk-baru, .petunjuk, .kabar) { visibility: hidden; }
 .main:has(.pilihan-tim:not([hidden])) :is(.bidik, .tim, .tengah-bawah, .mik, .senjata, .tawaran, .petunjuk, .bekal, .anomali, .pengaruh) { visibility: hidden; }
 .babak { display: grid; gap: 1rem; width: min(74rem, 100%); }
 .babak header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1.5rem; }
@@ -360,7 +370,6 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .markas h3 { margin: 0; font: 400 1.3rem/1.2 var(--judul); }
 .markas h4 { margin: 0; font: 400 1.25rem/1.15 var(--judul); color: var(--rarity); }
 .markas section { display: grid; gap: 0.55rem; align-content: start; }
-.markas footer { display: grid; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--besi); }
 .markas .tombol.dipilih { border-color: var(--emas); box-shadow: inset 0 0 0 1px var(--emas); }
 .dua-kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 2.2rem; }
 .bungkus { flex-wrap: wrap; }
@@ -370,9 +379,6 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .penuh-gudang b { color: #f0a08c; }
 .biaya { display: inline-flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; font-size: 0.98rem; }
 .biaya .kurang { color: #f0a08c; }
-.para-tingkat { margin: 0; padding-left: 1.3rem; color: var(--tulang-redup); }
-.para-tingkat .aktif { color: var(--tulang); }
-.para-tingkat .aktif::marker { color: var(--emas); }
 .para-resep, .papan-skor, .para-potongan { list-style: none; margin: 0; padding: 0; }
 .isi-slot { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.7rem; text-align: left; border: 1px solid var(--besi); border-radius: 2px; background: #1b1612; }
 .isi-slot:hover:not(:disabled) { border-color: var(--emas); }
@@ -503,7 +509,13 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .panel-fps { position: absolute; right: 0.6rem; top: 0.4rem; z-index: 5; display: grid; justify-items: end; padding: 0.15rem 0.5rem; font-size: 0.88rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--tulang-redup); background: rgb(10 8 7 / 0.55); }
 .panel-fps p { display: flex; gap: 0.6rem; }
 .panel-fps strong { color: var(--emas); }
+/* Panel FPS berada di pojok kanan atas, jadi yang lain memberi tempat. */
 .ada-fps .anomali { top: 3.6rem; }
+.ada-fps .tawaran { top: max(3.4rem, calc(50% - 19.5rem)); }
+.ada-fps .pilihan-tim:not([hidden]) { padding-top: 2.4rem; }
+.ada-fps:has(.pilihan-tim:not([hidden])) .panel-fps > span { display: none; }
+/* Di jendela sempit, keterangannya turun ke bawah bilah nyawa bos. */
+@media (max-width: 1300px) { .main:has(.bos:not([hidden])) .anomali { top: 5rem; } }
 
 /* Subtitle dan penunjuk arah bunyi */
 .subtitle { position: absolute; left: 50%; bottom: 11.5rem; translate: -50% 0; display: grid; justify-items: center; gap: 0.2rem; margin: 0; padding: 0; list-style: none; pointer-events: none; }

@@ -8,6 +8,7 @@ import type { AksiMarkas } from '../jaringan/markas';
 import { bilangan } from './biaya';
 import { titikBidik } from './bidik-markas';
 import type { Pemotret } from './halaman';
+import { pasRancangan } from './pas-layar';
 import { el } from './unsur';
 
 const KATEGORI: readonly { nama: string; isi: readonly IdPotongan[] }[] = [
@@ -19,6 +20,8 @@ const KATEGORI: readonly { nama: string; isi: readonly IdPotongan[] }[] = [
 /** Potongan dalam satu halaman daftar. */
 const BARIS = 10;
 const SUDUT_GAMBAR = -0.62;
+/** Ukuran buku beserta tepi, pita, dan ibu jarinya, dalam rem. */
+const UKURAN_BUKU = { lebar: 31, tinggi: 30.5 };
 const FUNGSI = Object.fromEntries([...Object.entries(BANGUNAN), ...Object.entries(SANTAI)].map(([id, d]) => [id, `${d.fungsi}.`])) as Partial<Record<IdPotongan, string>>;
 /** Putaran hiasan setiap kali tombolnya ditekan, dalam langkah 1/24 lingkaran. */
 const PUTAR_HIASAN = 2;
@@ -37,7 +40,9 @@ export class ModeBangun {
   private readonly gambar = el('canvas', { width: '300', height: '190', 'aria-hidden': 'true' });
   private tergambar = '';
 
-  constructor(private readonly tombol: Record<NamaTombol, string>) {}
+  constructor(private readonly tombol: Record<NamaTombol, string>) {
+    addEventListener('resize', () => this.paskan());
+  }
 
   get terbuka(): boolean {
     return !this.unsur.hidden;
@@ -114,6 +119,12 @@ export class ModeBangun {
     potret(this.gambar, { potongan: jenis, tingkat }, SUDUT_GAMBAR);
   }
 
+  /** Dikecilkan kalau teksnya besar atau jendelanya kecil, supaya titik bidik tetap bebas. */
+  private paskan(): void {
+    const buku = this.unsur.querySelector<HTMLElement>('.buku-rancangan');
+    if (buku) pasRancangan(buku, { lebar: innerWidth / 2 - 45, tinggi: innerHeight - 20 }, UKURAN_BUKU, 1);
+  }
+
   private tampilkan(): void {
     const m = this.markas!;
     const { jenis, daftar } = this;
@@ -135,5 +146,6 @@ export class ModeBangun {
       el('p', { class: 'bantuan-bangun' },
         ...([['serang', 'taruh'], ['tahan', 'bongkar'], ['putar', 'putar'], ['hindar', `lantai ${this.lantai + 1}`], ['interaksi', 'tahan untuk mengisi bahan'], ['bangun', 'selesai']] as const).map(([n, teks]) => el('span', {}, t(n), teks))),
     );
+    this.paskan();
   }
 }

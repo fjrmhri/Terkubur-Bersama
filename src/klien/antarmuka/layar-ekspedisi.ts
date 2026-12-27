@@ -18,6 +18,7 @@ import { teksBahan } from './biaya';
 import { ikonTanda } from './ikon';
 import { PanelTim } from './panel-tim';
 import { gambarPeta, isiCabang } from './peta';
+import { pasTinggi } from './pas-layar';
 import { el } from './unsur';
 
 const JUDUL_AKHIR: Record<AkhirEkspedisi, string> = { pulang: 'Tim pulang', tamat: 'Ekspedisi selesai', gugur: 'Semua gugur', putus: 'Tim terputus' };
@@ -84,7 +85,7 @@ export class LayarEkspedisi {
     this.pilihan = [];
     const buka = tim.babak !== 'dungeon' && !!tim.ekspedisi;
     this.unsur.hidden = !buka;
-    if (!this.panel.hidden) this.panelTim.isi(tim, id, anggota, bersiap);
+    if (!this.panel.hidden) this.isiPanel();
     if (!this.petaKini.hidden) this.isiPeta();
     if (buka) {
       const isi = tim.babak === 'kartu' ? this.kartu() : tim.babak === 'peta' ? this.peta() : this.hasil(host);
@@ -106,7 +107,7 @@ export class LayarEkspedisi {
   tampilkanPanel(buka: boolean): void {
     if (this.panel.hidden === !buka) return;
     this.panel.hidden = !buka || !this.tim;
-    if (!this.panel.hidden) this.panelTim.isi(this.tim!, this.id, this.anggota, this.bersiap);
+    if (!this.panel.hidden) this.isiPanel();
   }
 
   /** Mengembalikan false kalau panel tim sedang tertutup. */
@@ -227,6 +228,11 @@ export class LayarEkspedisi {
     ];
   }
 
+  private isiPanel(): void {
+    this.panelTim.isi(this.tim!, this.id, this.anggota, this.bersiap);
+    pasTinggi(this.panel);
+  }
+
   private isiPeta(): void {
     const tim = this.tim!;
     const kini = simpulKini(tim)!;
@@ -240,5 +246,6 @@ export class LayarEkspedisi {
           el('div', { class: 'jejer-cabang' }, ...cabangBerikut(tim).map((s) => el('div', { class: 'cabang' }, isiCabang(s)))),
         ]),
     );
+    pasTinggi(this.petaKini);
   }
 }

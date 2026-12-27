@@ -445,6 +445,22 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Bahan yang jatuh, kuah, dan palu hanya terlihat oleh pemain yang membuka layarnya, dan tidak dikirim lewat jaringan. Kalau teman membuat bekal saat layarnya terbuka, animasinya ikut tampil, karena dibaca dari isi gudang bersama.
 - Kuali di Dapur diperbesar dari diameter 48 menjadi 63 sentimeter. Tapak dan tabrakan bangunannya tidak berubah.
 - Hasil masakan terbang ke kartunya, bukan diangkat dengan sendok seperti di rencana, supaya langsung terlihat bekal mana yang bertambah.
-- Gudang, Kebun, Kandang, Kedai, Arena, dan Pedagang tetap memakai lembar biasa, karena isinya hanya keterangan atau permainan yang sudah punya tampilannya sendiri (ASUMSI).
+- Kedai, Arena, dan Pedagang tetap memakai lembar biasa, karena isinya permainan atau daftar tukar (ASUMSI).
 - Gambar di buku rancangan digambar sekali setiap kali pilihannya berganti, bukan setiap bingkai, supaya mode bangun tidak lebih berat di laptop.
 - Bangunan tingkat 3 sempat tampil kosong di PR 10e, karena biaya tingkat berikutnya tetap dihitung. Sudah dibetulkan di PR itu juga.
+
+## Pemeriksaan menyeluruh Tahap 10
+
+Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan teks 140% dan tim berempat. Yang dibetulkan:
+
+- Kartu barang bisa tertinggal di layar kalau pandangan lepas dari meja tepat saat keadaan tim berubah. Kesalahan ini sudah ada sejak Tahap 5.
+- Kartu barang menutupi keterangan senjata sendiri. Sekarang letaknya di atas keterangan itu, dan keterangan anomali disembunyikan selama kartunya tampil.
+- Peta cabang (tombol M) terpotong di laptop kecil, padahal tidak bisa digulir. Peta dan panel tim sekarang mengecil sampai muat.
+- Chat dan isi layar bangunan saling menimpa. Chat sekarang punya latar, dan hanya tiga pesan terakhir yang tampil di sana.
+- Petunjuk pemain baru tertutup buku rancangan, jadi dipindah ke kanan selama mode bangun.
+- Tombol Keluar dari tim terpotong di lobi, dan isi tas terpotong saat hampir penuh.
+- Sepuluh slot bekal menyentuh nama armor di layar selebar 1366 ke bawah.
+- Gudang, Kebun, dan Kandang memakai cara yang sama dengan bangunan lain.
+- Boneka jerami di Arena tidak lagi berdarah.
+- Bekal yang dikembalikan teman ke rak tidak lagi memicu animasi memasak.
+- Panel FPS menutupi tombol Tutup di layar bangunan. Sekarang panelnya punya baris sendiri di atas layar itu, dan hanya menampilkan angkanya.

@@ -1,5 +1,6 @@
 import type { IdBekal } from './bekal';
 import type { IdPotongan } from './markas';
+
 export const MUTU = ['rendah', 'sedang', 'tinggi', 'ultra'] as const;
 export type Mutu = (typeof MUTU)[number];
 export const NAMA_MUTU: Record<Mutu | 'khusus', string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi', ultra: 'Ultra', khusus: 'Khusus' };
@@ -49,6 +50,7 @@ export const BATAS_RESOLUSI = { min: 0.5, maks: 1.5, langkah: 0.05 } as const;
 /** Lampu yang selalu ada: lentera sendiri dan kilat efek. */
 export const LAMPU_TETAP = 2;
 export const LAMPU_DUNIA = { min: 2, maks: 8 } as const;
+
 /** Memakai bangunan: kamera mendekat dulu, baru tulisannya muncul. */
 export const MENDEKAT = { lama: 0.6, kembali: 0.35 } as const;
 /**
@@ -63,6 +65,9 @@ export const PANDANG_BANGUNAN: Partial<Record<IdPotongan, { mata: Titik; lihat: 
   alkimia: { mata: [-0.2, 1.78, 0.95], lihat: [-0.2, 1.52, -0.1], redup: 0.25 },
   bengkel: { mata: [-0.3, 1.95, 1.05], lihat: [-0.3, 1.55, 0], redup: 0.05 },
   altarJiwa: { mata: [0, 1.95, 1.7], lihat: [0, 1.86, 0], redup: 0.2 },
+  gudang: { mata: [0, 2.3, 2.7], lihat: [0, 1.75, 0], redup: 0 },
+  kebun: { mata: [0, 3.6, 6], lihat: [0, 2.1, 0], redup: 0, duaSisi: true },
+  kandang: { mata: [0, 3.6, 6.2], lihat: [0, 2.3, 0], redup: 0 },
 };
 type Titik = readonly [x: number, y: number, z: number];
 

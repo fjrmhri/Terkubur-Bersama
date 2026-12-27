@@ -28,6 +28,7 @@ import { Lilin } from './lilin';
 import { PenunjukBunyi } from './penunjuk-bunyi';
 import type { Petunjuk } from './petunjuk';
 import { Telinga } from './telinga';
+import { pasTinggi } from './pas-layar';
 import { el } from './unsur';
 
 export interface KeadaanHud {
@@ -91,6 +92,9 @@ function teksHantu(b: Bawaan, tim: KeadaanTim): string {
 const teksTanda = (t: TandaAktif) => `${NAMA_TANDA[t.tanda]} ${t.besar ? 'besar' : 'kecil'}`;
 
 /** HUD dan menu selama berada di ruangan. */
+/** Jarak kartu barang dari keterangan senjata sendiri di bawahnya, termasuk tepi layar. */
+const TEPI_TAWARAN = 48;
+
 export class LayarMain {
   readonly unsur: HTMLElement;
   readonly tempatObrolan = el('div');
@@ -150,7 +154,8 @@ export class LayarMain {
   private mode: ModeBicara | null = null;
   private readonly daftarBisu = el('ul', { class: 'anggota' });
   private readonly bagianTim = el('section', { hidden: true }, el('h3', {}, 'Teman'), this.daftarBisu);
-  private tawaranKini: Barang | null = null;
+  /** `undefined` berarti kartunya harus disusun ulang atau disembunyikan. */
+  private tawaranKini: Barang | null | undefined = null;
   /** Sisa Lempar Ulang yang bisa dipakai sekarang. */
   private acakUlang = 0;
   private jenisSaya: JenisSenjata | null = null;
@@ -234,7 +239,7 @@ export class LayarMain {
 
   aturTim(tim: KeadaanTim, idSaya: number, acakUlang: number): void {
     this.acakUlang = acakUlang;
-    this.tawaranKini = null;
+    this.tawaranKini = undefined;
     const saya = tim.pemain[idSaya];
     const s = saya?.senjata;
     const sifat = sifatPemain(tim, idSaya);
@@ -342,6 +347,10 @@ export class LayarMain {
       this.tawaran.hidden = !k.tawaran;
       if (k.tawaran) this.tawaran.replaceChildren(kartuBarang(k.tawaran, this.jenisSaya, el('div', { class: 'ajak-ambil' }, el('kbd', {}, namaKode(this.tombol?.interaksi ?? 'KeyE')), 'Ambil',
         ...(this.acakUlang ? [el('kbd', {}, namaKode(this.tombol?.putar ?? 'KeyR')), `Acak ulang meja, sisa ${this.acakUlang}`] : []))));
+      if (k.tawaran) {
+        this.tawaran.style.zoom = '1';
+        pasTinggi(this.tawaran, innerHeight - this.tawaran.offsetTop - this.senjata.offsetHeight - TEPI_TAWARAN);
+      }
     }
     this.tampilkanPetunjuk(k.petunjuk);
     if (this.permainan.textContent !== k.permainan) this.permainan.textContent = k.permainan;

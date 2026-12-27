@@ -848,6 +848,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Dapur | Kuali bersama. Kartu resep tergantung di tali. Membuat bekal menjatuhkan bahannya ke kuali, kuahnya berganti warna, dan hasilnya terbang ke kartunya. Setiap pemain punya mangkuk yang terisi setelah makan bersama |
 | Meja Alkimia dan Bengkel | Botol yang terisi menurut persediaannya, dan papan perkakas dengan palu yang memukul landasan |
 | Altar Jiwa | Satu lempeng batu untuk setiap upgrade, dengan lilin yang menyala sebanyak tingkatnya |
+| Gudang, Kebun, dan Kandang | Tiga papan kayu bergantung, satu untuk setiap tingkat. Yang berlaku sekarang menyala |
 | Mode bangun | Buku rancangan di tangan kiri sebagai ganti lentera: daftar potongan, gambarnya, biaya, dan persediaan. Titik bidik tetap bebas |
 | Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |
 
@@ -877,7 +878,7 @@ Tombol Ctrl sengaja tidak dipakai, karena Ctrl + W menutup tab browser.
 
 ### Memakai bangunan
 
-Menekan E membuat kamera bergerak 0,6 detik ke bangunannya, lalu tulisannya muncul di atas benda itu. E atau klik memotong gerakannya. E atau Esc menutup layar dan mengembalikan kamera. Kalau sistem operasi memakai mode gerakan dikurangi, layarnya langsung terbuka. Semua layar ini utuh tanpa digulir di laptop 1366 × 768.
+Menekan E membuat kamera bergerak 0,6 detik ke bangunannya, lalu tulisannya muncul di atas benda itu. E atau klik memotong gerakannya. E atau Esc menutup layar dan mengembalikan kamera. Kalau sistem operasi memakai mode gerakan dikurangi, layarnya langsung terbuka. Semua layar ini utuh tanpa digulir di laptop 1366 × 768. Di jendela yang lebih kecil atau dengan teks besar, isinya mengecil. Di layar yang luas, isinya membesar sampai 125%. Chat dan kabar tetap terbaca di atasnya.
 
 ### Pengaturan kenyamanan
 

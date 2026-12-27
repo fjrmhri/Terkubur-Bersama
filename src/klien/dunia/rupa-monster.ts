@@ -16,6 +16,7 @@ const JERAMI = 0x9a8246;
 class RupaBoneka extends RupaMonster {
   private readonly badan: Group;
   private goyang = 0;
+  override readonly berdarah = false;
 
   constructor() {
     super();

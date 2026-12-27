@@ -46,6 +46,8 @@ export abstract class RupaMonster {
   readonly grup = new Group();
   /** Jari-jari bulatan gelap di bawahnya. */
   lebarKaki = 0.5;
+  /** Benda mati tidak mengeluarkan darah. */
+  readonly berdarah: boolean = true;
   protected readonly bahan = beriPermukaan(BAHAN_DASAR.clone(), RAPAT_KULIT);
   protected laju = 0;
   protected fase = Math.random() * 6;

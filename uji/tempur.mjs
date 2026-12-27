@@ -30,6 +30,12 @@ try {
   await sinta.keyboard.press('e');
   await sampai('Sinta memegang pedang', () => sinta.evaluate(([id, n]) => window.uji.sesi.tim.pemain[id].senjata?.n === n, [idSinta, n]));
   assert.equal(await raka.evaluate(() => window.uji.sesi.tim.meja.length), tempat - 1);
+  // Pandangan lepas dari meja tepat saat keadaan tim berubah. Kartunya tidak boleh tertinggal di layar.
+  await sinta.evaluate(() => {
+    window.uji.kendali.putar = 0;
+    window.uji.sesi.onTim();
+  });
+  await sampai('kartu barang hilang', async () => !(await sinta.locator('.tawaran').isVisible()), 5_000);
   await sinta.locator('.nama-senjata').waitFor();
   lolos('senjata di meja diambil dengan tombol E oleh pemain yang bukan host');
 

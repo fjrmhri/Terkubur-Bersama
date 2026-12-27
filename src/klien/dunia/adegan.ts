@@ -349,8 +349,9 @@ export class Adegan {
   }
 
   terima(k: Kejadian, idSaya: number): void {
-    this.efek.terima(k, this.aturan);
-    this.tinggalkanNoda(k);
+    const hidup = k.j !== 'kena' || this.monster.get(k.m)?.berdarah !== false;
+    this.efek.terima(k, hidup ? this.aturan : { ...this.aturan, gore: false });
+    if (hidup) this.tinggalkanNoda(k);
     if (k.j === 'padam') this.sisaPadam = k.lama && k.ancang + k.lama;
     else if (k.j === 'salin') {
       if (!k.lama) this.abu = null;

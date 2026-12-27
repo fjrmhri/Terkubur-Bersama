@@ -1,14 +1,12 @@
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
-import { biayaTingkat, cukup, kapasitas, type Markas } from '../../bersama/simpanan';
+import type { Markas } from '../../bersama/simpanan';
 import { dataBekal, ID_BEKAL } from '../../data/bekal';
-import {
-  BANGUNAN, dataPotongan, TINGKAT_MAKS, type IdBangunan, type IdPotongan, type IdSantai,
-} from '../../data/markas';
+import { dataPotongan, type IdBangunan, type IdSantai } from '../../data/markas';
 import { hargaPedagang } from '../jaringan/ekspedisi';
 import type { KejadianOlah } from '../dunia/olahan';
 import type { AksiTim } from '../jaringan/simulasi';
-import { bilangan, biaya, daftarBahan, teksBahan } from './biaya';
+import { teksBahan } from './biaya';
 import { AltarJiwa } from './altar-jiwa';
 import { BukuArsip } from './buku-arsip';
 import type { Halaman, Pemotret } from './halaman';
@@ -16,9 +14,12 @@ import { ikonBekal } from './ikon';
 import { layarArena, layarKedai } from './layar-santai';
 import { MejaKerja } from './meja-kerja';
 import { MejaPeta } from './meja-peta';
+import { PapanHasil } from './papan-hasil';
+import { pasRancangan } from './pas-layar';
 import { el, tombol } from './unsur';
 
-export type JenisLayar = IdBangunan | Extract<IdSantai, 'arena' | 'kedai'> | 'pedagang';
+type LayarLembar = Extract<IdSantai, 'arena' | 'kedai'> | 'pedagang';
+export type JenisLayar = IdBangunan | LayarLembar;
 
 export interface Konteks {
   tim: KeadaanTim;
@@ -29,14 +30,18 @@ export interface Konteks {
   lakukan: (a: AksiTim) => void;
 }
 
+const adalahBangunan = (j: JenisLayar): j is IdBangunan => j in HALAMAN;
 /** Bangunan yang layarnya berupa bendanya sendiri. */
-const HALAMAN: Partial<Record<JenisLayar, (tutup: () => void, olah: (k: KejadianOlah) => void) => Halaman>> = {
+const HALAMAN: Record<IdBangunan, (tutup: () => void, olah: (k: KejadianOlah) => void) => Halaman> = {
   mejaPeta: (tutup) => new MejaPeta(tutup),
   arsip: (tutup) => new BukuArsip(tutup),
   dapur: (tutup, olah) => new MejaKerja('dapur', tutup, olah),
   alkimia: (tutup, olah) => new MejaKerja('alkimia', tutup, olah),
   bengkel: (tutup, olah) => new MejaKerja('bengkel', tutup, olah),
   altarJiwa: (tutup, olah) => new AltarJiwa(tutup, olah),
+  gudang: (tutup) => new PapanHasil('gudang', tutup),
+  kebun: (tutup) => new PapanHasil('kebun', tutup),
+  kandang: (tutup) => new PapanHasil('kandang', tutup),
 };
 
 /** Satu layar untuk setiap bangunan, kedai, arena, dan Pedagang di dungeon. */
@@ -71,6 +76,7 @@ export class LayarMarkas {
       }
     }, { capture: true });
     this.unsur.addEventListener('pointerdown', () => this.menunggu && this.tampilkanSekarang());
+    addEventListener('resize', () => this.halaman && pasRancangan(this.halaman.unsur));
   }
 
   get terbuka(): boolean {
@@ -86,7 +92,7 @@ export class LayarMarkas {
     this.jenis = jenis;
     if (jenis === 'kedai') this.onAksi({ a: 'kedai', lakukan: 'ikut' });
     this.unsur.hidden = false;
-    this.halaman = HALAMAN[jenis]?.(() => this.tutup(), (k) => this.olah(k)) ?? null;
+    this.halaman = adalahBangunan(jenis) ? HALAMAN[jenis](() => this.tutup(), (k) => this.olah(k)) : null;
     this.unsur.classList.toggle('benda', !!this.halaman);
     this.unsur.classList.toggle('mendekat', jeda > 0);
     this.unsur.replaceChildren();
@@ -144,6 +150,7 @@ export class LayarMarkas {
       if (!halaman.unsur.isConnected) {
         halaman.unsur.classList.add('buka');
         this.unsur.replaceChildren(halaman.unsur);
+        pasRancangan(halaman.unsur);
         halaman.unsur.querySelector<HTMLButtonElement>('.tutup')?.focus({ preventScroll: true });
       }
       return;
@@ -151,6 +158,7 @@ export class LayarMarkas {
     // Isinya diganti utuh, jadi letak gulir dan fokus dikembalikan sesudahnya.
     const { scrollTop } = this.unsur;
     const lama = [...this.unsur.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
+    if (adalahBangunan(jenis)) return;
     const isi = this.isi(jenis, k);
     if (baru) isi.classList.add('buka');
     this.unsur.replaceChildren(isi);
@@ -159,40 +167,17 @@ export class LayarMarkas {
     else if (lama >= 0) [...this.unsur.querySelectorAll('button')][lama]?.focus();
   }
 
-  private isi(jenis: JenisLayar, k: Konteks): HTMLElement {
-    const { markas: m } = k;
-    const nama = jenis === 'pedagang' ? 'Pedagang' : dataPotongan(jenis as IdPotongan).nama;
-    const tingkat = jenis in BANGUNAN ? m.bangunan[jenis as IdBangunan] : 0;
+  /** Kedai, Arena, dan Pedagang tetap berupa lembar, karena isinya permainan atau daftar. */
+  private isi(jenis: LayarLembar, k: Konteks): HTMLElement {
+    const [nama, badan] = jenis === 'pedagang' ? ['Pedagang', pedagang] as const : [dataPotongan(jenis).nama, jenis === 'arena' ? layarArena : layarKedai] as const;
     return el('section', { class: `babak lembar markas ${jenis}` },
       el('header', {},
-        el('h2', {}, nama, tingkat > 0 && el('small', {}, `Tingkat ${tingkat}`)),
+        el('h2', {}, nama),
         el('button', { type: 'button', class: 'tombol kecil tutup', click: () => this.tutup() }, el('kbd', {}, 'E'), ' Tutup'),
       ),
-      jenis !== 'kedai' && jenis !== 'arena' && jenis !== 'pedagang' && daftarBahan(m),
-      ...this.badan(jenis, k),
-      jenis in BANGUNAN && kaki(jenis as IdBangunan, k),
+      ...badan(k),
     );
   }
-
-  private badan(jenis: JenisLayar, k: Konteks): (HTMLElement | false)[] {
-    switch (jenis) {
-      case 'arena': return layarArena(k);
-      case 'kedai': return layarKedai(k);
-      case 'pedagang': return pedagang(k);
-      case 'gudang': return [el('p', {}, `Setiap bahan bisa disimpan sampai ${bilangan(kapasitas(k.markas))}. Kelebihannya hilang saat tim pulang.`)];
-      default: return [el('p', {}, `${dataPotongan(jenis).nama} memberi ${BANGUNAN[jenis].tingkat[k.markas.bangunan[jenis] - 1]} setiap kali ekspedisi selesai.`)];
-    }
-  }
-}
-
-/** Keterangan tingkat dan tombol menaikkannya. */
-function kaki(id: IdBangunan, { markas: m, lakukan }: Konteks): HTMLElement {
-  const kini = m.bangunan[id];
-  const data = BANGUNAN[id];
-  const daftar = el('ol', { class: 'para-tingkat' }, ...data.tingkat.map((t, i) => el('li', { class: i < kini ? 'aktif' : '' }, t)));
-  if (kini >= TINGKAT_MAKS) return el('footer', {}, daftar, el('p', { class: 'redup' }, 'Sudah di tingkat tertinggi.'));
-  const harga = biayaTingkat(id, kini + 1);
-  return el('footer', {}, daftar, el('div', { class: 'sebaris' }, tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id }), { bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga)));
 }
 
 function pedagang({ tim, id, lakukan }: Konteks): HTMLElement[] {

@@ -88,6 +88,10 @@ try {
   await tab.locator('[data-bekal="penawar"]').click();
   await sampai('bekal masuk tas', () => tab.evaluate(() => Object.values(window.uji.sesi.tim.pemain)[0].bekal[9] === 'penawar'));
   await utuh('meja-peta-penuh');
+  // Keterangan bawaannya lebih panjang daripada keterangan satu bekal.
+  await tab.mouse.move(4, 300);
+  await tab.locator('.meja-peta .tutup').focus();
+  await utuh('meja-peta-penuh-lagi');
   await tutup();
   lolos('Meja Peta tetap utuh saat semua wilayah, kutukan, dan bekal terbuka');
 
@@ -116,7 +120,7 @@ try {
 
   // Bangunan yang belum ada di markas baru dipasang langsung ke simulasi.
   await ubah(`for (const b of Object.keys(m.bahan)) m.bahan[b] = 150; m.jiwa = 900; m.ikan = 2; m.bekal = { potionNyawa: 6 };
-    const s = window.uji.sesi.simulasi; [['alkimia', -8], ['bengkel', -12], ['altarJiwa', -16]].forEach(([jenis, x], i) => { const p = { n: 9000 + i, jenis, x, y: 0, z: 8, putar: 0, isi: 999 }; s.markas.bangunan.semua.set(p.n, p); window.uji.sesi.bangunan.semua.set(p.n, p); m.bangunan[jenis] = 3; });`);
+    const s = window.uji.sesi.simulasi; [['alkimia', -8], ['bengkel', -12], ['altarJiwa', -16], ['gudang', 8], ['kebun', 18]].forEach(([jenis, x], i) => { const p = { n: 9000 + i, jenis, x, y: 0, z: 8, putar: 0, isi: 999 }; s.markas.bangunan.semua.set(p.n, p); window.uji.sesi.bangunan.semua.set(p.n, p); m.bangunan[jenis] = jenis === 'gudang' ? 2 : 3; });`);
   const markas = () => tab.evaluate(() => structuredClone(window.uji.sesi.tim.markas));
   const olahan = () => tab.evaluate(() => window.uji.adegan.olahan?.grup.children.length ?? 0);
 
@@ -153,6 +157,52 @@ try {
   await tutup();
   lolos('Meja Alkimia, Bengkel, dan Altar Jiwa utuh dan berfungsi');
 
+  await pakai('gudang', 'Gudang');
+  await utuh('gudang');
+  assert.equal(await tab.locator('.papan-tingkat .berlaku b').textContent(), 'Kapasitas 900');
+  await tutup();
+  await pakai('kebun', 'Kebun');
+  await utuh('kebun');
+  await tutup();
+  lolos('Gudang dan Kebun memakai papan tingkat dengan cara yang sama');
+
+  // Chat dari layar bangunan harus terbaca, dan teks besar tidak boleh memotong apa pun.
+  await pakai('dapur', 'Dapur');
+  await tab.locator('.meja-kerja').waitFor();
+  await tab.keyboard.press('t');
+  await tab.keyboard.type('Sudah siap?');
+  await tab.keyboard.press('Enter');
+  await sampai('chat terkirim', async () => (await tab.locator('.obrolan li').last().textContent()).includes('Sudah siap?'));
+  const latar = await tab.locator('.obrolan li').last().evaluate((u) => getComputedStyle(u).backgroundColor);
+  assert(!/, 0\)$/.test(latar), 'chat tidak punya latar di atas layar bangunan');
+  await tutup();
+  const teks = (n) => tab.evaluate((n) => {
+    window.uji.pengaturan.teks = n;
+    window.uji.terapkan();
+  }, n);
+  await teks(1.4);
+  for (const [jenis, nama] of [['mejaPeta', 'Meja Peta'], ['arsip', 'Arsip'], ['bengkel', 'Bengkel']]) {
+    await pakai(jenis, nama);
+    await utuh(`${jenis}-teks-besar`);
+    await tutup();
+  }
+  lolos('chat terbaca di atas layar bangunan, dan semuanya tetap utuh dengan teks 140%');
+
+  const fps = (ya) => tab.evaluate((ya) => {
+    window.uji.pengaturan.panelFps = ya;
+    window.uji.terapkan();
+  }, ya);
+  await teks(1);
+  await fps(true);
+  await pakai('mejaPeta', 'Meja Peta');
+  await utuh('meja-peta-fps');
+  const [panel, tombolTutup] = await Promise.all([tab.locator('.panel-fps').boundingBox(), tab.locator('.meja-peta .tutup').boundingBox()]);
+  assert(panel.y + panel.height <= tombolTutup.y, 'panel FPS menutupi tombol Tutup');
+  await tutup();
+  await fps(false);
+  await teks(1.4);
+  lolos('panel FPS tidak menutupi layar bangunan');
+
   await tab.evaluate(() => (window.uji.kendali.paksaAktif = true));
   await tab.keyboard.press('b');
   const buku = tab.locator('.buku-rancangan');
@@ -166,6 +216,7 @@ try {
   assert(kotak.x > 0 && kotak.x + kotak.width < LAYAR.width / 2 - 40 && kotak.y + kotak.height < LAYAR.height, 'buku rancangan menutupi titik bidik atau keluar dari layar');
   await tab.keyboard.press('b');
   await buku.waitFor({ state: 'hidden' });
+  await teks(1);
   lolos('buku rancangan di tangan kiri tidak menutupi titik bidik');
 
   // Berangkat selagi layarnya terbuka: di dungeon, kameranya langsung berada di mata pemain.
@@ -178,6 +229,22 @@ try {
     return window.uji.adegan.dekat === 0 && Math.hypot(k.x - p.x, k.z - p.z) < 0.5;
   }), 5_000);
   lolos('berangkat dari Meja Peta tidak meninggalkan kamera di markas');
+
+  // Kursor terkunci selama bergerak, jadi peta dan panel tim tidak bisa digulir dan harus muat.
+  await tab.keyboard.press('m');
+  await tab.locator('.peta-kini').waitFor();
+  const muat = (pilih) => tab.locator(pilih).evaluate((u) => {
+    const r = u.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight && u.scrollHeight <= u.clientHeight + 2;
+  });
+  assert(await muat('.peta-kini'), 'peta cabang terpotong');
+  await tab.screenshot({ path: `${FOLDER_GAMBAR}/bangunan-peta-cabang.png` });
+  await tab.keyboard.press('m');
+  await tab.keyboard.down('Tab');
+  await tab.locator('.panel-tim').waitFor();
+  assert(await muat('.panel-tim'), 'panel tim terpotong');
+  await tab.keyboard.up('Tab');
+  lolos('peta cabang dan panel tim muat tanpa digulir');
 
   assert.deepEqual(tab.salah.filter((s) => !/ReadPixels|Simpanan ditolak/.test(s)), []);
   lolos('tidak ada galat di konsol');

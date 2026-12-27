@@ -32,6 +32,9 @@ const kotak = (warna: number, l: number, t: number, d: number, x: number, bawah:
   olah(new BoxGeometry(l, t, d), { warna, goyang: o.goyang ?? 0.012, ragam: 0.24, putar: o.putar, posisi: [x, bawah + t / 2, z] });
 const tiang = (warna: number, r: number, t: number, x: number, bawah: number, z: number, sisi = 7, atas = r): BufferGeometry =>
   olah(new CylinderGeometry(atas, r, t, sisi), { warna, goyang: r * 0.1, ragam: 0.24, posisi: [x, bawah + t / 2, z] });
+/** Ring besi di luar papan tong yang berjari-jari `r`. Papannya tidak rata, jadi ringnya sedikit lebih besar. */
+const ringTong = (r: number, x: number, bawah: number, z: number, sisi: number): BufferGeometry =>
+  olah(new CylinderGeometry(r * 1.13, r * 1.13, 0.065, sisi), { warna: BESI, goyang: 0.004, ragam: 0.24, posisi: [x, bawah + 0.0325, z] });
 const bongkah = (warna: number, r: number, x: number, y: number, z: number, skala: Sudut = [1, 1, 1]): BufferGeometry =>
   olah(new IcosahedronGeometry(r, 1), { warna, goyang: r * 0.12, skala, posisi: [x, y, z] });
 
@@ -136,7 +139,7 @@ export function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
         bongkah(0x9a6a3a, 0.11, 0.2, 0.96, 0.18, [1.3, 0.7, 0.9]), bongkah(0x9a6a3a, 0.09, -0.78, 0.95, 0.2, [1.2, 0.7, 1]),
       ];
       if (tingkat > 1) g.push(kotak(KAYU_GELAP, 1.8, 0.06, 0.06, 0, 2, 0.25), kotak(KAYU_GELAP, 0.08, 2.05, 0.08, -0.88, 0, 0.25), ...[-0.6, -0.3, 0].map((x, i) => (i % 2 ? bongkah(0x7a3a2c, 0.1, x, 1.8, 0.25, [0.7, 1.7, 0.7]) : olah(new ConeGeometry(0.09, 0.3, 6), { warna: DAUN, putar: [Math.PI, 0, 0], posisi: [x, 1.84, 0.25] }))));
-      if (tingkat > 2) g.push(tiang(KAYU, 0.28, 0.75, -0.6, 0, 0.75, 9), tiang(BESI, 0.29, 0.06, -0.6, 0.5, 0.75, 9), tiang(KAYU, 0.24, 0.6, 0.1, 0, 0.8, 9), kotak(KUNINGAN, 0.4, 0.05, 0.3, 0.35, 0.9, 0.2));
+      if (tingkat > 2) g.push(tiang(KAYU, 0.28, 0.75, -0.6, 0, 0.75, 9), ringTong(0.28, -0.6, 0.5, 0.75, 9), tiang(KAYU, 0.24, 0.6, 0.1, 0, 0.8, 9), kotak(KUNINGAN, 0.4, 0.05, 0.3, 0.35, 0.9, 0.2));
       return g;
     }
     case 'alkimia': {
@@ -162,7 +165,7 @@ export function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
       return g;
     }
     case 'gudang': {
-      const g = [...papan(KAYU, 1.8, 1.35, 0.1, 0, 0, -0.75, 6), kotak(KAYU, 0.1, 1.35, 1.5, -0.85, 0, 0), kotak(KAYU, 0.1, 1.35, 1.5, 0.85, 0, 0), kotak(KAYU_GELAP, 1.9, 0.12, 1.75, 0, 1.4, 0), kotak(KAYU, 0.7, 0.6, 0.6, -0.4, 0, 0.3), kotak(KAYU, 0.55, 0.45, 0.5, -0.4, 0.6, 0.25), tiang(KAYU, 0.28, 0.8, 0.42, 0, 0.35, 9), tiang(BESI, 0.29, 0.06, 0.42, 0.2, 0.35, 9), tiang(BESI, 0.29, 0.06, 0.42, 0.55, 0.35, 9)];
+      const g = [...papan(KAYU, 1.8, 1.35, 0.1, 0, 0, -0.75, 6), kotak(KAYU, 0.1, 1.35, 1.5, -0.85, 0, 0), kotak(KAYU, 0.1, 1.35, 1.5, 0.85, 0, 0), kotak(KAYU_GELAP, 1.9, 0.12, 1.75, 0, 1.4, 0), kotak(KAYU, 0.7, 0.6, 0.6, -0.4, 0, 0.3), kotak(KAYU, 0.55, 0.45, 0.5, -0.4, 0.6, 0.25), tiang(KAYU, 0.28, 0.8, 0.42, 0, 0.35, 9), ringTong(0.28, 0.42, 0.2, 0.35, 9), ringTong(0.28, 0.42, 0.55, 0.35, 9)];
       if (tingkat > 1) g.push(kotak(KAYU, 0.8, 0.5, 0.7, -0.35, 1.52, -0.2, { putar: [0, 0.15, 0] }), bongkah(0x8a7a55, 0.32, 0.45, 1.75, 0.05, [1, 0.8, 0.9]));
       if (tingkat > 2) g.push(kotak(KUNINGAN, 0.62, 0.45, 0.45, 0.4, 1.52, -0.45), kotak(BESI, 0.66, 0.06, 0.49, 0.4, 1.7, -0.45), bongkah(0x8a7a55, 0.3, -0.35, 2.25, -0.2, [1.1, 0.8, 0.9]), tiang(KAYU, 0.22, 0.6, 0.42, 0.8, 0.35, 9));
       return g;
@@ -234,7 +237,7 @@ export function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
       ];
       for (let i = 0; i < 4; i++) g.push(tiang(KAYU, 0.24, 0.45, Math.cos(i * 1.57 + 0.78) * 1.25, 0, Math.sin(i * 1.57 + 0.78) * 1.25, 8));
       for (let i = 0; i < 6; i++) g.push(tiang(i % 2 ? 0x5a7a4a : 0x8a4a2c, 0.07, 0.26, -1.8 + i * 0.7, 1.1, -2.5, 6));
-      g.push(tiang(KAYU, 0.35, 0.95, -2.3, 0, -1.5, 10), tiang(BESI, 0.36, 0.06, -2.3, 0.65, -1.5, 10), batangLilin(0.18, 0.05).translate(0, 1.1, -2.5), batangLilin(0.12, 0.05).translate(-0.45, 0.8, -0.35));
+      g.push(tiang(KAYU, 0.35, 0.95, -2.3, 0, -1.5, 10), ringTong(0.35, -2.3, 0.65, -1.5, 10), batangLilin(0.18, 0.05).translate(0, 1.1, -2.5), batangLilin(0.12, 0.05).translate(-0.45, 0.8, -0.35));
       return g;
     }
     case 'papanKapak': {
@@ -256,7 +259,7 @@ export function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
     case 'meja':
       return [...mejaKayu(1.1, 0.7, 0.75), tiang(KUNINGAN, 0.05, 0.12, 0.25, 0.75, 0.1, 7), bongkah(0x9a6a3a, 0.09, -0.2, 0.8, 0, [1.3, 0.7, 1])];
     case 'tong':
-      return [tiang(KAYU, 0.33, 0.95, 0, 0, 0, 11), tiang(BESI, 0.345, 0.07, 0, 0.18, 0, 11), tiang(BESI, 0.345, 0.07, 0, 0.7, 0, 11), tiang(KAYU_GELAP, 0.29, 0.02, 0, 0.945, 0, 11)];
+      return [tiang(KAYU, 0.33, 0.95, 0, 0, 0, 11), ringTong(0.33, 0, 0.18, 0, 11), ringTong(0.33, 0, 0.7, 0, 11), tiang(KAYU_GELAP, 0.29, 0.02, 0, 0.945, 0, 11)];
     case 'peti':
       return [kotak(KAYU, 0.78, 0.58, 0.58, 0, 0, 0), ...[-0.34, 0.34].map((x) => kotak(KAYU_GELAP, 0.09, 0.6, 0.62, x, 0, 0)), kotak(KAYU_GELAP, 0.8, 0.07, 0.62, 0, 0.54, 0)];
     case 'obor':

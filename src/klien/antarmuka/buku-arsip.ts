@@ -19,7 +19,7 @@ type Isi = IdPerlengkapan | IdKostum | null;
 const BARIS = 7;
 const LAMA_BALIK = 480;
 const PUTAR = 0.7;
-const GAMBAR = { lebar: 420, tinggi: 250, kecil: 96 };
+const GAMBAR = { lebar: 600, tinggi: 357, kecil: 128 };
 
 /** Buku besar di mimbar. Halaman kiri berisi daftar, dan halaman kanan satu catatan. */
 export class BukuArsip implements Halaman {
@@ -39,6 +39,8 @@ export class BukuArsip implements Halaman {
   private lembar = 0;
   private readonly pilih: Record<Pita, Isi> = { senjata: null, armor: null, kostum: null };
   private sudut = 0;
+  /** Sebelum memilih sendiri, yang terbuka adalah kostum yang sedang dipakai. */
+  private kostumDilihat = false;
   /** Level dan rarity catatan yang terbuka, untuk mengetahui kapan capnya baru ditekan. */
   private cap = '';
 
@@ -77,6 +79,7 @@ export class BukuArsip implements Halaman {
 
   private terpilih(): Isi | undefined {
     const isi = this.daftar(this.bab);
+    if (this.bab === 'kostum' && !this.kostumDilihat) return isi.length ? this.dipakai() : undefined;
     return isi.includes(this.pilih[this.bab]) ? this.pilih[this.bab] : isi[0];
   }
 
@@ -144,6 +147,7 @@ export class BukuArsip implements Halaman {
     if (i === lalu) return;
     this.balik(isi.indexOf(i) > isi.indexOf(lalu ?? null), () => {
       this.pilih[this.bab] = i;
+      if (this.bab === 'kostum') this.kostumDilihat = true;
       this.sudut = 0;
       this.susun();
     });

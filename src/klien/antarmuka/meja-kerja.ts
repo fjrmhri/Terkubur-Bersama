@@ -1,4 +1,5 @@
-import { bisaBuat, cukup, kapasitas } from '../../bersama/simpanan';
+import type { Bahan } from '../../data/bahan';
+import { bisaBuat, cukup, kapasitas, type Markas } from '../../bersama/simpanan';
 import { dataBekal, ID_BEKAL, type IdBekal } from '../../data/bekal';
 import { BANGUNAN, IKAN_JADI_MAKANAN, MAKAN_BERSAMA } from '../../data/markas';
 import { WARNA_BEKAL } from '../../data/tampilan';
@@ -25,6 +26,7 @@ export class MejaKerja implements Halaman {
   private readonly sisi = el('div', { class: 'perjamuan' });
   private readonly resep: readonly IdBekal[];
   private punya: Partial<Record<IdBekal, number>> | null = null;
+  private bahan: Markas['bahan'] | null = null;
   private kenyang = 0;
   private barusanMakan = false;
 
@@ -38,12 +40,15 @@ export class MejaKerja implements Halaman {
   atur(k: Konteks): void {
     this.papan.atur(k);
     this.tingkat.atur(k);
-    const { bekal, makan } = k.markas;
+    const { bekal, makan, bahan } = k.markas;
     const dulu = this.punya;
+    // Bekal yang dikembalikan teman ke rak juga menambah persediaan, tetapi tidak memakai bahan.
+    const terpakai = (b: IdBekal) => Object.keys(dataBekal(b).resep).some((n) => bahan[n as Bahan] < (this.bahan?.[n as Bahan] ?? 0));
     this.punya = Object.fromEntries(this.resep.map((b) => [b, bekal[b] ?? 0]));
     isiUlang(this.tali, ...this.resep.map((b, i) => this.kartu(b, i, k)));
     // Yang dibuat teman juga terlihat, karena dibaca dari isi gudangnya.
-    if (dulu) for (const b of this.resep) if ((bekal[b] ?? 0) > dulu[b]!) this.jadi(b, (bekal[b] ?? 0) - dulu[b]!);
+    if (dulu) for (const b of this.resep) if ((bekal[b] ?? 0) > dulu[b]! && terpakai(b)) this.jadi(b, (bekal[b] ?? 0) - dulu[b]!);
+    this.bahan = { ...bahan };
     if (this.di !== 'dapur') return;
     if (dulu && makan > this.kenyang) {
       this.barusanMakan = true;
@@ -70,9 +75,10 @@ export class MejaKerja implements Halaman {
     this.olah({ jenis: 'buat', resep: dataBekal(b).resep, warna: WARNA_BEKAL[b] });
     const kartu = this.tali.querySelector(`[data-resep="${b}"]`);
     if (!kartu || kurangiGerak()) return;
-    const [dari, ke, alas] = [this.pusat, kartu, this.unsur].map((u) => u.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    const [dari, ke, alas] = [this.pusat, kartu, this.unsur.parentElement ?? this.unsur].map((u) => u.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
     const hasil = el('span', { class: 'hasil-olah', 'aria-hidden': 'true' }, ikonBekal(b), `+${banyak}`);
-    this.unsur.append(hasil);
+    // Di luar layarnya, supaya letaknya tidak ikut diperkecil bersama isinya.
+    (this.unsur.parentElement ?? this.unsur).append(hasil);
     const di = (r: DOMRect, y: number, skala: number) => `translate(${r.left + r.width / 2 - alas.left}px, ${r.top + r.height * y - alas.top}px) translate(-50%, -50%) scale(${skala})`;
     void hasil.animate([
       { transform: di(dari, 0.62, 0.4), opacity: 0 }, { transform: di(dari, 0.3, 1.25), opacity: 1, offset: 0.4 }, { transform: di(dari, 0.26, 1.2), opacity: 1, offset: 0.6 }, { transform: di(ke, 0.3, 0.6), opacity: 0.2 },
