@@ -1,3 +1,4 @@
+import type { IdBekal } from './bekal';
 import type { IdPotongan } from './markas';
 export const MUTU = ['rendah', 'sedang', 'tinggi', 'ultra'] as const;
 export type Mutu = (typeof MUTU)[number];
@@ -53,12 +54,31 @@ export const MENDEKAT = { lama: 0.6, kembali: 0.35 } as const;
 /**
  * Letak mata dan titik yang dilihat, dalam koordinat bangunannya. Sisi depannya +z.
  * Meja yang bisa didatangi dari dua arah memakai sisi tempat pemain berdiri.
+ * `redup` mengurangi cahaya lentera, karena kertas di dekat mata terlalu silau.
  */
-export const PANDANG_BANGUNAN: Partial<Record<IdPotongan, { mata: Titik; lihat: Titik; duaSisi?: true }>> = {
-  mejaPeta: { mata: [0, 2.05, 0.5], lihat: [0, 0.9, 0.02], duaSisi: true },
-  arsip: { mata: [0, 1.95, 1.05], lihat: [0, 1.04, 0.3] },
+export const PANDANG_BANGUNAN: Partial<Record<IdPotongan, { mata: Titik; lihat: Titik; redup: number; duaSisi?: true }>> = {
+  mejaPeta: { mata: [0, 2.05, 0.5], lihat: [0, 0.9, 0.02], redup: 0.8, duaSisi: true },
+  arsip: { mata: [0, 1.95, 1.05], lihat: [0, 1.04, 0.3], redup: 0.8 },
+  dapur: { mata: [-0.2, 2.12, 0.86], lihat: [-0.2, 1.22, -0.16], redup: 0.1 },
+  alkimia: { mata: [-0.2, 1.78, 0.95], lihat: [-0.2, 1.52, -0.1], redup: 0.25 },
+  bengkel: { mata: [-0.3, 1.95, 1.05], lihat: [-0.3, 1.55, 0], redup: 0.05 },
+  altarJiwa: { mata: [0, 1.95, 1.7], lihat: [0, 1.86, 0], redup: 0.2 },
 };
 type Titik = readonly [x: number, y: number, z: number];
+
+/** Tempat bahan masuk, dalam koordinat bangunannya, lebar isinya, dan warna awalnya. */
+export const TITIK_OLAH = {
+  dapur: { titik: [-0.35, 1.2, -0.16], jari: 0.3, warna: 0x7a4a2c },
+  alkimia: { titik: [-0.5, 1.45, -0.1], jari: 0.176, warna: 0x9fc3a0 },
+  bengkel: { titik: [-0.45, 1.27, 0.05], jari: 0.1, warna: 0 },
+  altarJiwa: { titik: [0, 1.24, 0], jari: 0.2, warna: 0 },
+} as const satisfies Partial<Record<IdPotongan, { titik: Titik; jari: number; warna: number }>>;
+export type TempatOlah = keyof typeof TITIK_OLAH;
+/** Warna kuah atau ramuan saat bekal ini dibuat. */
+export const WARNA_BEKAL: Record<IdBekal, number> = {
+  potionNyawa: 0xb5332a, potionSenyap: 0x4a6a9a, potionAmarah: 0xd07a28, penawar: 0x6f9a4a, rotiAsap: 0xc08a4a, supTulang: 0xc9b98a,
+  kitReparasi: 0x8a8f96, obor: 0xd08a3a, masker: 0x6a8a5a, sepatuBot: 0x7a5234, loncengPengalih: 0xb08a3a, minyakPelapis: 0x9a8a3a, jubahBulu: 0x9a8a78, jimat: 0x9a4fd0,
+};
 
 /** Bara dan debu di sekitar api. Hanya tampil kalau jatah percikannya cukup, supaya efek tempur tidak tergusur. */
 export const UDARA_API = {

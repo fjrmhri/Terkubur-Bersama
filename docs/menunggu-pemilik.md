@@ -11,7 +11,7 @@ git fetch
 ```
 
 ```bat
-git switch tahap-9-rilis
+git switch tahap-10f-dapur
 ```
 
 ```bat
@@ -26,13 +26,18 @@ npm run bangun
 npx wrangler deploy
 ```
 
-Semua pemain harus membuka alamat yang sama setelah pemasangan ini. Permainan di itch.io harus ikut diganti, caranya ada di bagian "Merilis ke itch.io" di `docs/catatan-uji.md`.
+Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memuat ulang halamannya setelah pemasangan ini. Permainan di itch.io harus ikut diganti, caranya ada di bagian "Merilis ke itch.io" di `docs/catatan-uji.md`.
 
 ## 2. Uji main
 
 - [ ] Empat orang di jaringan berbeda bermain 15 menit tanpa putus. Ini satu-satunya syarat Tahap 1 dan Tahap 9 yang belum bisa dibuktikan.
 - [ ] Satu ekspedisi berempat dari markas sampai bos wilayah 1 tanpa kesalahan yang menghentikan permainan.
-- [ ] FPS di laptop paling lemah, di markas dan di setiap wilayah. Sebelumnya 40. Coba juga dengan pengaturan "Ketajaman otomatis" dimatikan.
+- [ ] FPS di laptop paling lemah, di markas dan di setiap wilayah. Sebelumnya 30 sampai 40. Nyalakan "Tampilkan FPS" di Pengaturan, lalu catat angkanya untuk mutu Rendah dan Sedang dengan laptop dicas. Targetnya 60 di mutu Rendah.
+- [ ] Mutu yang dipilih otomatis saat pertama kali dibuka terasa cocok untuk komputernya.
+- [ ] Mutu Tinggi dan Ultra di PC berkartu grafis kuat.
+- [ ] Api unggun masih terdengar seperti hujan atau tidak. Yang bisa diukur di cloud hanya frekuensi dan jumlah letupannya.
+- [ ] Senjata melayang, efek keenam tanda, dan mata monster tidak menutupi pandangan saat bertarung.
+- [ ] Layar Meja Peta, Arsip, Dapur, dan mode bangun nyaman dipakai, juga saat beberapa pemain membukanya bersamaan.
 - [ ] Host menutup tab di tengah dungeon, dan permainan berlanjut di jaringan yang berbeda.
 - [ ] Menjadi hantu, dihidupkan lagi, dan kalah bersama.
 - [ ] Mekanik diam di Tambang Beku dengan voice sungguhan. Batasnya 3,2 meter. Kalau suara ruangan sering dianggap bersuara, angkanya perlu naik.
@@ -46,16 +51,16 @@ Semua pemain harus membuka alamat yang sama setelah pemasangan ini. Permainan di
 | Keputusan | Rekomendasi | Alasan |
 | --- | --- | --- |
 | Senjata jarak jauh 33% sampai 99% lebih cepat dari rata-rata saat bermain sendirian | Putuskan setelah uji main | Pemain buatan membidik menembus kabut, manusia tidak. Di dalam tim selisihnya paling besar 12% |
-| Batas 1.500 potongan markas | Pertahankan kalau FPS cukup, turunkan ke 1.000 kalau tidak | Markas penuh menggambar 267.070 segitiga, di atas target 150.000 |
+| Batas 1.500 potongan markas | Pertahankan kalau FPS cukup, turunkan ke 1.000 kalau tidak | Markas penuh menggambar 267.866 segitiga, di atas target 150.000 |
 | Musik dan bunyi buatan rumus | Dengarkan dulu, ganti hanya yang mengganggu | Tidak butuh berkas dan lisensi, tetapi kualitasnya belum dinilai telinga manusia |
 | Nama pembuat di halaman kredit | Sesuaikan di `src/data/kredit.ts` | Sekarang tertulis `fjrmhri` |
 | Semua butir ASUMSI di `docs/catatan-keputusan.md` | Baca bagian yang terasa aneh saat bermain | Dipilih karena desain tidak menjawabnya |
 
 ## 4. Menggabungkan PR
 
-PR #2 sampai #14 bertumpuk, dan PR #14 memuat semuanya.
+PR #2 sampai #21 bertumpuk, dan PR #21 memuat semuanya.
 
-1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #14, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
+1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #21, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
 
 Kalau lebih suka memeriksa per tahap, gabungkan berurutan dari PR #2 dengan pilihan yang sama.

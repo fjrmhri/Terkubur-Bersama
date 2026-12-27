@@ -1,17 +1,20 @@
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
-import { batasUpgrade, biayaTingkat, bisaBuat, cukup, hargaUpgrade, kapasitas, type Markas } from '../../bersama/simpanan';
-import { dataBekal, ID_BEKAL, type IdBekal } from '../../data/bekal';
+import { biayaTingkat, cukup, kapasitas, type Markas } from '../../bersama/simpanan';
+import { dataBekal, ID_BEKAL } from '../../data/bekal';
 import {
-  BANGUNAN, dataPotongan, ID_UPGRADE, IKAN_JADI_MAKANAN, MAKAN_BERSAMA, TINGKAT_MAKS, UPGRADE, type IdBangunan, type IdPotongan, type IdSantai,
+  BANGUNAN, dataPotongan, TINGKAT_MAKS, type IdBangunan, type IdPotongan, type IdSantai,
 } from '../../data/markas';
 import { hargaPedagang } from '../jaringan/ekspedisi';
+import type { KejadianOlah } from '../dunia/olahan';
 import type { AksiTim } from '../jaringan/simulasi';
 import { bilangan, biaya, daftarBahan, teksBahan } from './biaya';
+import { AltarJiwa } from './altar-jiwa';
 import { BukuArsip } from './buku-arsip';
 import type { Halaman, Pemotret } from './halaman';
 import { ikonBekal } from './ikon';
 import { layarArena, layarKedai } from './layar-santai';
+import { MejaKerja } from './meja-kerja';
 import { MejaPeta } from './meja-peta';
 import { el, tombol } from './unsur';
 
@@ -27,9 +30,13 @@ export interface Konteks {
 }
 
 /** Bangunan yang layarnya berupa bendanya sendiri. */
-const HALAMAN: Partial<Record<JenisLayar, (tutup: () => void) => Halaman>> = {
+const HALAMAN: Partial<Record<JenisLayar, (tutup: () => void, olah: (k: KejadianOlah) => void) => Halaman>> = {
   mejaPeta: (tutup) => new MejaPeta(tutup),
   arsip: (tutup) => new BukuArsip(tutup),
+  dapur: (tutup, olah) => new MejaKerja('dapur', tutup, olah),
+  alkimia: (tutup, olah) => new MejaKerja('alkimia', tutup, olah),
+  bengkel: (tutup, olah) => new MejaKerja('bengkel', tutup, olah),
+  altarJiwa: (tutup, olah) => new AltarJiwa(tutup, olah),
 };
 
 /** Satu layar untuk setiap bangunan, kedai, arena, dan Pedagang di dungeon. */
@@ -42,6 +49,8 @@ export class LayarMarkas {
   /** Kamera dipindahkan seketika, karena pemain tidak mau menunggu. */
   onLangsung: () => void = () => {};
   potret: Pemotret = () => {};
+  /** Yang baru dibuat atau dibeli, supaya terlihat di bangunannya. */
+  olah: (k: KejadianOlah) => void = () => {};
   private jenis: JenisLayar | null = null;
   private konteks: Konteks | null = null;
   private halaman: Halaman | null = null;
@@ -77,7 +86,7 @@ export class LayarMarkas {
     this.jenis = jenis;
     if (jenis === 'kedai') this.onAksi({ a: 'kedai', lakukan: 'ikut' });
     this.unsur.hidden = false;
-    this.halaman = HALAMAN[jenis]?.(() => this.tutup()) ?? null;
+    this.halaman = HALAMAN[jenis]?.(() => this.tutup(), (k) => this.olah(k)) ?? null;
     this.unsur.classList.toggle('benda', !!this.halaman);
     this.unsur.classList.toggle('mendekat', jeda > 0);
     this.unsur.replaceChildren();
@@ -167,10 +176,6 @@ export class LayarMarkas {
 
   private badan(jenis: JenisLayar, k: Konteks): (HTMLElement | false)[] {
     switch (jenis) {
-      case 'altarJiwa': return altar(k);
-      case 'dapur': return [...dapur(k), resep('dapur', k)];
-      case 'alkimia':
-      case 'bengkel': return [resep(jenis, k)];
       case 'arena': return layarArena(k);
       case 'kedai': return layarKedai(k);
       case 'pedagang': return pedagang(k);
@@ -188,44 +193,6 @@ function kaki(id: IdBangunan, { markas: m, lakukan }: Konteks): HTMLElement {
   if (kini >= TINGKAT_MAKS) return el('footer', {}, daftar, el('p', { class: 'redup' }, 'Sudah di tingkat tertinggi.'));
   const harga = biayaTingkat(id, kini + 1);
   return el('footer', {}, daftar, el('div', { class: 'sebaris' }, tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id }), { bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga)));
-}
-
-function resep(di: IdBangunan, { markas: m, lakukan }: Konteks): HTMLElement {
-  return el('ul', { class: 'para-resep' }, ...ID_BEKAL.filter((b) => dataBekal(b).buat.di === di).map((b: IdBekal) => {
-    const d = dataBekal(b);
-    const buka = bisaBuat(m, b);
-    return el('li', { class: buka ? '' : 'terkunci', 'data-resep': b }, ikonBekal(b),
-      el('span', { class: 'isi-resep' }, el('b', {}, d.nama, el('span', { class: 'redup' }, ` punya ${m.bekal[b] ?? 0}`)), el('small', {}, d.efek), buka ? biaya(m, d.resep) : el('span', { class: 'redup kecil' }, `Butuh tingkat ${d.buat.tingkat}`)),
-      ...(buka ? [1, 5].map((n) => tombol(`Buat ${n}`, () => lakukan({ a: 'racik', id: b, banyak: n }), { kecil: true, bisa: cukup(m, d.resep, n) })) : []),
-    );
-  }));
-}
-
-function dapur({ markas: m, lakukan }: Konteks): HTMLElement[] {
-  const nyawa = MAKAN_BERSAMA.nyawa[m.bangunan.dapur]!;
-  const persen = Math.round(nyawa * 100);
-  const sudah = m.makan >= nyawa;
-  return [el('div', { class: 'dua-kolom' },
-    el('section', {}, el('h3', {}, 'Makan bersama'), el('p', {}, sudah ? `Tim sudah kenyang. Nyawa +${Math.round(m.makan * 100)}% di ekspedisi berikutnya.` : `Nyawa seluruh tim +${persen}% di ekspedisi berikutnya.`),
-      el('div', { class: 'sebaris' }, tombol('Makan bersama', () => lakukan({ a: 'makan' }), { bisa: !sudah && cukup(m, MAKAN_BERSAMA.biaya) }), biaya(m, MAKAN_BERSAMA.biaya))),
-    el('section', {}, el('h3', {}, 'Ikan'), el('p', {}, m.ikan ? `Ada ${m.ikan} ikan dari kolam.` : 'Belum ada ikan. Memancinglah di kolam.'),
-      el('div', { class: 'sebaris' }, tombol('Masak satu ikan', () => lakukan({ a: 'masakIkan' }), { bisa: m.ikan > 0 && m.bahan.makanan + IKAN_JADI_MAKANAN <= kapasitas(m) }), el('span', { class: 'redup' }, `Menjadi ${IKAN_JADI_MAKANAN} bahan makanan`))),
-  )];
-}
-
-function altar({ markas: m, lakukan }: Konteks): HTMLElement[] {
-  return [
-    el('p', { class: 'redup' }, 'Upgrade dibeli dengan Jiwa dan berlaku untuk seluruh tim.'),
-    el('ul', { class: 'para-resep' }, ...ID_UPGRADE.map((u) => {
-      const { nama, efek, maks } = UPGRADE[u];
-      const kini = m.upgrade[u];
-      const harga = hargaUpgrade(u, kini + 1);
-      const batas = batasUpgrade(m, u);
-      return el('li', {}, el('span', { class: 'tingkat-jiwa', 'aria-label': `Tingkat ${kini} dari ${maks}` }, `${kini}/${maks}`),
-        el('span', { class: 'isi-resep' }, el('b', {}, nama), el('small', {}, `${efek} per tingkat`)),
-        kini >= maks ? el('span', { class: 'redup' }, 'Penuh') : kini >= batas ? el('span', { class: 'redup kecil' }, 'Butuh Altar Jiwa tingkat berikutnya') : tombol(`${bilangan(harga)} Jiwa`, () => lakukan({ a: 'upgrade', id: u }), { kecil: true, bisa: m.jiwa >= harga }));
-    })),
-  ];
 }
 
 function pedagang({ tim, id, lakukan }: Konteks): HTMLElement[] {

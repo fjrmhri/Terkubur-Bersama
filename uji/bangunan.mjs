@@ -79,7 +79,7 @@ try {
   lolos('gerakan kamera bisa dipotong dengan E');
 
   // Keadaan terpadat: semua wilayah dan kutukan terbuka, tas penuh, dan semua jenis bekal ada.
-  await ubah(`m.wilayah = 5; m.tamat = 5; for (const b of ['potionNyawa', 'potionSenyap', 'potionAmarah', 'penawar', 'rotiAsap', 'supTulang', 'kitReparasi', 'obor', 'masker', 'sepatuBot', 'loncengPengalih', 'minyakPelapis', 'jubahBulu', 'jimat']) m.bekal[b] = 3;
+  await ubah(`m.wilayah = 5; m.tamat = 5; m.bangunan.mejaPeta = 3; m.bangunan.arsip = 3; for (const b of ['potionNyawa', 'potionSenyap', 'potionAmarah', 'penawar', 'rotiAsap', 'supTulang', 'kitReparasi', 'obor', 'masker', 'sepatuBot', 'loncengPengalih', 'minyakPelapis', 'jubahBulu', 'jimat']) m.bekal[b] = 3;
     Object.values(tim.pemain)[0].bekal = ['potionNyawa', 'kitReparasi', 'obor', 'masker', 'loncengPengalih', 'minyakPelapis', 'jubahBulu', 'jimat', 'supTulang', null];`);
   await pakai('mejaPeta', 'Meja Peta');
   await tab.locator('.kutukan [data-kutukan="2"]').click();
@@ -113,6 +113,71 @@ try {
   await utuh('kostum');
   await tutup();
   lolos('buku Arsip dibalik, upgrade dicap, dan kostum dipakai dari halamannya');
+
+  // Bangunan yang belum ada di markas baru dipasang langsung ke simulasi.
+  await ubah(`for (const b of Object.keys(m.bahan)) m.bahan[b] = 150; m.jiwa = 900; m.ikan = 2; m.bekal = { potionNyawa: 6 };
+    const s = window.uji.sesi.simulasi; [['alkimia', -8], ['bengkel', -12], ['altarJiwa', -16]].forEach(([jenis, x], i) => { const p = { n: 9000 + i, jenis, x, y: 0, z: 8, putar: 0, isi: 999 }; s.markas.bangunan.semua.set(p.n, p); window.uji.sesi.bangunan.semua.set(p.n, p); m.bangunan[jenis] = 3; });`);
+  const markas = () => tab.evaluate(() => structuredClone(window.uji.sesi.tim.markas));
+  const olahan = () => tab.evaluate(() => window.uji.adegan.olahan?.grup.children.length ?? 0);
+
+  await pakai('dapur', 'Dapur');
+  await utuh('dapur');
+  const kosong = await olahan();
+  await tab.locator('[data-resep="rotiAsap"] button').first().click();
+  await sampai('bahan jatuh ke kuali', async () => (await olahan()) > kosong);
+  await sampai('bahan habis di kuali', async () => (await olahan()) === kosong);
+  await tab.getByRole('button', { name: 'Makan bersama' }).click();
+  await tab.locator('.mangkuk.terisi').waitFor();
+  assert.equal((await markas()).makan, 0.05);
+  await tab.getByRole('button', { name: 'Masak satu ikan' }).click();
+  await sampai('ikan dimasak', async () => (await markas()).ikan === 1);
+  await tutup();
+  assert.equal(await olahan(), 0, 'isi kuali tertinggal setelah layar ditutup');
+  lolos('Dapur utuh, bahannya jatuh ke kuali, dan mangkuk terisi setelah makan bersama');
+
+  await pakai('alkimia', 'Meja Alkimia');
+  await utuh('alkimia');
+  await tab.locator('[data-resep="penawar"] button').nth(1).click();
+  await sampai('penawar bertambah', async () => (await markas()).bekal.penawar === 5);
+  await tutup();
+  await pakai('bengkel', 'Bengkel');
+  await utuh('bengkel');
+  assert.equal(await tab.locator('.kartu-resep').count(), 8);
+  await tab.locator('[data-resep="jimat"] button').first().click();
+  await sampai('jimat bertambah', async () => (await markas()).bekal.jimat === 1);
+  await tutup();
+  await pakai('altarJiwa', 'Altar Jiwa');
+  await tab.locator('[data-upgrade="tubuhKuat"] button').click();
+  await sampai('lilin menyala', async () => (await tab.locator('[data-upgrade="tubuhKuat"] .nyala').count()) === 1);
+  await utuh('altar');
+  await tutup();
+  lolos('Meja Alkimia, Bengkel, dan Altar Jiwa utuh dan berfungsi');
+
+  await tab.evaluate(() => (window.uji.kendali.paksaAktif = true));
+  await tab.keyboard.press('b');
+  const buku = tab.locator('.buku-rancangan');
+  await buku.waitFor();
+  await tab.keyboard.press('q');
+  await tab.keyboard.press('3');
+  await sampai('halaman Bangunan', async () => (await buku.locator('h3').textContent()) === 'Dapur');
+  await tunggu(500);
+  await tab.screenshot({ path: `${FOLDER_GAMBAR}/bangunan-buku-rancangan.png` });
+  const kotak = await buku.boundingBox();
+  assert(kotak.x > 0 && kotak.x + kotak.width < LAYAR.width / 2 - 40 && kotak.y + kotak.height < LAYAR.height, 'buku rancangan menutupi titik bidik atau keluar dari layar');
+  await tab.keyboard.press('b');
+  await buku.waitFor({ state: 'hidden' });
+  lolos('buku rancangan di tangan kiri tidak menutupi titik bidik');
+
+  // Berangkat selagi layarnya terbuka: di dungeon, kameranya langsung berada di mata pemain.
+  await pakai('mejaPeta', 'Meja Peta');
+  await tab.locator('#berangkat').click();
+  await sampai('dungeon pertama', () => tab.evaluate(() => window.uji.sesi.tim.tempat.jenis === 'dungeon' && !window.uji.sesi.tim.adegan && !window.uji.adegan.mendekat));
+  await tab.locator('.layar-markas').waitFor({ state: 'hidden' });
+  await sampai('kamera di mata pemain', () => tab.evaluate(() => {
+    const [k, p] = [window.uji.adegan.kamera.position, window.uji.sesi.prediksi.kini];
+    return window.uji.adegan.dekat === 0 && Math.hypot(k.x - p.x, k.z - p.z) < 0.5;
+  }), 5_000);
+  lolos('berangkat dari Meja Peta tidak meninggalkan kamera di markas');
 
   assert.deepEqual(tab.salah.filter((s) => !/ReadPixels|Simpanan ditolak/.test(s)), []);
   lolos('tidak ada galat di konsol');

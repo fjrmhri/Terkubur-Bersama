@@ -9,6 +9,7 @@ import { KAPAK } from '../../data/hadiah';
 import { HIASAN, type IdBangunan, type IdPotongan } from '../../data/markas';
 import type { PerubahanBangunan } from '../jaringan/markas';
 import { BAHAN_DASAR, buangSisi, gabung, olah } from './bentuk';
+import { BIBIR_KUALI } from './olahan';
 import { BAHAN_API, batangLilin, kedip, LIDAH_API, type SumberCahaya } from './rupa-ruangan';
 import { kapakLempar } from './rupa-senjata';
 
@@ -60,7 +61,7 @@ const rapat = (potongan: BufferGeometry[], bawah: number): BufferGeometry[] => p
   (Math.abs(n.x) > 0.8 && Math.abs(t.x) < 0.9) || (Math.abs(n.z) > 0.8 && Math.abs(t.z) < 0.9 && t.y < 0.2) || (n.y < -0.8 && t.y < bawah)));
 
 /** Bentuk satu potongan. Bangunan berubah menurut tingkatnya. Sisi depannya menghadap +z. */
-function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
+export function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
   const a: Acak = buatAcak(jenis.length * 97 + tingkat);
   const n = (min: number, maks: number) => min + (maks - min) * a();
   switch (jenis) {
@@ -130,8 +131,9 @@ function bentuk(jenis: IdPotongan, tingkat: number): BufferGeometry[] {
         kotak(BATU, 0.72, 0.5, 0.6, 0.5, 0.9, -0.42, { goyang: 0.015 }), kotak(BATU_GELAP, 0.78, 0.09, 0.66, 0.5, 1.4, -0.42),
         ...Array.from({ length: 4 }, (_, i) => kotak(i % 2 ? BATU : BATU_GELAP, 0.34, 0.24, 0.34, 0.5, 1.49 + i * 0.24, -0.5, { goyang: 0.008 })), kotak(BATU_GELAP, 0.42, 0.07, 0.42, 0.5, 2.45, -0.5),
         kotak(0x120d09, 0.36, 0.3, 0.03, 0.5, 0.95, -0.115),
-        tiang(BESI, 0.2, 0.22, -0.35, 0.9, -0.2, 9, 0.24), bongkah(0x7a4a2c, 0.17, -0.35, 1.1, -0.2, [1, 0.2, 1]),
-        bongkah(0x9a6a3a, 0.12, 0, 0.96, 0.15, [1.3, 0.7, 0.9]), bongkah(0x9a6a3a, 0.1, -0.72, 0.95, 0.1, [1.2, 0.7, 1]),
+        // Kuali bersama, dengan kuahnya sedikit di bawah bibir.
+        tiang(BESI, 0.24, 0.27, -0.35, 0.9, -0.16, 14, 0.32), olah(BIBIR_KUALI(), { warna: BESI, posisi: [-0.35, 1.2, -0.16] }), olah(new CylinderGeometry(0.3, 0.3, 0.02, 16), { warna: 0x7a4a2c, goyang: 0, posisi: [-0.35, 1.18, -0.16] }),
+        bongkah(0x9a6a3a, 0.11, 0.2, 0.96, 0.18, [1.3, 0.7, 0.9]), bongkah(0x9a6a3a, 0.09, -0.78, 0.95, 0.2, [1.2, 0.7, 1]),
       ];
       if (tingkat > 1) g.push(kotak(KAYU_GELAP, 1.8, 0.06, 0.06, 0, 2, 0.25), kotak(KAYU_GELAP, 0.08, 2.05, 0.08, -0.88, 0, 0.25), ...[-0.6, -0.3, 0].map((x, i) => (i % 2 ? bongkah(0x7a3a2c, 0.1, x, 1.8, 0.25, [0.7, 1.7, 0.7]) : olah(new ConeGeometry(0.09, 0.3, 6), { warna: DAUN, putar: [Math.PI, 0, 0], posisi: [x, 1.84, 0.25] }))));
       if (tingkat > 2) g.push(tiang(KAYU, 0.28, 0.75, -0.6, 0, 0.75, 9), tiang(BESI, 0.29, 0.06, -0.6, 0.5, 0.75, 9), tiang(KAYU, 0.24, 0.6, 0.1, 0, 0.8, 9), kotak(KUNINGAN, 0.4, 0.05, 0.3, 0.35, 0.9, 0.2));

@@ -1,11 +1,13 @@
-import { SEPEREMPAT, tempelKisi, totalIsi, type Bangunan, type Potongan } from '../../bersama/bangun';
+import { SEPEREMPAT, tempelKisi, type Bangunan, type Potongan } from '../../bersama/bangun';
 import type { Markas } from '../../bersama/simpanan';
 import type { Titik3 } from '../../bersama/suara';
 import { namaKode, type NamaTombol } from '../../data/kontrol';
-import { BANGUN, dataHiasan, dataPotongan, golongan, ID_BANGUNAN, ID_HIASAN, ID_SANTAI, ID_STRUKTUR, type IdHiasan, type IdPotongan } from '../../data/markas';
+import { BAHAN, NAMA_BAHAN } from '../../data/bahan';
+import { BANGUN, BANGUNAN, dataHiasan, dataPotongan, golongan, ID_BANGUNAN, ID_HIASAN, ID_SANTAI, ID_STRUKTUR, SANTAI, type IdBangunan, type IdHiasan, type IdPotongan } from '../../data/markas';
 import type { AksiMarkas } from '../jaringan/markas';
-import { biaya } from './biaya';
+import { bilangan } from './biaya';
 import { titikBidik } from './bidik-markas';
+import type { Pemotret } from './halaman';
 import { el } from './unsur';
 
 const KATEGORI: readonly { nama: string; isi: readonly IdPotongan[] }[] = [
@@ -14,6 +16,10 @@ const KATEGORI: readonly { nama: string; isi: readonly IdPotongan[] }[] = [
   { nama: 'Tempat santai', isi: ID_SANTAI },
   { nama: 'Hiasan', isi: ID_HIASAN },
 ];
+/** Potongan dalam satu halaman daftar. */
+const BARIS = 10;
+const SUDUT_GAMBAR = -0.62;
+const FUNGSI = Object.fromEntries([...Object.entries(BANGUNAN), ...Object.entries(SANTAI)].map(([id, d]) => [id, `${d.fungsi}.`])) as Partial<Record<IdPotongan, string>>;
 /** Putaran hiasan setiap kali tombolnya ditekan, dalam langkah 1/24 lingkaran. */
 const PUTAR_HIASAN = 2;
 
@@ -28,6 +34,8 @@ export class ModeBangun {
   private markas: Markas | null = null;
   private sasaran: Potongan | null = null;
   private rancangan: Potongan | null = null;
+  private readonly gambar = el('canvas', { width: '300', height: '190', 'aria-hidden': 'true' });
+  private tergambar = '';
 
   constructor(private readonly tombol: Record<NamaTombol, string>) {}
 
@@ -95,17 +103,37 @@ export class ModeBangun {
     if (r) this.onAksi({ a: 'rancang', jenis: r.jenis, x: r.x, z: r.z, lantai: this.lantai, putar: r.putar });
   }
 
+  /** Menggambar rancangan di halaman kanan. Hanya sekali setiap kali pilihannya berganti. */
+  gerak(potret: Pemotret): void {
+    if (!this.terbuka || !this.markas) return;
+    const { jenis } = this;
+    const tingkat = Math.max(1, golongan(jenis) === 'bangunan' ? this.markas.bangunan[jenis as IdBangunan] : 1);
+    const kunci = `${jenis}:${tingkat}`;
+    if (kunci === this.tergambar) return;
+    this.tergambar = kunci;
+    potret(this.gambar, { potongan: jenis, tingkat }, SUDUT_GAMBAR);
+  }
+
   private tampilkan(): void {
     const m = this.markas!;
     const { jenis, daftar } = this;
     const t = (n: NamaTombol) => el('kbd', {}, namaKode(this.tombol[n]));
-    const sudahAda = golongan(jenis) === 'bangunan' && m.bangunan[jenis as never] > 0;
+    const sudahAda = golongan(jenis) === 'bangunan' && m.bangunan[jenis as IdBangunan] > 0;
+    const kini = daftar.indexOf(jenis);
+    const awal = Math.floor(kini / BARIS) * BARIS;
+    const { nama, biaya: harga } = dataPotongan(jenis);
     this.unsur.replaceChildren(
-      el('p', { class: 'para-kategori' }, t('jurus'), ...KATEGORI.map((k, i) => el('span', { class: i === this.kategori ? 'dipilih' : '' }, k.nama))),
-      el('ul', { class: 'para-potongan' }, ...daftar.map((j, i) => el('li', { class: j === jenis ? 'dipilih' : '' }, i < 10 ? el('kbd', {}, String((i + 1) % 10)) : null, dataPotongan(j).nama))),
-      el('p', { class: 'biaya-potongan' }, sudahAda ? 'Sudah berdiri. Menaruhnya di tempat lain akan memindahkannya.' : el('span', {}, `${totalIsi(jenis)} bahan: `, biaya(m, dataPotongan(jenis).biaya))),
+      el('div', { class: 'buku-rancangan' },
+        el('p', { class: 'para-kategori' }, t('jurus'), ...KATEGORI.map((k, i) => el('span', { class: i === this.kategori ? 'dipilih' : '' }, k.nama))),
+        el('div', { class: 'lembar-daftar' },
+          el('ul', { class: 'para-potongan' }, ...daftar.slice(awal, awal + BARIS).map((j, i) => el('li', { class: j === jenis ? 'dipilih' : '' }, awal + i < 10 ? el('kbd', {}, String((awal + i + 1) % 10)) : el('span', {}), dataPotongan(j).nama))),
+          daftar.length > BARIS && el('p', { class: 'letak-daftar' }, `Gulir untuk memilih, ${kini + 1} dari ${daftar.length}`)),
+        el('div', { class: 'lembar-gambar' }, this.gambar, el('h3', {}, nama),
+          el('p', {}, sudahAda ? 'Sudah berdiri. Menaruhnya di tempat lain akan memindahkannya.' : FUNGSI[jenis] ?? ''),
+          !sudahAda && el('ul', { class: 'biaya-potongan' }, ...BAHAN.filter((b) => harga[b]).map((b) => el('li', { class: m.bahan[b] < harga[b]! ? 'kurang' : '' }, el('b', {}, `${harga[b]} ${NAMA_BAHAN[b]}`), ` punya ${bilangan(m.bahan[b])}`)))),
+        el('i', { class: 'ibu-jari', 'aria-hidden': 'true' })),
       el('p', { class: 'bantuan-bangun' },
-        t('serang'), 'taruh rancangan', t('tahan'), 'bongkar', t('putar'), 'putar', t('hindar'), `lantai ${this.lantai + 1}`, t('interaksi'), 'tahan untuk mengisi bahan', t('bangun'), 'selesai'),
+        ...([['serang', 'taruh'], ['tahan', 'bongkar'], ['putar', 'putar'], ['hindar', `lantai ${this.lantai + 1}`], ['interaksi', 'tahan untuk mengisi bahan'], ['bangun', 'selesai']] as const).map(([n, teks]) => el('span', {}, t(n), teks))),
     );
   }
 }

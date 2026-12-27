@@ -386,7 +386,6 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .para-resep li:first-child { border-top: 0; }
 .para-resep .terkunci { opacity: 0.65; }
 .isi-resep { flex: 1; min-width: 0; }
-.tingkat-jiwa { width: 2.4rem; font: 400 1.35rem var(--judul); color: var(--emas); }
 .regu .anggota li { justify-content: space-between; }
 .regu .tombol { justify-self: start; }
 .regu-0 h3 { color: #e58a74; }
@@ -406,16 +405,7 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .remi.tertutup { color: var(--tulang); background: repeating-linear-gradient(45deg, #5a2219 0 6px, #46190f 6px 12px); font-weight: 700; }
 button.remi:not(:disabled):hover { box-shadow: 0 0 0 3px var(--emas); }
 button.remi:disabled { opacity: 0.45; cursor: default; }
-.mode-bangun { position: absolute; left: 50%; bottom: 0.9rem; transform: translateX(-50%); display: grid; gap: 0.5rem; justify-items: center; width: max-content; max-width: min(64rem, 96vw); padding: 0.7rem 1.1rem; background: rgb(20 17 15 / 0.92); border: 1px solid var(--besi); }
 .main:has(.mode-bangun:not([hidden])) :is(.tengah-bawah, .mik, .bekal, .senjata, .obrolan) { visibility: hidden; }
-.para-kategori, .bantuan-bangun { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 0.6rem; }
-.para-kategori span { color: var(--tulang-redup); padding: 0 0.3rem; }
-.para-kategori .dipilih { color: var(--emas); font-weight: 700; border-bottom: 2px solid var(--emas); }
-.para-potongan { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
-.para-potongan li { display: flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem 0.2rem 0.3rem; border: 1px solid transparent; }
-.para-potongan .dipilih { border-color: var(--emas); }
-.para-potongan kbd, .bantuan-bangun kbd { min-width: 1.4rem; height: 1.45rem; font-size: 0.88rem; }
-.bantuan-bangun { font-size: 0.98rem; color: var(--tulang-redup); }
 .cap.gelap { opacity: 0.6; }
 .kutukan { display: grid; gap: 0.5rem; }
 .kutukan .dipilih { border-color: var(--emas); color: var(--emas); opacity: 1; }

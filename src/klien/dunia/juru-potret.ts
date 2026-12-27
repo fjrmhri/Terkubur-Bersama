@@ -1,14 +1,20 @@
 import { Box3, Color, DirectionalLight, Group, HemisphereLight, PerspectiveCamera, Scene, Vector3, Vector4, type Mesh, type WebGLRenderer } from 'three';
 import { adalahIdArmor, type IdPerlengkapan } from '../../bersama/simpanan';
 import type { IdKostum } from '../../data/hadiah';
+import type { IdPotongan } from '../../data/markas';
+import { gabung } from './bentuk';
 import { armorDiMeja } from './rupa-armor';
+import { bentuk } from './rupa-markas';
 import { tegakkanSenjata } from './rupa-meja';
 import { RupaPemain } from './rupa-pemain';
 
 /** Yang bisa dipotret untuk halaman buku. `warna` adalah warna nama pemakai kostumnya. */
-export type Potretan = { perlengkapan: IdPerlengkapan } | { kostum: IdKostum | null; warna: string };
+export type Potretan = { perlengkapan: IdPerlengkapan } | { kostum: IdKostum | null; warna: string } | { potongan: IdPotongan; tingkat: number };
 
 const LATAR = new Color(0x2b1e14);
+/** Rancangan bangunan digambar di atas kertasnya, dilihat sedikit dari atas. */
+const LATAR_KERTAS = new Color(0xcfa86d);
+const DARI_ATAS = 0.42;
 /** Gambar persegi di daftar: benda yang kurus dimiringkan supaya mengisi kotaknya. */
 const MIRING_KECIL = -0.62;
 /** Digambar sebesar ini kali ukuran tujuannya, lalu dikecilkan supaya tepinya halus. */
@@ -48,6 +54,9 @@ export class JuruPotret {
     const kecil = rasio === 1 && 'perlengkapan' in apa;
     this.tiang.rotation.set(0, sudut, kecil ? MIRING_KECIL : 0, 'ZYX');
     this.tiang.scale.setScalar(kecil ? 1.18 : 1);
+    const rancangan = 'potongan' in apa;
+    if (rancangan) this.tiang.rotation.set(DARI_ATAS, sudut, 0, 'XYZ');
+    this.panggung.background = rancangan ? LATAR_KERTAS : LATAR;
     this.kamera.aspect = rasio;
     this.kamera.updateProjectionMatrix();
     const lama = p.getViewport(new Vector4());
@@ -76,6 +85,7 @@ export class JuruPotret {
     if (ada) return ada;
     const isi = new Group();
     if ('kostum' in apa) isi.add(this.pemain.get(kunci)!.grup);
+    else if ('potongan' in apa) isi.add(gabung(bentuk(apa.potongan, apa.tingkat)));
     else if (adalahIdArmor(apa.perlengkapan)) isi.add(armorDiMeja(apa.perlengkapan));
     else {
       const badan = new Group();

@@ -67,6 +67,15 @@ try {
     if (h.segitiga > batas) lewat.push(baris);
     else console.log(`LOLOS  ${baris}`);
   };
+  /** Di mesin yang sibuk, satu bingkai bisa lebih lama dari jeda biasa. Jadi ditunggu sampai kameranya benar-benar pindah. */
+  const berdiriDi = async (x, z) => {
+    await tab.evaluate(([x, z]) => window.letakkan(x, z), [x, z]);
+    await sampai('kamera pindah', () => tab.evaluate(([x, z]) => {
+      const k = window.uji.adegan.kamera.position;
+      return Math.hypot(k.x - x, k.z - z) < 1.6;
+    }, [x, z]));
+    await tunggu(600);
+  };
   await periksa('markas tim baru');
 
   // Deretan rumah berisi perabot sampai batas 1.500 potongan.
@@ -91,13 +100,13 @@ try {
       hiasan.forEach((h, i) => taruh(h, px - 2 + (i % 5), y, pz - 1.5 + Math.floor(i / 5) * 2));
     }
     window.uji.adegan.markas.atur({ semua: isi });
-    window.letakkan(0, 26);
     return isi.length;
   });
   assert.equal(banyak, 1500);
+  await berdiriDi(0, 26);
   await periksa('markas penuh 1.500 potongan, dari tepi', MARKAS_PENUH_MAKS);
   await tab.screenshot({ path: `${FOLDER_GAMBAR}/performa-markas-penuh.png` });
-  await tab.evaluate(() => window.letakkan(0, 0));
+  await berdiriDi(0, 0);
   await periksa('markas penuh 1.500 potongan, dari tengah', MARKAS_PENUH_MAKS);
 
   for (const wilayah of [1, 2, 3, 4, 5]) for (const jenis of ['tempur', 'bos']) {

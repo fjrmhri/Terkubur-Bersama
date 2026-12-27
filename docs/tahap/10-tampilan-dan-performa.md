@@ -173,8 +173,10 @@ Dasarnya satu cara yang dipakai semua bangunan: menekan E membuat kamera bergera
   Bukti: foto keenam tanda di tangan, saat ditebaskan, dan saat mengenai, di mutu Tinggi dan Rendah. `src/klien/dunia/pendar.test.ts` memeriksa bahwa semuanya memancar dan habis dalam dua detik.
 - [x] Setiap wilayah punya langit atau atap, perabot, noda, dan gradasi warnanya sendiri, dan tetap di bawah 150.000 segitiga per bingkai.
   Bukti: foto kelima wilayah di mutu Tinggi dan Rendah, `uji/performa.mjs`, dan `src/klien/dunia/perabot-tambahan.test.ts`.
-- [ ] Meja Peta dan Dapur tampil utuh di 1366 × 768.
-- [ ] Semua tes dan uji browser lolos, dan ZIP rilis tetap di bawah 5 MB.
+- [x] Meja Peta dan Dapur tampil utuh di 1366 × 768.
+  Bukti: `uji/bangunan.mjs`, di jendela 1366 × 650, untuk Meja Peta, Arsip, Dapur, Meja Alkimia, Bengkel, Altar Jiwa, dan buku rancangan.
+- [x] Semua tes dan uji browser lolos, dan ZIP rilis tetap di bawah 5 MB.
+  Bukti: 431 tes, 13 uji browser, dan ZIP rilis 2,22 MB.
 
 ## Sumber
 

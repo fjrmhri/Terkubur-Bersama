@@ -845,6 +845,10 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Meja senjata | Senjata dan armor melayang di atas meja bersama dan berputar pelan, dengan tiang cahaya sewarna rarity-nya. Yang dilihat maju, menghadap pemain, lalu menampilkan level, rarity, stat, dan tanda |
 | Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai rantai untuk kartu tim |
 | Arsip Perlengkapan | Kamera mendekat ke buku besar di mimbar. Pita pembatas untuk senjata, armor, dan kostum. Halaman kiri berisi daftar, dan halaman kanan berisi benda tiga dimensi yang berputar, histori, serta cap upgrade |
+| Dapur | Kuali bersama. Kartu resep tergantung di tali. Membuat bekal menjatuhkan bahannya ke kuali, kuahnya berganti warna, dan hasilnya terbang ke kartunya. Setiap pemain punya mangkuk yang terisi setelah makan bersama |
+| Meja Alkimia dan Bengkel | Botol yang terisi menurut persediaannya, dan papan perkakas dengan palu yang memukul landasan |
+| Altar Jiwa | Satu lempeng batu untuk setiap upgrade, dengan lilin yang menyala sebanyak tingkatnya |
+| Mode bangun | Buku rancangan di tangan kiri sebagai ganti lentera: daftar potongan, gambarnya, biaya, dan persediaan. Titik bidik tetap bebas |
 | Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |
 
 ### Kontrol

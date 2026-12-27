@@ -23,6 +23,7 @@ import {
   type Light,
   type Mesh,
 } from 'three';
+import type { Potongan } from '../../bersama/bangun';
 import type { Titik3 } from '../../bersama/suara';
 import { tinggiMata } from '../../bersama/gerak';
 import type { Anggota } from '../../bersama/pesan';
@@ -45,6 +46,7 @@ import { KameraAdegan } from './kamera-adegan';
 import { majukanAngin } from './angin';
 import { JuruPotret, type Potretan } from './juru-potret';
 import { Langit } from './langit';
+import { adalahTempatOlah, Olahan, type KejadianOlah } from './olahan';
 import { Noda } from './noda';
 import { aturPermukaan } from './permukaan';
 import { RupaCermin } from './rupa-cermin';
@@ -123,9 +125,11 @@ export class Adegan {
   private noda!: Noda;
   private juruPotret: JuruPotret | null = null;
   /** Bangunan yang sedang didekati kamera, dan seberapa dekat, 0 sampai 1. */
-  private dekati: { mata: Vector3; arah: Quaternion } | null = null;
+  private dekati: { mata: Vector3; arah: Quaternion; redup: number } | null = null;
   private menujuBangunan = false;
   private dekat = 0;
+  /** Yang bekerja di bangunan itu selama layarnya terbuka. */
+  private olahan: Olahan | null = null;
   private readonly langitMalam = new Langit(ARAH_BULAN);
   /** Nomor barang di meja yang sedang dilihat pemain. */
   dilihat: number | null = null;
@@ -302,6 +306,7 @@ export class Adegan {
 
   /** Mengganti seluruh isi dunia dengan tempat baru. */
   pasang(ruangan: Ruangan): void {
+    this.dekatiBangunan(null, true);
     this.rupaRuangan?.lepas();
     this.rupaObjek?.lepas();
     this.markas?.lepas();
@@ -483,14 +488,31 @@ export class Adegan {
   }
 
   /** Kamera bergerak ke bangunan yang dipakai, atau kembali ke mata pemain kalau kosong. `seketika` tanpa gerakan. */
-  dekatiBangunan(p: { mata: Titik3; lihat: Titik3 } | null, seketika = false): void {
+  dekatiBangunan(p: { mata: Titik3; lihat: Titik3; redup: number; bangunan: Potongan } | null, seketika = false): void {
     this.menujuBangunan = !!p;
+    this.olahan?.lepas();
+    this.olahan = null;
     if (p) {
+      const { jenis } = p.bangunan;
+      if (adalahTempatOlah(jenis)) {
+        this.olahan = new Olahan(jenis, p.bangunan);
+        this.adegan.add(this.olahan.grup);
+      }
       const mata = new Vector3(p.mata.x, p.mata.y, p.mata.z);
       const arah = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(mata, new Vector3(p.lihat.x, p.lihat.y, p.lihat.z), new Vector3(0, 1, 0)));
-      this.dekati = { mata, arah };
+      this.dekati = { mata, arah, redup: p.redup };
     }
     if (seketika) this.dekat = p ? 1 : 0;
+  }
+
+  /** Memasak, meracik, menempa, atau membakar jiwa di bangunan yang sedang dilihat. */
+  olah(k: KejadianOlah): void {
+    this.olahan?.terima(k);
+  }
+
+  /** Mode bangun mengganti lentera di tangan dengan buku rancangan. */
+  bacaBuku(baca: boolean): void {
+    this.tangan.membaca = baca;
   }
 
   /** Gerakan kamera yang sedang berjalan langsung diselesaikan. */
@@ -516,8 +538,8 @@ export class Adegan {
     const halus = dekat * dekat * (3 - 2 * dekat);
     // Lentera turun dari pandangan supaya tidak menutupi bangunannya.
     this.tangan.grup.position.y = -halus * 0.9;
-    this.cahayaSaya.intensity *= 1 - halus * 0.8;
     if (!halus || !dekati) return;
+    this.cahayaSaya.intensity *= 1 - halus * dekati.redup;
     this.kamera.position.lerp(dekati.mata, halus);
     this.kamera.quaternion.slerp(dekati.arah, halus);
   }
@@ -540,6 +562,7 @@ export class Adegan {
     this.majukanKamera(dt);
     if (this.rupaRuangan.tema.hiasan === 'tambang') this.embunkanNapas(dt, saya, teman, dunia);
     this.meja.gerak(dt, this.waktu, this.dilihat, this.kamera.position, this.efek.pendar);
+    this.olahan?.gerak(dt, this.efek.pendar);
     this.efek.gerak(dt, this.waktu);
     this.gambar(dt);
   }
@@ -549,6 +572,7 @@ export class Adegan {
     this.waktu += dt;
     if (this.kamera.view) this.kamera.clearViewOffset();
     this.tangan.grup.visible = this.hantu = false;
+    if (this.dekat) this.dekatiBangunan(null, true);
     this.kabut.density += (this.pekat * (a.jenis === 'wilayah' ? 0.42 : 0.6) - this.kabut.density) * Math.min(1, dt * 3);
     const lihat = this.kameraAdegan.gerak(a, tim, this.ruangan, dunia, this.waktu, dt);
     this.aturFov(dt, 58);

@@ -106,6 +106,8 @@ export class RupaTangan {
   private lajuSudut = 0;
   /** Senjata berhenti sekejap saat mengenai. */
   private henti = 0;
+  /** Tangan kirinya memegang buku rancangan, bukan lentera. */
+  membaca = false;
   private tolak = 0;
   private getar = 0;
   private tarikLalu = 0;
@@ -198,6 +200,7 @@ export class RupaTangan {
     this.bidik = halus(this.bidik, k.tarik > 0 ? 1 : 0, 12);
     this.api.gerak(waktu);
     this.ayunkanLentera(dt, langkah, ayun);
+    this.kiri.visible = !this.membaca;
 
     const berperisai = !!this.senjata?.kiri;
     if (berperisai) {

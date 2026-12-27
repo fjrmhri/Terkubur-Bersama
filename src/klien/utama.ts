@@ -409,6 +409,7 @@ layarMarkas.onTukar = () => {
   if (!layarMarkas.terbuka) adegan.dekatiBangunan(null, kurangiGerak());
   void aturKursor();
 };
+layarMarkas.olah = (k) => adegan.olah(k);
 layarMarkas.onLangsung = () => adegan.lompatkanKamera();
 layarMarkas.potret = (tujuan, apa, sudut) => adegan.potret(tujuan, apa, sudut);
 markas.onDekati = (p) => {
@@ -438,7 +439,7 @@ mulaiDetak((kini) => {
 for (const jenis of ['pointerdown', 'keydown'] as const) addEventListener(jenis, () => tataSuara.mulai(), { once: true, capture: true });
 lapis.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
-  if (b) tataSuara.antarmuka(b.matches('.kartu, .cabang, .tab, .wilayah, .entri, .pita') ? 'kertas' : b.id === 'siap' ? 'lilin' : 'kayu');
+  if (b) tataSuara.antarmuka(b.closest('.bengkel .kartu-resep') ? 'besi' : b.closest('.lempeng') ? 'lilin' : b.matches('.kartu, .cabang, .tab, .wilayah, .entri, .pita') ? 'kertas' : b.id === 'siap' ? 'lilin' : 'kayu');
 });
 tataSuara.onTerdengar = (t) => main.bunyi.tambah(t, setelan.pengaturan);
 
@@ -550,6 +551,8 @@ function gambar(kini: number): void {
   else {
     adegan.dilihat = tawaran?.n ?? null;
     layarMarkas.gerak(dt);
+    markas.bangun.gerak(layarMarkas.potret);
+    adegan.bacaBuku(markas.bangun.terbuka);
     adegan.gambarMain(
       dt,
       { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },

@@ -439,3 +439,12 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Bidak host selalu berada di tujuan, karena host tidak punya tombol siap (ASUMSI).
 - Wilayah terkunci tetap bisa disorot, supaya syarat membukanya bisa dibaca.
 - Uji `uji/bangunan.mjs` memakai jendela 1366 × 650, yaitu sisa layar 1366 × 768 setelah bilah browser.
+
+## Tahap 10f
+
+- Bahan yang jatuh, kuah, dan palu hanya terlihat oleh pemain yang membuka layarnya, dan tidak dikirim lewat jaringan. Kalau teman membuat bekal saat layarnya terbuka, animasinya ikut tampil, karena dibaca dari isi gudang bersama.
+- Kuali di Dapur diperbesar dari diameter 48 menjadi 63 sentimeter. Tapak dan tabrakan bangunannya tidak berubah.
+- Hasil masakan terbang ke kartunya, bukan diangkat dengan sendok seperti di rencana, supaya langsung terlihat bekal mana yang bertambah.
+- Gudang, Kebun, Kandang, Kedai, Arena, dan Pedagang tetap memakai lembar biasa, karena isinya hanya keterangan atau permainan yang sudah punya tampilannya sendiri (ASUMSI).
+- Gambar di buku rancangan digambar sekali setiap kali pilihannya berganti, bukan setiap bingkai, supaya mode bangun tidak lebih berat di laptop.
+- Bangunan tingkat 3 sempat tampil kosong di PR 10e, karena biaya tingkat berikutnya tetap dihitung. Sudah dibetulkan di PR itu juga.

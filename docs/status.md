@@ -21,7 +21,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 10c | `docs/tahap/10-tampilan-dan-performa.md`, senjata | `tahap-10c-senjata` | Selesai |
 | 10d | `docs/tahap/10-tampilan-dan-performa.md`, dunia dan cahaya | `tahap-10d-dunia` | Selesai |
 | 10e | `docs/tahap/10-tampilan-dan-performa.md`, Meja Peta dan Arsip | `tahap-10e-meja-peta` | Selesai |
-| 10f | `docs/tahap/10-tampilan-dan-performa.md`, buku rancangan, Dapur, dan bangunan lain | `tahap-10f-dapur` | Belum mulai |
+| 10f | `docs/tahap/10-tampilan-dan-performa.md`, buku rancangan, Dapur, dan bangunan lain | `tahap-10f-dapur` | Selesai |
 
 ## Catatan lanjutan
 
