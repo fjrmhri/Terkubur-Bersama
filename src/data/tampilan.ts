@@ -1,3 +1,4 @@
+import type { IdPotongan } from './markas';
 export const MUTU = ['rendah', 'sedang', 'tinggi', 'ultra'] as const;
 export type Mutu = (typeof MUTU)[number];
 export const NAMA_MUTU: Record<Mutu | 'khusus', string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi', ultra: 'Ultra', khusus: 'Khusus' };
@@ -47,6 +48,18 @@ export const BATAS_RESOLUSI = { min: 0.5, maks: 1.5, langkah: 0.05 } as const;
 /** Lampu yang selalu ada: lentera sendiri dan kilat efek. */
 export const LAMPU_TETAP = 2;
 export const LAMPU_DUNIA = { min: 2, maks: 8 } as const;
+/** Memakai bangunan: kamera mendekat dulu, baru tulisannya muncul. */
+export const MENDEKAT = { lama: 0.6, kembali: 0.35 } as const;
+/**
+ * Letak mata dan titik yang dilihat, dalam koordinat bangunannya. Sisi depannya +z.
+ * Meja yang bisa didatangi dari dua arah memakai sisi tempat pemain berdiri.
+ */
+export const PANDANG_BANGUNAN: Partial<Record<IdPotongan, { mata: Titik; lihat: Titik; duaSisi?: true }>> = {
+  mejaPeta: { mata: [0, 2.05, 0.5], lihat: [0, 0.9, 0.02], duaSisi: true },
+  arsip: { mata: [0, 1.95, 1.05], lihat: [0, 1.04, 0.3] },
+};
+type Titik = readonly [x: number, y: number, z: number];
+
 /** Bara dan debu di sekitar api. Hanya tampil kalau jatah percikannya cukup, supaya efek tempur tidak tergusur. */
 export const UDARA_API = {
   percikanMin: 600,

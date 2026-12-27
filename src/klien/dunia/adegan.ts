@@ -8,11 +8,13 @@ import {
   FogExp2,
   GreaterDepth,
   HemisphereLight,
+  Matrix4,
   MeshBasicMaterial,
   PerspectiveCamera,
   PointLight,
   Points,
   PointsMaterial,
+  Quaternion,
   Scene,
   Vector3,
   WebGLRenderer,
@@ -21,6 +23,7 @@ import {
   type Light,
   type Mesh,
 } from 'three';
+import type { Titik3 } from '../../bersama/suara';
 import { tinggiMata } from '../../bersama/gerak';
 import type { Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
@@ -40,13 +43,14 @@ import { Efek } from './efek';
 import { buatRupaMonster, type RupaMonster } from './rupa-monster';
 import { KameraAdegan } from './kamera-adegan';
 import { majukanAngin } from './angin';
+import { JuruPotret, type Potretan } from './juru-potret';
 import { Langit } from './langit';
 import { Noda } from './noda';
 import { aturPermukaan } from './permukaan';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { HujanAbu } from './hujan-abu';
-import { EFEK_LAYAR, GRAFIK, KETAJAMAN, UDARA_API, LAMPU_DUNIA, LAMPU_TETAP, PILIH_OTOMATIS, type Mutu, type PilihanGrafik } from '../../data/tampilan';
+import { EFEK_LAYAR, GRAFIK, KETAJAMAN, MENDEKAT, UDARA_API, LAMPU_DUNIA, LAMPU_TETAP, PILIH_OTOMATIS, type Mutu, type PilihanGrafik } from '../../data/tampilan';
 import { BayanganKaki, type JejakKaki } from './bayangan-kaki';
 import { JalurGambar, sebelumNada } from './jalur-gambar';
 import { Ketajaman } from './ketajaman';
@@ -117,6 +121,11 @@ export class Adegan {
   private rupaObjek!: RupaSemuaObjek;
   private readonly meja = new RupaMeja();
   private noda!: Noda;
+  private juruPotret: JuruPotret | null = null;
+  /** Bangunan yang sedang didekati kamera, dan seberapa dekat, 0 sampai 1. */
+  private dekati: { mata: Vector3; arah: Quaternion } | null = null;
+  private menujuBangunan = false;
+  private dekat = 0;
   private readonly langitMalam = new Langit(ARAH_BULAN);
   /** Nomor barang di meja yang sedang dilihat pemain. */
   dilihat: number | null = null;
@@ -473,6 +482,46 @@ export class Adegan {
     this.gambar(dt);
   }
 
+  /** Kamera bergerak ke bangunan yang dipakai, atau kembali ke mata pemain kalau kosong. `seketika` tanpa gerakan. */
+  dekatiBangunan(p: { mata: Titik3; lihat: Titik3 } | null, seketika = false): void {
+    this.menujuBangunan = !!p;
+    if (p) {
+      const mata = new Vector3(p.mata.x, p.mata.y, p.mata.z);
+      const arah = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(mata, new Vector3(p.lihat.x, p.lihat.y, p.lihat.z), new Vector3(0, 1, 0)));
+      this.dekati = { mata, arah };
+    }
+    if (seketika) this.dekat = p ? 1 : 0;
+  }
+
+  /** Gerakan kamera yang sedang berjalan langsung diselesaikan. */
+  lompatkanKamera(): void {
+    this.dekat = this.menujuBangunan ? 1 : 0;
+  }
+
+  /** Kamera masih bergerak ke atau dari bangunan. */
+  get mendekat(): boolean {
+    return this.dekat !== (this.menujuBangunan ? 1 : 0);
+  }
+
+  /** Menggambar perlengkapan atau kostum ke kanvas kecil di layar bangunan. Harus dipanggil sebelum dunianya digambar. */
+  potret(tujuan: HTMLCanvasElement, apa: Potretan, sudut: number): void {
+    this.juruPotret ??= new JuruPotret(this.penggambar);
+    this.juruPotret.gambar(tujuan, apa, sudut, this.waktu);
+  }
+
+  private majukanKamera(dt: number): void {
+    const arah = this.menujuBangunan ? dt / MENDEKAT.lama : -dt / MENDEKAT.kembali;
+    this.dekat = Math.min(1, Math.max(0, this.dekat + arah));
+    const { dekat, dekati } = this;
+    const halus = dekat * dekat * (3 - 2 * dekat);
+    // Lentera turun dari pandangan supaya tidak menutupi bangunannya.
+    this.tangan.grup.position.y = -halus * 0.9;
+    this.cahayaSaya.intensity *= 1 - halus * 0.8;
+    if (!halus || !dekati) return;
+    this.kamera.position.lerp(dekati.mata, halus);
+    this.kamera.quaternion.slerp(dekati.arah, halus);
+  }
+
   gambarMain(dt: number, saya: PandanganSaya, idSaya: number, dunia: Potret | null, anggota: readonly Anggota[]): void {
     this.waktu += dt;
     this.kameraAdegan.selesai();
@@ -488,6 +537,7 @@ export class Adegan {
     this.markas?.gerak(this.waktu, dunia?.pemain ?? [], this.kamera.position);
     this.gerakMonster(dt, dunia, anggota, batas);
     this.gerakKamera(dt, saya, milik?.terang ?? 0);
+    this.majukanKamera(dt);
     if (this.rupaRuangan.tema.hiasan === 'tambang') this.embunkanNapas(dt, saya, teman, dunia);
     this.meja.gerak(dt, this.waktu, this.dilihat, this.kamera.position, this.efek.pendar);
     this.efek.gerak(dt, this.waktu);

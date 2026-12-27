@@ -1,10 +1,11 @@
 import type { Bangunan, Potongan } from '../bersama/bangun';
-import { selesai } from '../bersama/bangun';
+import { selesai, sudutPutar } from '../bersama/bangun';
 import type { KeadaanTim } from '../bersama/perlengkapan';
 import { goyangKapak } from '../bersama/santai';
 import type { Titik3 } from '../bersama/suara';
 import { KAPAK } from '../data/hadiah';
 import { BANGUN } from '../data/markas';
+import { PANDANG_BANGUNAN } from '../data/tampilan';
 import { arahLihat, potonganDibidik } from './antarmuka/bidik-markas';
 import type { Kendali } from './antarmuka/kendali';
 import type { LayarMarkas } from './antarmuka/layar-markas';
@@ -26,10 +27,24 @@ export interface DuniaMarkas {
   kerja: number;
 }
 
+/** Letak mata dan titik yang dilihat di dunia untuk sebuah bangunan, dari sisi tempat pemain berdiri. */
+export function pandangBangunan(p: Potongan, dari: { x: number; z: number }): { mata: Titik3; lihat: Titik3 } | null {
+  const data = PANDANG_BANGUNAN[p.jenis];
+  if (!data) return null;
+  const sudut = sudutPutar(p.putar);
+  const [c, s] = [Math.cos(sudut), Math.sin(sudut)];
+  const depan = (dari.x - p.x) * s + (dari.z - p.z) * c;
+  const sisi = data.duaSisi && depan < 0 ? -1 : 1;
+  const keDunia = ([x, y, z]: readonly [number, number, number]): Titik3 => ({ x: p.x + sisi * (x * c + z * s), y: p.y + y, z: p.z + sisi * (z * c - x * s) });
+  return { mata: keDunia(data.mata), lihat: keDunia(data.lihat) };
+}
+
 /** Semua yang bisa dilakukan pemain sendiri selama berada di markas. */
 export class KendaliMarkas {
   readonly bangun: ModeBangun;
   onAksi: (a: AksiTim) => void = () => {};
+  /** Kamera diminta mendekat ke bangunan yang dipakai. Mengembalikan lama gerakannya, dalam detik. */
+  onDekati: (p: { mata: Titik3; lihat: Titik3 }) => number = () => 0;
   private dunia: DuniaMarkas | null = null;
   private rancangan: Potongan | null = null;
   private dipakai: Potongan | null = null;
@@ -94,7 +109,8 @@ export class KendaliMarkas {
         if (d.tim.santai.duel.babak !== 'pilih') return latihan(d.tim) ? this.onAksi({ a: 'duel', lakukan: 'selesai' }) : undefined;
         return this.layar.buka('arena');
       default:
-        this.layar.buka(q.jenis as Parameters<LayarMarkas['buka']>[0]);
+        const pandang = pandangBangunan(q, d.mata);
+        this.layar.buka(q.jenis as Parameters<LayarMarkas['buka']>[0], pandang ? this.onDekati(pandang) : 0);
     }
   }
 

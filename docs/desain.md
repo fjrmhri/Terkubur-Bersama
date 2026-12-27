@@ -840,10 +840,11 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | --- | --- |
 | Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk; tombol Kredit membuka pembuat, pustaka, dan naskah lisensinya |
 | Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon; setiap pemain menekan Siap, lalu host memulai |
-| Meja Peta | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
+| Meja Peta | Kamera naik ke atas mejanya. Kelima wilayah tergambar di satu lembar kulit, dan yang terkunci masih berupa sketsa pudar. Setiap pemain punya bidak yang maju saat ia siap, bekal berada di tas kulit, dan Berangkat adalah cap lilin |
+| Peta cabang | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
 | Meja senjata | Senjata dan armor melayang di atas meja bersama dan berputar pelan, dengan tiang cahaya sewarna rarity-nya. Yang dilihat maju, menghadap pemain, lalu menampilkan level, rarity, stat, dan tanda |
 | Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai rantai untuk kartu tim |
-| Arsip Perlengkapan | Buku besar; satu halaman untuk setiap senjata atau armor beserta histori pemakaiannya |
+| Arsip Perlengkapan | Kamera mendekat ke buku besar di mimbar. Pita pembatas untuk senjata, armor, dan kostum. Halaman kiri berisi daftar, dan halaman kanan berisi benda tiga dimensi yang berputar, histori, serta cap upgrade |
 | Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |
 
 ### Kontrol
@@ -869,6 +870,10 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Esc | Melepas kursor dan membuka menu |
 
 Tombol Ctrl sengaja tidak dipakai, karena Ctrl + W menutup tab browser.
+
+### Memakai bangunan
+
+Menekan E membuat kamera bergerak 0,6 detik ke bangunannya, lalu tulisannya muncul di atas benda itu. E atau klik memotong gerakannya. E atau Esc menutup layar dan mengembalikan kamera. Kalau sistem operasi memakai mode gerakan dikurangi, layarnya langsung terbuka. Semua layar ini utuh tanpa digulir di laptop 1366 × 768.
 
 ### Pengaturan kenyamanan
 

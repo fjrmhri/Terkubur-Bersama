@@ -431,3 +431,11 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Potongan perabot yang lebih pendek dari 0,7 meter tidak menjatuhkan bayangan, dan Balairung mendapat lebih sedikit perabot. Tanpa itu, Takhta Kosong melewati batas 150.000 segitiga.
 - Bara dan debu di sekitar api hanya ada di mutu Tinggi ke atas. Di bawah itu jatah percikannya kecil dan dipakai untuk efek tempur.
 - Tidak ada model atau gambar dari luar yang dipakai.
+
+## Tahap 10e
+
+- Peta dan buku digambar sebagai tulisan dan kanvas di atas dunia, bukan sebagai tekstur di meja tiga dimensi. Tulisannya tetap tajam, dan bisa dipakai dengan papan ketik.
+- Gambar perlengkapan di buku memakai penggambar dunia yang sama dan disalin ke halaman, jadi tidak butuh konteks WebGL kedua.
+- Bidak host selalu berada di tujuan, karena host tidak punya tombol siap (ASUMSI).
+- Wilayah terkunci tetap bisa disorot, supaya syarat membukanya bisa dibaca.
+- Uji `uji/bangunan.mjs` memakai jendela 1366 × 650, yaitu sisa layar 1366 × 768 setelah bilah browser.

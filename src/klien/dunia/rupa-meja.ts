@@ -1,7 +1,7 @@
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, type Vector3 } from 'three';
 import { adalahArmor, type Barang } from '../../bersama/perlengkapan';
 import { letakMeja, type Objek } from '../../bersama/ruangan';
-import { RARITY, SENJATA, type JenisSenjata, type Rarity } from '../../data/senjata';
+import { RARITY, SENJATA, type IdSenjata, type JenisSenjata, type Rarity } from '../../data/senjata';
 import { SENJATA_MELAYANG as ATUR } from '../../data/tampilan';
 import { teksturPendar } from './bentuk';
 import { lapisi, PancaranTanda } from './efek-tanda';
@@ -47,6 +47,23 @@ interface Pajangan {
 }
 
 const halusSudut = (dari: number, ke: number, t: number) => dari + Math.atan2(Math.sin(ke - dari), Math.cos(ke - dari)) * t;
+
+/** Menaruh senjata tegak di dalam `badan`, dengan titik putar di tengahnya. */
+export function tegakkanSenjata(id: IdSenjata, badan: Group): { utama: Group; hadap: number } {
+  const s = SIKAP[SENJATA[id].jenis];
+  const { utama, kiri, tarik } = buatSenjata3d(id);
+  tarik(0);
+  utama.scale.setScalar(s.skala);
+  utama.rotation.z = s.miring;
+  utama.position.set(Math.sin(s.miring) * s.tengah * s.skala, -Math.cos(s.miring) * s.tengah * s.skala, kiri ? 0.1 : 0);
+  badan.add(utama);
+  if (kiri) {
+    kiri.scale.setScalar(0.62);
+    kiri.position.set(0, 0.03, -0.04);
+    badan.add(kiri);
+  }
+  return { utama, hadap: s.hadap };
+}
 
 /** Senjata dan armor yang melayang di atas meja bersama. */
 export class RupaMeja {
@@ -111,20 +128,9 @@ export class RupaMeja {
     if (adalahArmor(b)) badan.add(armorDiMeja(b.id));
     else {
       const { jenis } = SENJATA[b.id];
-      const s = SIKAP[jenis];
-      const { utama, kiri, tarik } = buatSenjata3d(b.id);
-      tarik(0);
-      utama.scale.setScalar(s.skala);
-      utama.rotation.z = s.miring;
-      utama.position.set(Math.sin(s.miring) * s.tengah * s.skala, -Math.cos(s.miring) * s.tengah * s.skala, kiri ? 0.1 : 0);
-      badan.add(utama);
-      if (kiri) {
-        kiri.scale.setScalar(0.62);
-        kiri.position.set(0, 0.03, -0.04);
-        badan.add(kiri);
-      }
+      const { utama } = tegakkanSenjata(b.id, badan);
       lapisi(badan, b.tanda, jenis);
-      hadap = s.hadap;
+      hadap = SIKAP[jenis].hadap;
       pancaran = { tanda: new PancaranTanda(b.tanda, jenis, b.rarity), senjata: utama };
     }
     const { warna } = RARITY[b.rarity];

@@ -1,4 +1,5 @@
 import './antarmuka/gaya.css';
+import './antarmuka/benda.css';
 import { bacaKode } from '../bersama/kode';
 import { Fisika, tinggiMata } from '../bersama/gerak';
 import { tolakBekal } from '../bersama/bekal';
@@ -14,7 +15,7 @@ import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
 import { dataMonster } from '../data/monster';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
-import { GRAFIK, IRAMA_BINGKAI, MUTU, NAMA_MUTU } from '../data/tampilan';
+import { GRAFIK, IRAMA_BINGKAI, MENDEKAT, MUTU, NAMA_MUTU } from '../data/tampilan';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
 import { LayarAdegan } from './antarmuka/layar-adegan';
@@ -22,6 +23,7 @@ import { LayarJudul } from './antarmuka/layar-judul';
 import { LayarLobi } from './antarmuka/layar-lobi';
 import { LayarEkspedisi } from './antarmuka/layar-ekspedisi';
 import { LayarMain, teksStatus, type BosHud } from './antarmuka/layar-main';
+import { kurangiGerak } from './antarmuka/halaman';
 import { LayarMarkas } from './antarmuka/layar-markas';
 import { LayarKredit } from './antarmuka/layar-kredit';
 import { LayarPengaturan } from './antarmuka/layar-pengaturan';
@@ -403,7 +405,17 @@ kendali.onAngka = (n) => {
 };
 markas.onAksi = layarMarkas.onAksi = (a) => sesi?.lakukan(a);
 layarMarkas.onChat = () => obrolan.buka();
-layarMarkas.onTukar = () => void aturKursor();
+layarMarkas.onTukar = () => {
+  if (!layarMarkas.terbuka) adegan.dekatiBangunan(null, kurangiGerak());
+  void aturKursor();
+};
+layarMarkas.onLangsung = () => adegan.lompatkanKamera();
+layarMarkas.potret = (tujuan, apa, sudut) => adegan.potret(tujuan, apa, sudut);
+markas.onDekati = (p) => {
+  const seketika = kurangiGerak();
+  adegan.dekatiBangunan(p, seketika);
+  return seketika ? 0 : MENDEKAT.lama;
+};
 ekspedisi.onAksi = (a) => sesi?.lakukan(a);
 ekspedisi.onUlang = () => sesi?.kembaliKeMarkas();
 ekspedisi.onKeluar = keluar;
@@ -426,7 +438,7 @@ mulaiDetak((kini) => {
 for (const jenis of ['pointerdown', 'keydown'] as const) addEventListener(jenis, () => tataSuara.mulai(), { once: true, capture: true });
 lapis.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
-  if (b) tataSuara.antarmuka(b.matches('.kartu, .cabang, .tab') ? 'kertas' : b.id === 'siap' ? 'lilin' : 'kayu');
+  if (b) tataSuara.antarmuka(b.matches('.kartu, .cabang, .tab, .wilayah, .entri, .pita') ? 'kertas' : b.id === 'siap' ? 'lilin' : 'kayu');
 });
 tataSuara.onTerdengar = (t) => main.bunyi.tambah(t, setelan.pengaturan);
 
@@ -502,7 +514,8 @@ let bingkaiJudul = 0;
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
   const kunci = setelan.pengaturan.kunciFps;
-  const berhemat = hemat();
+  // Kamera yang sedang bergerak ke bangunan tetap digambar secepat biasanya.
+  const berhemat = hemat() && !adegan.mendekat;
   if (!irama.boleh(kini, berhemat ? Math.min(kunci || Infinity, IRAMA_BINGKAI.hemat) : kunci)) return;
   if (uji === null && !setelan.grafikDiukur && ++bingkaiJudul === BINGKAI_SEBELUM_UKUR) pilihMutu();
   const dt = Math.min(0.1, Math.max(0, (kini - bingkaiLalu) / 1000));
@@ -536,6 +549,7 @@ function gambar(kini: number): void {
   } else if (cutscene && cutscene.jenis !== 'kalah' && tempatKini === sesi.ruangan) adegan.gambarAdegan(dt, cutscene, sesi.tim!, dunia, sesi.anggota);
   else {
     adegan.dilihat = tawaran?.n ?? null;
+    layarMarkas.gerak(dt);
     adegan.gambarMain(
       dt,
       { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },

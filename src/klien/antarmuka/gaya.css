@@ -373,10 +373,7 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .para-tingkat { margin: 0; padding-left: 1.3rem; color: var(--tulang-redup); }
 .para-tingkat .aktif { color: var(--tulang); }
 .para-tingkat .aktif::marker { color: var(--emas); }
-.slot-bekal, .gudang-bekal, .para-resep, .para-halaman, .papan-skor, .para-potongan { list-style: none; margin: 0; padding: 0; }
-.slot-bekal { display: grid; gap: 0.35rem; }
-.slot-bekal li { display: flex; align-items: center; gap: 0.6rem; min-height: 2.4rem; }
-.gudang-bekal { display: grid; gap: 0.35rem; max-height: 17rem; overflow: auto; }
+.para-resep, .papan-skor, .para-potongan { list-style: none; margin: 0; padding: 0; }
 .isi-slot { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.7rem; text-align: left; border: 1px solid var(--besi); border-radius: 2px; background: #1b1612; }
 .isi-slot:hover:not(:disabled) { border-color: var(--emas); }
 .isi-slot:disabled { opacity: 0.55; cursor: default; }
@@ -384,16 +381,12 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .isi-slot small, .isi-resep small { display: block; color: var(--tulang-redup); font-size: 0.95rem; }
 .cabang:disabled { cursor: default; }
 .cabang:disabled:not(.dipilih) { opacity: 0.6; }
-.mejaPeta .cabang.dipilih { border-color: var(--emas); }
-.berangkat { padding-top: 0.9rem; border-top: 1px solid var(--besi); }
 .para-resep { display: grid; }
 .para-resep li { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid rgb(74 64 56 / 0.6); }
 .para-resep li:first-child { border-top: 0; }
 .para-resep .terkunci { opacity: 0.65; }
 .isi-resep { flex: 1; min-width: 0; }
 .tingkat-jiwa { width: 2.4rem; font: 400 1.35rem var(--judul); color: var(--emas); }
-.para-halaman { display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 0.9rem; }
-.halaman { display: grid; gap: 0.4rem; align-content: start; padding: 0.8rem 0.95rem; border: 1px solid var(--besi); background: rgb(27 22 18 / 0.7); }
 .regu .anggota li { justify-content: space-between; }
 .regu .tombol { justify-self: start; }
 .regu-0 h3 { color: #e58a74; }
@@ -559,7 +552,3 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .gambar-peta .cap.kini { outline: 2px solid var(--tulang); outline-offset: 3px; }
 .gambar-peta small { color: #e9d9bf; }
 
-/* Buku besar Arsip */
-.para-halaman { position: relative; }
-.para-halaman .halaman { background: linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 9%), repeating-linear-gradient(transparent 0 1.65rem, rgb(230 220 200 / 0.05) 1.65rem 1.7rem), #2b231b; border-left: 4px solid var(--rarity); }
-.para-halaman h4 { font: 400 1.4rem/1.1 var(--judul); }
