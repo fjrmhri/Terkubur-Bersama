@@ -58,9 +58,9 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 
 ## 4. Menggabungkan PR
 
-PR #2 sampai #21 bertumpuk, dan PR #21 memuat semuanya.
+PR #2 sampai #22 bertumpuk, dan PR #22 memuat semuanya.
 
-1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #21, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
+1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #22, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
 
 Kalau lebih suka memeriksa per tahap, gabungkan berurutan dari PR #2 dengan pilihan yang sama.

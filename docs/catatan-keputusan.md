@@ -472,6 +472,6 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Lenteranya berisi lilin, bukan minyak, supaya cocok dengan lilin di layar (ASUMSI).
 - Buku ditahan dari bawah dengan ibu jari di halamannya. Senjata lain digenggam di gagangnya, dan anak panah lewat di atas kepalan.
 - Pemain yang lebih jauh dari 9 meter memakai bentuk ringkas dengan kurang dari separuh segitiganya. Dari jarak itu bedanya tidak terlihat.
-- Koin, cincin kolom, dan lampu gantung di Takhta Kosong tidak lagi menggambar bayangan. Penghematannya lebih besar daripada tambahan karakter: tempat terberatnya turun dari 148.304 menjadi sekitar 140.000 segitiga.
+- Koin, cincin kolom, dan lampu gantung di Takhta Kosong tidak lagi menggambar bayangan. Penghematannya lebih besar daripada tambahan karakter: dungeon terberat turun dari 148.304 menjadi 142.497 segitiga. Markas yang penuh 1.500 potongan naik dari 267.866 menjadi 269.258.
 - Saat jongkok, lutut dan pinggulnya menekuk. Sebelumnya seluruh badan dimampatkan.
 - Kaki terangkat saat melangkah ke depan. Sebelumnya terbalik, tetapi tertutup jubah.
