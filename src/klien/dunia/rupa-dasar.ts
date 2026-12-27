@@ -1,7 +1,8 @@
-import { type BufferAttribute, type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, type MeshLambertMaterial, Sprite, SpriteMaterial, TubeGeometry, Vector3 } from 'three';
+import { AdditiveBlending, type BufferAttribute, type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, type Mesh, type MeshBasicMaterial, type MeshLambertMaterial, Sprite, SpriteMaterial, TubeGeometry, Vector3 } from 'three';
 import { dataMonster } from '../../data/monster';
 import { EFEK, type PotretMonster } from '../jaringan/simulasi';
 import { BAHAN_DASAR, gabungBersama, olah, teksturPendar } from './bentuk';
+import { beriPermukaan } from './permukaan';
 
 export const KULIT = 0x777a70;
 export const KULIT_GELAP = 0x454039;
@@ -12,6 +13,24 @@ export const TULANG = 0xa8a390;
 const TINGGI_PUNGGUNG = 0.85;
 const LAMA_KILAT = 0.16;
 const LAMA_MATI = 1.6;
+
+/** Tekstur di badan monster lebih rapat daripada di tembok. */
+const RAPAT_KULIT = 2.6;
+const bahanPendarMata = new Map<number, SpriteMaterial>();
+/** Pendaran redup di sekitar mata. Warnanya mengikuti bahan matanya. */
+function pendarMata(mata: Mesh): Sprite {
+  const warna = (mata.material as MeshBasicMaterial).color.getHex();
+  let b = bahanPendarMata.get(warna);
+  if (!b) bahanPendarMata.set(warna, (b = new SpriteMaterial({ map: teksturPendar(), color: warna, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false })));
+  const s = new Sprite(b);
+  mata.geometry.computeBoundingBox();
+  const kotak = mata.geometry.boundingBox!;
+  kotak.getCenter(s.position);
+  // Sedikit di depan muka, supaya tidak tertanam di tengkoraknya.
+  s.position.z -= 0.06;
+  s.scale.setScalar(Math.max(0.16, (kotak.max.x - kotak.min.x) * 1.7));
+  return s;
+}
 
 let bahanNadi: SpriteMaterial | null = null;
 /** Denyut merah yang tetap terlihat di balik dinding. */
@@ -27,7 +46,7 @@ export abstract class RupaMonster {
   readonly grup = new Group();
   /** Jari-jari bulatan gelap di bawahnya. */
   lebarKaki = 0.5;
-  protected readonly bahan = BAHAN_DASAR.clone();
+  protected readonly bahan = beriPermukaan(BAHAN_DASAR.clone(), RAPAT_KULIT);
   protected laju = 0;
   protected fase = Math.random() * 6;
   private kilat = 0;
@@ -35,6 +54,7 @@ export abstract class RupaMonster {
   private gerakanLalu = 0;
   private mati = 0;
   private nadi: Sprite | null = null;
+  private bermata = false;
 
   /** Menggerakkan bagian tubuh. `pukul` 0 sampai 1 selama ancang-ancang serangan. */
   protected abstract animasi(m: PotretMonster, waktu: number, dt: number): void;
@@ -48,6 +68,7 @@ export abstract class RupaMonster {
   }
 
   gerak(m: PotretMonster, lantai: number, waktu: number, dt: number): void {
+    if (!this.bermata) this.pasangMata();
     const beku = !!(m.efek & (EFEK.beku | EFEK.oleng));
     this.lebarKaki = 0.3 + dataMonster(m.jenis).tinggi * 0.26;
     this.grup.position.set(m.x, lantai + (m.efek & EFEK.menempel ? TINGGI_PUNGGUNG : 0), m.z);
@@ -64,6 +85,14 @@ export abstract class RupaMonster {
     else if (m.efek & EFEK.lambat) e.setHex(0x0c1f2e);
     else if (m.efek & EFEK.darah) e.setHex(0x2c0503);
     else e.setHex(0);
+  }
+
+  /** Mata yang terpisah dari kepalanya berpendar dalam gelap. */
+  private pasangMata(): void {
+    this.bermata = true;
+    const mata: Mesh[] = [];
+    this.grup.traverse((o) => o.name.endsWith(':mata') && mata.push(o as Mesh));
+    for (const m of mata) m.add(pendarMata(m));
   }
 
   /** Denyut Nadi: menandai musuh yang berdarah, juga di balik dinding. */

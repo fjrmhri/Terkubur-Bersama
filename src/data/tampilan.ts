@@ -18,25 +18,28 @@ export interface PilihanGrafik {
   bayanganApi: number;
   /** Lapisan kabut rendah. */
   kabut: number;
+  /** 0 polos, 1 bertekstur, 2 berelief. */
+  permukaan: number;
   percikan: number;
   /** Pendaran, sudut gelap, cahaya yang menyebar di kabut, dan gradasi warna. */
   efekLayar: boolean;
 }
 
 export const GRAFIK: Record<Mutu, PilihanGrafik> = {
-  rendah: { resolusi: 0.8, rasioMaks: 1, tepi: 0, lampu: 6, bayangan: 0, bayanganApi: 0, kabut: 1, percikan: 120, efekLayar: false },
-  sedang: { resolusi: 1, rasioMaks: 1.25, tepi: 2, lampu: 9, bayangan: 1024, bayanganApi: 0, kabut: 2, percikan: 260, efekLayar: false },
-  tinggi: { resolusi: 1, rasioMaks: 1.5, tepi: 4, lampu: 12, bayangan: 1536, bayanganApi: 1, kabut: 3, percikan: 600, efekLayar: true },
-  ultra: { resolusi: 1, rasioMaks: 2, tepi: 4, lampu: 12, bayangan: 2048, bayanganApi: 2, kabut: 3, percikan: 1200, efekLayar: true },
+  rendah: { resolusi: 0.8, rasioMaks: 1, tepi: 0, lampu: 6, bayangan: 0, bayanganApi: 0, kabut: 1, permukaan: 0, percikan: 120, efekLayar: false },
+  sedang: { resolusi: 1, rasioMaks: 1.25, tepi: 2, lampu: 9, bayangan: 1024, bayanganApi: 0, kabut: 2, permukaan: 0, percikan: 260, efekLayar: false },
+  tinggi: { resolusi: 1, rasioMaks: 1.5, tepi: 4, lampu: 12, bayangan: 1536, bayanganApi: 1, kabut: 3, permukaan: 1, percikan: 600, efekLayar: true },
+  ultra: { resolusi: 1, rasioMaks: 2, tepi: 4, lampu: 12, bayangan: 2048, bayanganApi: 2, kabut: 3, permukaan: 2, percikan: 1200, efekLayar: true },
 };
 
-export type NamaPilihan = 'tepi' | 'lampu' | 'bayangan' | 'bayanganApi' | 'kabut' | 'percikan';
+export type NamaPilihan = 'tepi' | 'lampu' | 'bayangan' | 'bayanganApi' | 'kabut' | 'permukaan' | 'percikan';
 export const PILIHAN: Record<NamaPilihan, { nama: string; isi: readonly (readonly [nilai: number, nama: string])[] }> = {
   tepi: { nama: 'Penghalus tepi', isi: [[0, 'Mati'], [2, '2x'], [4, '4x']] },
   lampu: { nama: 'Cahaya', isi: [[6, 'Sedikit'], [9, 'Sedang'], [12, 'Banyak']] },
   bayangan: { nama: 'Bayangan bulan', isi: [[0, 'Mati'], [1024, 'Rendah'], [1536, 'Sedang'], [2048, 'Tinggi']] },
   bayanganApi: { nama: 'Bayangan api', isi: [[0, 'Mati'], [1, '1 api'], [2, '2 api']] },
   kabut: { nama: 'Kabut rendah', isi: [[1, 'Tipis'], [2, 'Sedang'], [3, 'Tebal']] },
+  permukaan: { nama: 'Permukaan', isi: [[0, 'Polos'], [1, 'Bertekstur'], [2, 'Berelief']] },
   percikan: { nama: 'Percikan', isi: [[120, 'Sedikit'], [260, 'Sedang'], [600, 'Banyak'], [1200, 'Penuh']] },
 };
 export const BATAS_RESOLUSI = { min: 0.5, maks: 1.5, langkah: 0.05 } as const;
@@ -44,6 +47,15 @@ export const BATAS_RESOLUSI = { min: 0.5, maks: 1.5, langkah: 0.05 } as const;
 /** Lampu yang selalu ada: lentera sendiri dan kilat efek. */
 export const LAMPU_TETAP = 2;
 export const LAMPU_DUNIA = { min: 2, maks: 8 } as const;
+/** Bara dan debu di sekitar api. Hanya tampil kalau jatah percikannya cukup, supaya efek tempur tidak tergusur. */
+export const UDARA_API = {
+  percikanMin: 600,
+  jauh: 13,
+  /** Api seterang ini melontarkan bara. */
+  terangBara: 5,
+  baraPerDetik: 2.2,
+  debuPerDetik: 3,
+} as const;
 
 /** Nol mengikuti kecepatan layar. */
 export const KUNCI_FPS = [0, 30, 60, 90, 120, 144] as const;
@@ -105,6 +117,8 @@ export const EFEK_LAYAR = {
   /** Kejenuhan warna, dan terang keseluruhan. */
   jenuh: 1.1,
   terang: 1.02,
+  /** Kuat butir film, kalau tidak dimatikan pemain. */
+  butir: 0.022,
 } as const;
 
 /** Panel FPS. Waktu dalam detik. */

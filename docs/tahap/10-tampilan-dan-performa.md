@@ -171,6 +171,8 @@ Dasarnya satu cara yang dipakai semua bangunan: menekan E membuat kamera bergera
   Bukti: `uji/menu.mjs` dan `src/klien/irama-bingkai.test.ts`.
 - [x] Keenam tanda bisa dibedakan dari foto senjata tanpa membaca tulisannya.
   Bukti: foto keenam tanda di tangan, saat ditebaskan, dan saat mengenai, di mutu Tinggi dan Rendah. `src/klien/dunia/pendar.test.ts` memeriksa bahwa semuanya memancar dan habis dalam dua detik.
+- [x] Setiap wilayah punya langit atau atap, perabot, noda, dan gradasi warnanya sendiri, dan tetap di bawah 150.000 segitiga per bingkai.
+  Bukti: foto kelima wilayah di mutu Tinggi dan Rendah, `uji/performa.mjs`, dan `src/klien/dunia/perabot-tambahan.test.ts`.
 - [ ] Meja Peta dan Dapur tampil utuh di 1366 × 768.
 - [ ] Semua tes dan uji browser lolos, dan ZIP rilis tetap di bawah 5 MB.
 

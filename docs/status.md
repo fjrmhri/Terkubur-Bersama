@@ -19,7 +19,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 10a | `docs/tahap/10-tampilan-dan-performa.md`, perbaikan cepat dan menu | `tahap-10a-menu` | Selesai |
 | 10b | `docs/tahap/10-tampilan-dan-performa.md`, pilihan grafik dan kunci FPS | `tahap-10b-grafik` | Selesai |
 | 10c | `docs/tahap/10-tampilan-dan-performa.md`, senjata | `tahap-10c-senjata` | Selesai |
-| 10d | `docs/tahap/10-tampilan-dan-performa.md`, dunia dan cahaya | `tahap-10d-dunia` | Belum mulai |
+| 10d | `docs/tahap/10-tampilan-dan-performa.md`, dunia dan cahaya | `tahap-10d-dunia` | Selesai |
 | 10e | `docs/tahap/10-tampilan-dan-performa.md`, Meja Peta dan Arsip | `tahap-10e-meja-peta` | Belum mulai |
 | 10f | `docs/tahap/10-tampilan-dan-performa.md`, buku rancangan, Dapur, dan bangunan lain | `tahap-10f-dapur` | Belum mulai |
 

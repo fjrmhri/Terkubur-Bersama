@@ -11,6 +11,7 @@ import {
   type Material,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { beriPermukaan } from './permukaan';
 
 /** Angka acak -1 sampai 1 yang tetap untuk satu titik, supaya sisi yang bertemu tidak renggang. */
 function acakTitik(x: number, y: number, z: number, biji: number): number {
@@ -91,7 +92,7 @@ export function panggangCahaya(g: BufferGeometry, sumber: Vector3, redam = 26): 
   }
 }
 
-export const BAHAN_DASAR = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 
 /** Menggabungkan potongan menjadi satu mesh supaya hanya digambar sekali. */
 export function gabung(potongan: BufferGeometry[], bahan: Material = BAHAN_DASAR): Mesh {
@@ -184,6 +185,7 @@ export function gabungBersama(kunci: string, buat: () => BufferGeometry[], bahan
   const mesh = lama ? new Mesh(lama, bahan) : gabung(buat(), bahan);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.name = kunci;
   geometriBersama.set(kunci, mesh.geometry);
   return mesh;
 }

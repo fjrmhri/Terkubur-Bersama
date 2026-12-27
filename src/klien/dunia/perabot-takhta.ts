@@ -1,6 +1,7 @@
 import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, IcosahedronGeometry, LatheGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2 } from 'three';
 import type { Benda, JenisBagian } from '../../bersama/ruangan';
 import { buangSisi, olah, warnaiTitik } from './bentuk';
+import { jadikanKain } from './angin';
 import { antara, letakkan, tanpaPunggung, type Acak, type Perabot, type Persegi } from './perabot';
 import { akarLancip } from './rupa-dasar';
 import type { Tema } from './tema';
@@ -34,7 +35,7 @@ function panji(a: Acak, lebar: number, atas: number, panjang: number): BufferGeo
   // Ujung bawahnya tidak rata.
   for (let i = 0; i < p.count; i++) if (p.getY(i) < atas - panjang * 0.9) p.setY(i, p.getY(i) + Math.abs(Math.sin(p.getX(i) * 11 + lebar * 7)) * 0.4);
   return [
-    kain,
+    jadikanKain(kain),
     olah(new CylinderGeometry(0.035, 0.035, lebar + 0.2, 6).rotateZ(Math.PI / 2), { warna: EMAS, posisi: [0, atas, 0.1] }),
     ...[-1, 1].map((s) => olah(new PlaneGeometry(0.05, panjang * 0.86, 1, 5), { warna: EMAS_KUSAM, goyang: 0.02, posisi: [s * lebar * 0.43, atas - panjang * 0.43, 0.125] })),
     ...lambang(0, atas - panjang * 0.36, 0.13, lebar * 1.15),

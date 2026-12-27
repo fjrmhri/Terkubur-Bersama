@@ -780,14 +780,24 @@ Gaya visualnya low-poly gelap dengan kabut tebal, dan rasa takut dibangun lewat 
 - **Batas usia** ditampilkan di halaman awal: pemain menyatakan berusia 21 tahun ke atas dan melihat peringatan konten.
 - **Audio** memakai suara lingkungan tiga dimensi, sehingga arah monster bisa ditebak dari suaranya.
 
+Dunia di setiap wilayah:
+
+- **Langit.** Awan yang bergerak, bulan, dan siluet jauh menurut wilayahnya. Kaki langitnya sewarna kabut, jadi jarak pandang tidak berubah. Tambang Beku dan Takhta Kosong beratap, jadi tidak punya langit.
+- **Gerakan.** Rumput, dahan, dan panji tertiup angin. Lidah api menari, dan api besar melontarkan bara.
+- **Jejak.** Lumut, retakan, hangus, dan darah di lantai dan tembok. Monster yang tumbang meninggalkan darah, dan area api meninggalkan hangus. Darah mengikuti pilihan Darah.
+- **Isi ruangan.** Tiga sampai lima perabot khas di setiap wilayah, tanpa tabrakan.
+- **Monster.** Mata yang menyala berpendar dalam gelap. Di Tambang Beku, napas pemain dan monster berembun.
+- **Permukaan.** Batu dan kayu bertekstur di mutu Tinggi, dan berelief di Ultra. Teksturnya dibentuk kode saat memuat.
+- **Warna.** Setiap wilayah punya gradasi warna sendiri di mutu Tinggi ke atas. Butir film bisa dimatikan.
+
 Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB.
 
 | Mutu | Isi | Waktu gambar terhadap cara lama |
 | --- | --- | --- |
-| Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 30% |
-| Sedang | Penghalus tepi 2x, 9 lampu, bayangan bulan | 92% |
-| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, dan efek layar | 212% |
-| Ultra | Seperti Tinggi, dengan bayangan lebih halus dan resolusi sampai dua kali | 221% |
+| Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 31% |
+| Sedang | Penghalus tepi 2x, 9 lampu, bayangan bulan | 94% |
+| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan bertekstur, dan efek layar | 236% |
+| Ultra | Seperti Tinggi, dengan permukaan berelief, bayangan lebih halus, dan resolusi sampai dua kali | 248% |
 
 Mutu dipilih sendiri saat permainan pertama kali dibuka, dan setiap unsurnya bisa diubah. Jarak pandang, terang kabut, letak monster, dan tanda bahaya sama di semua mutu. FPS bisa dikunci di 30, 60, 90, 120, atau 144. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 

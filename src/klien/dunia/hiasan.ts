@@ -6,7 +6,7 @@ import { cerobong, dindingKota, gerobakKota, hiasKota, lorongKota, puing, tiangK
 import { atapTakhta, dindingTakhta, hiasTakhta, kolom, lorongTakhta, penggaliBerlutut, tiangTakhta, tumpukanHarta } from './perabot-takhta';
 import type { Tema } from './tema';
 
-type Kosong = (x: number, z: number) => boolean;
+export type Kosong = (x: number, z: number) => boolean;
 const tanpaApi = (potongan: BufferGeometry[]): Perabot => ({ potongan, api: [] });
 
 /** Bentuk benda dan hiasan setiap wilayah. Yang tidak diisi memakai bentuk hutan. */

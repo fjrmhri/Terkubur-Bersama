@@ -19,6 +19,7 @@ import {
 } from 'three';
 import { EFEK, type PotretMonster } from '../jaringan/simulasi';
 import { gabungBersama, olah, warnaiTitik } from './bentuk';
+import { beriPermukaan } from './permukaan';
 import { akarLancip, anggotaBadan, cakar, DAGING, KULIT, KULIT_GELAP, RupaMonster, TULANG, type Anggota } from './rupa-dasar';
 
 /** Daun telinga raksasa: mangkuk dengan tepi menggulung dan liang yang gelap. */
@@ -63,7 +64,7 @@ export class RupaTelinga extends RupaMonster {
   private readonly telinga: Group[] = [];
   protected readonly lengan: Anggota[] = [];
   private readonly kaki: Anggota[] = [];
-  protected readonly bahanDaun = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide });
+  protected readonly bahanDaun = beriPermukaan(new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide }), 2.6);
   private buka = 0;
   private sentak = 0;
 
@@ -129,6 +130,11 @@ export class RupaTelinga extends RupaMonster {
     this.tubuh.add(this.dada);
     this.tubuh.position.y = 1.16;
     this.grup.add(this.tubuh);
+  }
+
+  override lepas(): void {
+    super.lepas();
+    this.bahanDaun.dispose();
   }
 
   protected animasi(m: PotretMonster, waktu: number, dt: number): void {
@@ -228,6 +234,9 @@ export class RupaPerayap extends RupaMonster {
 }
 
 /** Rusa Tanpa Kulit: otot terbuka, tengkorak bertanduk, menyeruduk dengan kepala menunduk. */
+/** Mata rusa hanya memantulkan cahaya, jadi pucat dan redup. */
+const MATA_RUSA = new MeshBasicMaterial({ color: 0x8a7048, fog: false });
+
 export class RupaRusa extends RupaMonster {
   private readonly badan = new Group();
   private readonly leher = new Group();
@@ -271,6 +280,7 @@ export class RupaRusa extends RupaMonster {
         return g;
       }, this.bahan),
     );
+    this.leher.add(gabungBersama('rusa:mata', () => [-1, 1].map((s) => olah(new IcosahedronGeometry(0.02, 0), { warna: 0xffffff, ragam: 0, posisi: [s * 0.092, 0.71, -0.185] })), MATA_RUSA));
     this.leher.position.set(0, 0.14, -0.6);
     this.badan.add(this.leher);
     this.badan.position.y = 1.02;

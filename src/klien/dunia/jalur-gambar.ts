@@ -2,6 +2,7 @@ import {
   AdditiveBlending, BufferGeometry, DepthTexture, Float32BufferAttribute, HalfFloatType, Matrix4, Mesh, NoBlending, NoToneMapping, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,
   type Color, type IUniform, type PerspectiveCamera, type PointLight, type WebGLRenderer,
 } from 'three';
+import type { Tema } from './tema';
 import { EFEK_LAYAR, LAMPU_DUNIA, type PilihanGrafik } from '../../data/tampilan';
 
 const TITIK = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -47,7 +48,7 @@ void main() {
   }
   gl_FragColor = vec4(vec3(clamp(1.0 - gelap / float(${EFEK_LAYAR.sudut.cuplikan}) * 2.4, 0.0, 1.0)), 1.0);
 }`;
-const AKHIR = `varying vec2 vUv; uniform sampler2D warna; uniform sampler2D sudut; uniform sampler2D pijar; uniform vec2 titik; uniform float benih;
+const AKHIR = `varying vec2 vUv; uniform sampler2D warna; uniform sampler2D sudut; uniform sampler2D pijar; uniform vec2 titik; uniform float benih; uniform vec3 nadaGelap; uniform vec3 nadaTerang; uniform float butir;
 uniform vec3 letakLampu[${LAMPU_DUNIA.maks}]; uniform vec3 warnaLampu[${LAMPU_DUNIA.maks}];
 ${LETAK}
 #include <common>
@@ -72,10 +73,14 @@ void main() {
   c += texture2D(pijar, vUv).rgb * float(${EFEK_LAYAR.pijar});
   float terang = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(vec3(0.0), mix(vec3(terang), c, float(${EFEK_LAYAR.jenuh})));
+  c *= mix(nadaGelap, nadaTerang, smoothstep(0.01, 0.45, terang));
   c = ACESFilmicToneMapping(c * float(${EFEK_LAYAR.terang}));
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   // Derau setengah tingkat warna menghapus garis-garis di gradasi gelap.
-  c += (rand(vUv + benih) - 0.5) / 255.0;
+  float acak = rand(vUv + benih) - 0.5;
+  c += acak / 255.0;
+  // Butir film paling terasa di bagian yang redup.
+  c += acak * butir * (1.0 - smoothstep(0.1, 0.7, dot(c, vec3(0.333))));
   gl_FragColor = vec4(c, 1.0);
 }`;
 const LAPIS_PIJAR = 5;
@@ -119,13 +124,21 @@ export class JalurGambar {
     this.layar.frustumCulled = false;
     this.panggung.add(this.layar);
     const banyak = () => Array.from({ length: LAMPU_DUNIA.maks }, () => new Vector3());
-    this.akhir = bahan(AKHIR, { ...this.bersama, sudut: { value: null }, pijar: { value: null }, benih: { value: 0 }, letakLampu: { value: banyak() }, warnaLampu: { value: banyak() }, toneMappingExposure: { value: penggambar.toneMappingExposure } });
+    this.akhir = bahan(AKHIR, { ...this.bersama, sudut: { value: null }, pijar: { value: null }, benih: { value: 0 }, nadaGelap: { value: new Vector3(1, 1, 1) }, nadaTerang: { value: new Vector3(1, 1, 1) }, butir: { value: 0 }, letakLampu: { value: banyak() }, warnaLampu: { value: banyak() }, toneMappingExposure: { value: penggambar.toneMappingExposure } });
   }
 
   atur({ tepi, efekLayar }: PilihanGrafik): void {
     if (tepi === this.pilihan.tepi && efekLayar === this.pilihan.efekLayar) return;
     this.pilihan = { tepi, efekLayar };
     this.lepas();
+  }
+
+  /** Gradasi warna wilayah, dan kuat butir filmnya. */
+  aturNada(nada: Tema['nada'], butir: number): void {
+    const u = this.akhir.uniforms;
+    u.nadaGelap!.value.fromArray(nada.gelap);
+    u.nadaTerang!.value.fromArray(nada.terang);
+    u.butir!.value = butir;
   }
 
   /** `lampu` menyebarkan cahayanya di kabut. `lanjutan` menggambar di atas dunia sebelum efek layar. */

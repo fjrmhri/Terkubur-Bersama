@@ -421,3 +421,13 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Tetesan dan cipratan darah mengikuti pilihan Darah. Guncangan saat mengenai mengikuti Guncangan kamera, dan kilatnya mengikuti Kilatan cahaya.
 - Senjata berhenti 45 sampai 75 milidetik saat mengenai. Hanya gambarnya; jeda serangan dihitung host seperti biasa.
 - Kartu barang dipindah ke tepi kanan, karena sebelumnya menutupi barang yang melayang di kanan meja.
+
+## Tahap 10d
+
+- Rencananya lima gambar tekstur terpisah. Yang dipakai satu gambar 256 × 256 dengan empat saluran, supaya kartu grafis cukup membaca satu tekstur. Kayu dan batu dibedakan dari warna titiknya.
+- Tekstur mengikuti letak bendanya sendiri, bukan letak di dunia, supaya tidak berenang di badan monster yang bergerak.
+- Bulan hanya hiasan langit. Bulan membesar saat Bulan Darah.
+- Perabot tambahan tidak bisa ditabrak dan tidak pernah berada di depan pintu. Yang tinggi hanya ditaruh di tepi ruangan, supaya tidak menyembunyikan monster (ASUMSI).
+- Potongan perabot yang lebih pendek dari 0,7 meter tidak menjatuhkan bayangan, dan Balairung mendapat lebih sedikit perabot. Tanpa itu, Takhta Kosong melewati batas 150.000 segitiga.
+- Bara dan debu di sekitar api hanya ada di mutu Tinggi ke atas. Di bawah itu jatah percikannya kecil dan dipakai untuk efek tempur.
+- Tidak ada model atau gambar dari luar yang dipakai.
