@@ -53,9 +53,9 @@ Semua pemain harus membuka alamat yang sama setelah pemasangan ini. Permainan di
 
 ## 4. Menggabungkan PR
 
-PR #2 sampai PR Tahap 9 bertumpuk, dan PR Tahap 9 memuat semuanya.
+PR #2 sampai #14 bertumpuk, dan PR #14 memuat semuanya.
 
-1. Setelah uji di bagian 1 dan 2 berhasil, buka PR Tahap 9, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
+1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #14, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
 
 Kalau lebih suka memeriksa per tahap, gabungkan berurutan dari PR #2 dengan pilihan yang sama.
