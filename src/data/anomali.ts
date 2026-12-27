@@ -38,5 +38,6 @@ export const ANGKA_ANOMALI = {
 
 /** Peluang sebuah lokasi beranomali, dan banyaknya paling banyak menurut wilayah. */
 export const PELUANG_ANOMALI = 0.45;
-export const PELUANG_ANOMALI_KEDUA = 0.35;
+/** Peluang setiap anomali berikutnya, selama batasnya belum tercapai. */
+export const PELUANG_ANOMALI_TAMBAHAN = 0.35;
 export const MAKS_ANOMALI: Record<NomorWilayah, number> = { 1: 1, 2: 1, 3: 2, 4: 2, 5: 2 };

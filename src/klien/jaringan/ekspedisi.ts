@@ -5,7 +5,7 @@ import { adalahArmor, adalahHantu, bawaanKosong, ekspedisiBaru, PULANG, type Abs
 import { imbalanLokasi } from '../../bersama/peta';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { wilayahTertinggi } from '../../bersama/dungeon';
-import { denganPengumpul, levelAnggota, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
+import { bisaDikutuk, denganPengumpul, levelAnggota, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
 import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { tambahTingkah } from '../../bersama/tingkah';
 import { isiArmor, isiMeja } from '../../bersama/tawaran';
@@ -71,7 +71,8 @@ export class PengaturEkspedisi {
     const { markas } = this.tim;
     // Bekal yang disiapkan di Meja Peta ikut berangkat.
     for (const b of Object.values(this.tim.pemain)) Object.assign(b, { senjata: null, armor: null, kartu: [], pilihTanda: null, penangkal: [], hantu: false, terlambat: false, lelah: 0 });
-    this.tim.ekspedisi = ekspedisiBaru(wilayah, seed, { ulang: !!markas && markas.tamat >= wilayah, makan: markas?.makan ?? 0, lempar: markas?.upgrade.lemparUlang ?? 0 });
+    const kutukan = markas && bisaDikutuk(markas) ? this.tim.kutukan : 0;
+    this.tim.ekspedisi = ekspedisiBaru(wilayah, seed, { ulang: !!markas && markas.tamat >= wilayah, kutukan, makan: markas?.makan ?? 0, lempar: markas?.upgrade.lemparUlang ?? 0 });
     if (markas) {
       markas.makan = 0;
       this.selamatkan();
@@ -494,8 +495,8 @@ export class PengaturEkspedisi {
       this.sim.markas.tandai(true);
     }
     if (akhir === 'gugur') this.sim.adegan.putar('kalah', e.wilayah);
-    if (akhir === 'tamat' && markas && !e.ulang) {
-      markas.tamat = Math.max(markas.tamat, e.wilayah);
+    if (akhir === 'tamat' && markas && markas.tamat < e.wilayah) {
+      markas.tamat = e.wilayah;
       markas.wilayah = Math.max(markas.wilayah, Math.min(5, e.wilayah + 1)) as NomorWilayah;
       this.tim.tujuan = wilayahTertinggi(markas);
       this.sim.adegan.putar(e.wilayah === 5 ? 'penutup' : 'segel', e.wilayah);

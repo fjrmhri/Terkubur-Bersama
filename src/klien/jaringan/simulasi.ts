@@ -23,6 +23,7 @@ import { BADAN } from '../../data/gerak';
 import { ATURAN_ISYARAT, ISYARAT, type Isyarat } from '../../data/isyarat';
 import { JARINGAN } from '../../data/jaringan';
 import { HANTU, JATUH, KARAKTER } from '../../data/karakter';
+import { KUTUKAN } from '../../data/kutukan';
 import { PENGALI_NYAWA_PEMAIN, type IdMonster } from '../../data/monster';
 import { ID_KARTU, type IdKartu } from '../../data/kartu';
 import { IRAMA, JENIS_SENJATA, type Irama } from '../../data/senjata';
@@ -258,7 +259,11 @@ export class Simulasi {
   }
 
   private kaliNyawa(menurutPemain: readonly number[]): number {
-    return menurutPemain[Math.min(4, Math.max(1, this.pemain.size)) - 1]! * (1 + (this.bulanDarah ? ANGKA_ANOMALI.bulanDarah.nyawa : 0));
+    return menurutPemain[Math.min(4, Math.max(1, this.pemain.size)) - 1]! * (1 + KUTUKAN.nyawa * this.kutukan) * (1 + (this.bulanDarah ? ANGKA_ANOMALI.bulanDarah.nyawa : 0));
+  }
+
+  private get kutukan(): number {
+    return this.tim.ekspedisi?.kutukan ?? 0;
   }
 
   private get bulanDarah(): boolean {
@@ -462,7 +467,7 @@ export class Simulasi {
   /** Pengali damage monster ke satu pemain. */
   kaliDamage(id: number, m: Monster): number {
     const bos = m.data.kelas === 'bos' ? KALI_DAMAGE_BOS[Math.min(4, this.pemain.size) - 1]! : 1;
-    return bos * this.watak.kaliKawan(id, m) * (1 + (m.penguat?.damage ?? 0)) * (this.bulanDarah ? 1 + ANGKA_ANOMALI.bulanDarah.damage : 1) * this.kurangLevel(id);
+    return bos * this.watak.kaliKawan(id, m) * (1 + (m.penguat?.damage ?? 0)) * (this.bulanDarah ? 1 + ANGKA_ANOMALI.bulanDarah.damage : 1) * (1 + KUTUKAN.damage * this.kutukan) * this.kurangLevel(id);
   }
 
   /** Level di bawah saran wilayah membuat damage monster naik. */

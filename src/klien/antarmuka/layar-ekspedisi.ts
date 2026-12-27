@@ -175,7 +175,7 @@ export class LayarEkspedisi {
     };
     const bahan = BAHAN.filter((b) => e.hasil[b]).map((b) => `${e.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ');
     return el('section', { class: 'babak' },
-      el('header', {}, el('h2', {}, WILAYAH[e.wilayah].nama), el('p', { class: 'redup' }, 'Suara terbanyak menang. ', this.sisa)),
+      el('header', {}, el('h2', {}, WILAYAH[e.wilayah].nama, e.kutukan > 0 && el('small', {}, `Kutukan ${e.kutukan}`)), el('p', { class: 'redup' }, 'Suara terbanyak menang. ', this.sisa)),
       gambarPeta(tim),
       el('div', { class: 'jejer-cabang' },
         ...cabangBerikut(tim).map((s) => tombol(s.nomor, s.jenis, isiCabang(s))),

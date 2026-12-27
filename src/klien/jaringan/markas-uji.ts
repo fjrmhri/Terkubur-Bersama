@@ -6,6 +6,7 @@ import { ID_CERITA, markasBaru, type Markas } from '../../bersama/simpanan';
 import type { IdPotongan } from '../../data/markas';
 import { PETA } from '../../data/lokasi';
 import { RUANGAN_UJI } from '../../data/ruangan-uji';
+import type { TingkatKutukan } from '../../data/kutukan';
 import type { NomorWilayah } from '../../data/wilayah';
 import type { Kejadian } from './kejadian';
 import { Simulasi, type AksiTim } from './simulasi';
@@ -111,9 +112,9 @@ export class Markas3d {
 }
 
 /** Berangkat, lalu langsung ke lapis bos dengan pintu persenjataan terbuka dan semua pemain di arena. */
-export function keBos(nama: string[], wilayah: NomorWilayah = 1, tamat: number = wilayah - 1): Markas3d {
+export function keBos(nama: string[], wilayah: NomorWilayah = 1, tamat: number = wilayah - 1, kutukan: TingkatKutukan = 0): Markas3d {
   const t = new Markas3d(nama, (m) => Object.assign(m, { tamat, wilayah }));
-  t.sim.tim.tujuan = wilayah;
+  Object.assign(t.sim.tim, { tujuan: wilayah, kutukan });
   t.berangkat(false);
   const lapis = wilayah === 5 ? PETA.lapisTakhta : PETA.lapis;
   Object.assign(t.sim.tim.ekspedisi!, { lapis: lapis + 1, jalur: Array(lapis + 1).fill(0) });

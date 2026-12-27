@@ -1,13 +1,16 @@
 import { pilihHost, type Anggota } from '../../bersama/pesan';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import {
-  adalahIdArmor, batasLevelArsip, batasUpgrade, biayaLevel, biayaTingkat, bisaBuat, cukup, hargaUpgrade, ID_PERLENGKAPAN, kapasitas, levelDariXp, type CatatanArsip, type IdPerlengkapan, type Markas,
+  adalahIdArmor, batasLevelArsip, batasUpgrade, biayaLevel, biayaTingkat, bisaBuat, bisaDikutuk, cukup, hargaUpgrade, ID_PERLENGKAPAN, kapasitas, levelDariXp, type CatatanArsip, type IdPerlengkapan, type Markas,
 } from '../../bersama/simpanan';
 import { wilayahTertinggi } from '../../bersama/dungeon';
+import { maksAnomali } from '../../bersama/peta';
 import { teksEfekArmor } from '../../bersama/armor';
 import { dataArmor, KELAS_ARMOR } from '../../data/armor';
 import { dataBekal, ID_BEKAL, type IdBekal } from '../../data/bekal';
+import { bosAsli, dataBos } from '../../data/bos';
 import { dataKostum, ID_KOSTUM } from '../../data/hadiah';
+import { KUTUKAN, TINGKAT_KUTUKAN, type TingkatKutukan } from '../../data/kutukan';
 import {
   BANGUNAN, dataPotongan, ID_UPGRADE, IKAN_JADI_MAKANAN, MAKAN_BERSAMA, TINGKAT_MAKS, UPGRADE, UPGRADE_ARSIP, type IdBangunan, type IdPotongan, type IdSantai,
 } from '../../data/markas';
@@ -122,7 +125,7 @@ export class LayarMarkas {
     );
   }
 
-  private badan(jenis: JenisLayar, k: Konteks): HTMLElement[] {
+  private badan(jenis: JenisLayar, k: Konteks): (HTMLElement | false)[] {
     switch (jenis) {
       case 'mejaPeta': return mejaPeta(k);
       case 'arsip': return arsip(k);
@@ -149,7 +152,14 @@ function kaki(id: IdBangunan, { markas: m, lakukan }: Konteks): HTMLElement {
   return el('footer', {}, daftar, el('div', { class: 'sebaris' }, tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id }), { bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga)));
 }
 
-function mejaPeta({ tim, markas: m, id, host, anggota, lakukan }: Konteks): HTMLElement[] {
+const persen = (n: number) => `${Math.round(n * 100)}%`;
+
+function teksKutukan(wilayah: NomorWilayah, t: TingkatKutukan): string {
+  if (!t) return wilayah < 5 ? 'Bos aslinya sudah mati. Yang menunggu di ujung hanya sisanya, dan ia memberi Serpihan Jantung.' : 'Raja bangkit lagi, tetapi jantungnya sudah hancur. Ia hanya memberi Serpihan Jantung.';
+  return `Nyawa monster +${persen(KUTUKAN.nyawa * t)}, damage monster +${persen(KUTUKAN.damage * t)}, bahan +${persen(KUTUKAN.bahan * t)}, dan sampai ${maksAnomali(wilayah, t)} anomali per dungeon. ${dataBos(bosAsli(wilayah)).nama} kembali dengan Jantung utuh.`;
+}
+
+function mejaPeta({ tim, markas: m, id, host, anggota, lakukan }: Konteks): (HTMLElement | false)[] {
   const saya = tim.pemain[id]!;
   const penuh = !saya.bekal.includes(null);
   const idHost = pilihHost(anggota);
@@ -161,12 +171,18 @@ function mejaPeta({ tim, markas: m, id, host, anggota, lakukan }: Konteks): HTML
       el('div', { class: 'isi-cabang' },
         el('h3', {}, w.nama),
         el('p', { class: 'redup' }, w.level[0] === w.level[1] ? `Level ${w.level[0]}` : `Level ${w.level[0]} sampai ${w.level[1]}`),
-        el('p', { class: 'kecil' }, buka ? w.suasana : n <= m.wilayah ? 'Segelnya terbuka, tetapi jalannya belum ada di versi ini.' : `Terkunci. Kalahkan bos ${WILAYAH[(n - 1) as NomorWilayah].nama} dulu.`),
+        el('p', { class: 'kecil' }, buka ? w.suasana : `Terkunci. Kalahkan bos ${WILAYAH[(n - 1) as NomorWilayah].nama} dulu.`),
       ));
   });
   const ada = ID_BEKAL.filter((b) => m.bekal[b]);
+  const kutukan = bisaDikutuk(m) && el('section', { class: 'kutukan' },
+    el('h3', {}, 'Tingkat Kutukan'),
+    el('div', { class: 'sebaris' }, ...TINGKAT_KUTUKAN.map((t) =>
+      el('button', { type: 'button', class: `tombol kecil ${tim.kutukan === t ? 'dipilih' : ''}`, disabled: !host, 'aria-pressed': String(tim.kutukan === t), 'data-kutukan': String(t), click: () => lakukan({ a: 'kutukan', tingkat: t }) }, t ? String(t) : 'Tanpa'))),
+    el('p', { class: 'redup kecil' }, teksKutukan(tim.tujuan, tim.kutukan)));
   return [
     el('section', {}, el('h3', {}, 'Tujuan'), el('div', { class: 'jejer-cabang' }, ...wilayah), !host && el('p', { class: 'redup kecil' }, 'Tujuan dipilih oleh host.')),
+    kutukan,
     el('div', { class: 'dua-kolom' },
       el('section', {},
         el('h3', {}, `Bekalmu, ${saya.bekal.filter((b) => b).length} dari ${saya.bekal.length} slot`),

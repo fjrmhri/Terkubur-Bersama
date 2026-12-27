@@ -11,7 +11,7 @@ let petaLalu: Peta | null = null;
 export function petaTim(tim: KeadaanTim): Peta | null {
   const e = tim.ekspedisi;
   if (!e) return null;
-  if (petaLalu?.seed !== e.seed || petaLalu.wilayah !== e.wilayah || petaLalu.ulang !== e.ulang) petaLalu = buatPeta(e.wilayah, e.seed, { ulang: e.ulang });
+  if (petaLalu?.seed !== e.seed || petaLalu.wilayah !== e.wilayah || petaLalu.ulang !== e.ulang || petaLalu.kutukan !== e.kutukan) petaLalu = buatPeta(e.wilayah, e.seed, e);
   return petaLalu;
 }
 

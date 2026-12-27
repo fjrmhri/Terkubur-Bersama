@@ -1,8 +1,9 @@
-import { dataAnomali, ID_ANOMALI, MAKS_ANOMALI, PELUANG_ANOMALI, PELUANG_ANOMALI_KEDUA, type IdAnomali } from '../data/anomali';
+import { dataAnomali, ID_ANOMALI, MAKS_ANOMALI, PELUANG_ANOMALI, PELUANG_ANOMALI_TAMBAHAN, type IdAnomali } from '../data/anomali';
 import { BAHAN, type Hasil } from '../data/bahan';
 import {
   BAHAN_PANEN, BAHAN_UTAMA, IMBALAN, JENIS_LOKASI, LOKASI, LOKASI_BERANOMALI, LOKASI_BERARMOR, PENGALI_HASIL, PETA, SENJATA_PENDUKUNG, type JenisLokasi,
 } from '../data/lokasi';
+import { KUTUKAN, type TingkatKutukan } from '../data/kutukan';
 import { bosAsli, bosMini, dataBos, SERPIHAN_MINI, type IdBos } from '../data/bos';
 import { JENIS_SENJATA, type JenisSenjata } from '../data/senjata';
 import { WILAYAH, type NomorWilayah } from '../data/wilayah';
@@ -31,6 +32,8 @@ export interface Simpul {
 export interface AturanPeta {
   /** Bos wilayah ini sudah pernah dikalahkan, jadi yang muncul sisanya. */
   ulang: boolean;
+  /** Di atas nol, bos aslinya kembali beserta Jantung utuh. */
+  kutukan: TingkatKutukan;
 }
 
 export interface Peta extends AturanPeta {
@@ -50,6 +53,16 @@ export function hasilLokasi(jenis: JenisLokasi, wilayah: NomorWilayah): Hasil {
   return hasil;
 }
 
+/** Jantung dan Serpihan tidak ikut bertambah. */
+export function hasilTerkutuk(hasil: Hasil, kutukan: TingkatKutukan): Hasil {
+  if (!kutukan) return hasil;
+  const baru: Hasil = {};
+  for (const b of BAHAN) if (hasil[b]) baru[b] = b === 'jantung' || b === 'serpihan' ? hasil[b] : Math.round(hasil[b] * (1 + KUTUKAN.bahan * kutukan));
+  return baru;
+}
+
+export const maksAnomali = (wilayah: NomorWilayah, kutukan: TingkatKutukan): number => MAKS_ANOMALI[wilayah] + KUTUKAN.tambahAnomali.filter((t) => t <= kutukan).length;
+
 /** Setiap anomali menambah seperempat bahan dan satu Kristal Kutukan. */
 export function hasilBeranomali(hasil: Hasil, banyak: number): Hasil {
   if (!banyak) return hasil;
@@ -59,10 +72,11 @@ export function hasilBeranomali(hasil: Hasil, banyak: number): Hasil {
   return baru;
 }
 
-function pilihAnomali(acak: Acak, wilayah: NomorWilayah, lapis: number, jenis: JenisLokasi): IdAnomali[] {
+function pilihAnomali(acak: Acak, wilayah: NomorWilayah, lapis: number, jenis: JenisLokasi, maks: number): IdAnomali[] {
   if (lapis === 1 || !LOKASI_BERANOMALI.includes(jenis) || acak() >= PELUANG_ANOMALI) return [];
   const calon = kocok(acak, ID_ANOMALI.filter((a) => dataAnomali(a).mulai <= wilayah));
-  const banyak = MAKS_ANOMALI[wilayah] > 1 && acak() < PELUANG_ANOMALI_KEDUA ? 2 : 1;
+  let banyak = 1;
+  while (banyak < maks && acak() < PELUANG_ANOMALI_TAMBAHAN) banyak++;
   return calon.slice(0, banyak);
 }
 
@@ -86,7 +100,7 @@ function pilihSenjata(acak: Acak, lapis: number, jenis: JenisLokasi): JenisSenja
  */
 const POLA_ALTAR = [[2, 4], [3, 5], [3, 4]] as const;
 
-export function buatPeta(wilayah: NomorWilayah, seed: number, aturan: AturanPeta = { ulang: false }): Peta {
+export function buatPeta(wilayah: NomorWilayah, seed: number, { ulang = false, kutukan = 0 }: Partial<AturanPeta> = {}): Peta {
   const acak = buatAcak(turunkanSeed(seed, wilayah, 71));
   const takhta = wilayah === 5;
   const banyak = takhta ? PETA.lapisTakhta : PETA.lapis;
@@ -96,12 +110,12 @@ export function buatPeta(wilayah: NomorWilayah, seed: number, aturan: AturanPeta
 
   const simpul = (l: number, nomor: number, jenis: JenisLokasi, ke: number[]): Simpul => {
     const benih = turunkanSeed(seed, wilayah, l, nomor);
-    const anomali = pilihAnomali(buatAcak(turunkanSeed(benih, 4)), wilayah, l, jenis);
+    const anomali = pilihAnomali(buatAcak(turunkanSeed(benih, 4)), wilayah, l, jenis, maksAnomali(wilayah, kutukan));
     return {
       lapis: l, nomor, jenis, ke, anomali, bos: null,
       seed: benih,
       level: Math.round(dari + ((sampai - dari) * (l - 1)) / banyak),
-      hasil: hasilBeranomali(hasilLokasi(jenis, wilayah), anomali.length),
+      hasil: hasilBeranomali(hasilTerkutuk(hasilLokasi(jenis, wilayah), kutukan), anomali.length),
       senjata: pilihSenjata(acak, l, jenis),
       armor: l === 1 || LOKASI_BERARMOR.includes(jenis),
     };
@@ -123,10 +137,11 @@ export function buatPeta(wilayah: NomorWilayah, seed: number, aturan: AturanPeta
     );
   }
   const akhir = simpul(banyak + 1, 0, 'bos', []);
-  const mini = aturan.ulang ? bosMini(wilayah) : [];
+  const sisa = ulang && !kutukan;
+  const mini = sisa ? bosMini(wilayah) : [];
   akhir.bos = mini.length ? ambilAcak(buatAcak(turunkanSeed(akhir.seed, 5)), mini) : bosAsli(wilayah);
   // Jantung utuh hanya didapat dari bos asli.
-  if (aturan.ulang) akhir.hasil = { inti: akhir.hasil.inti, serpihan: SERPIHAN_MINI[wilayah] };
+  if (sisa) akhir.hasil = { inti: akhir.hasil.inti, serpihan: SERPIHAN_MINI[wilayah] };
   // Anomali yang dibawa bosnya sendiri juga terlihat sebelum didatangi.
   const dibawa = akhir.bos && dataBos(akhir.bos).fase[0]!.anomali;
   if (dibawa) {
@@ -134,5 +149,5 @@ export function buatPeta(wilayah: NomorWilayah, seed: number, aturan: AturanPeta
     akhir.hasil = hasilBeranomali(akhir.hasil, 1);
   }
   lapis.push([akhir]);
-  return { wilayah, seed, ...aturan, lapis };
+  return { wilayah, seed, ulang, kutukan, lapis };
 }

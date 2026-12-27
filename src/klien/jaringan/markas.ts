@@ -2,7 +2,7 @@ import { bangunanAwal, Bangunan, isiPotongan, kebutuhan, kotakPotongan, selesai,
 import { bawaanKosong, type KeadaanTim } from '../../bersama/perlengkapan';
 import { santaiKosong } from '../../bersama/santai';
 import {
-  adalahIdArmor, batasUpgrade, bayar, beliUpgrade, catatPakai, cukup, daftarkan, ID_PERLENGKAPAN, kembalikanBekal, makanBersama, masakIkan, naikkanTingkat, naikLevel, naikRarity, racik, simpanBahan, slotBekal, terimaPulang,
+  adalahIdArmor, batasUpgrade, bayar, beliUpgrade, bisaDikutuk, catatPakai, cukup, daftarkan, ID_PERLENGKAPAN, kembalikanBekal, makanBersama, masakIkan, naikkanTingkat, naikLevel, naikRarity, racik, simpanBahan, slotBekal, terimaPulang,
   type IdPerlengkapan, type Markas,
 } from '../../bersama/simpanan';
 import { wilayahTertinggi } from '../../bersama/dungeon';
@@ -15,6 +15,7 @@ import { dataKostum, ID_KOSTUM, type IdKostum } from '../../data/hadiah';
 import { BANGUN, BANGUNAN, dataPotongan, golongan, ID_BANGUNAN, ID_POTONGAN, ID_UPGRADE, UPGRADE, type IdBangunan, type IdPotongan, type IdSantai, type IdUpgrade } from '../../data/markas';
 import { dataArmor } from '../../data/armor';
 import { dataSenjata, type IdSenjata } from '../../data/senjata';
+import { TINGKAT_KUTUKAN, type TingkatKutukan } from '../../data/kutukan';
 import type { NomorWilayah } from '../../data/wilayah';
 import { teksHasil } from './ekspedisi';
 import { PengaturSantai, type AksiSantai } from './santai';
@@ -35,6 +36,7 @@ export type AksiMarkas =
   | { a: 'kostum'; id: IdKostum | null }
   | { a: 'siap' }
   | { a: 'tujuan'; wilayah: NomorWilayah }
+  | { a: 'kutukan'; tingkat: TingkatKutukan }
   | { a: 'berangkat' }
   | AksiSantai;
 
@@ -246,6 +248,11 @@ export class PengaturMarkas {
       case 'tujuan':
         if (p.id !== this.sim.idHost || !Number.isInteger(a.wilayah) || a.wilayah < 1 || a.wilayah > wilayahTertinggi(m)) return;
         this.tim.tujuan = a.wilayah;
+        this.tim.versi++;
+        return;
+      case 'kutukan':
+        if (p.id !== this.sim.idHost || !TINGKAT_KUTUKAN.includes(a.tingkat) || !bisaDikutuk(m)) return;
+        this.tim.kutukan = a.tingkat;
         this.tim.versi++;
         return;
       case 'berangkat':

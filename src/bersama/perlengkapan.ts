@@ -9,6 +9,7 @@ import type { IdKartu } from '../data/kartu';
 import { HANTU } from '../data/karakter';
 import type { IdSenjata, JenisStat, Rarity } from '../data/senjata';
 import type { Tanda } from '../data/tanda';
+import type { TingkatKutukan } from '../data/kutukan';
 import type { NomorWilayah } from '../data/wilayah';
 import { santaiKosong, type KeadaanSantai } from './santai';
 import type { Markas } from './simpanan';
@@ -91,6 +92,7 @@ export interface KeadaanEkspedisi {
   seed: number;
   /** Wilayah yang bosnya sudah kalah, jadi berakhir dengan mini boss. */
   ulang: boolean;
+  kutukan: TingkatKutukan;
   /** Lapis yang sedang dijalani, mulai dari 1. */
   lapis: number;
   /** Nomor simpul yang dipilih di setiap lapis. */
@@ -132,7 +134,7 @@ export interface KeadaanEkspedisi {
 }
 
 export const ekspedisiBaru = (wilayah: NomorWilayah, seed: number, ubah: Partial<KeadaanEkspedisi> = {}): KeadaanEkspedisi => ({
-  wilayah, seed, ulang: false, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
+  wilayah, seed, ulang: false, kutukan: 0, lapis: 1, jalur: [0], hasil: {}, xp: 0, jiwa: 0, anomali: [], berkatBulan: false, gabungan: [], kartuTim: [], tawaran: {}, pilihan: {}, suara: {},
   batas: 0, makan: 0, lempar: 0, bangkit: HANTU.bangkitSolo, gelombang: 0, absen: {}, hilang: null, akhir: null, masuk: {}, panen: {}, tingkah: {}, ...ubah,
 });
 
@@ -157,6 +159,8 @@ export interface KeadaanTim {
   pemegang: number;
   /** Wilayah yang dipilih host di Meja Peta. */
   tujuan: NomorWilayah;
+  /** Tingkat Kutukan yang dipilih host di Meja Peta. */
+  kutukan: TingkatKutukan;
   santai: KeadaanSantai;
   /** Cutscene yang sedang berjalan. */
   adegan: KeadaanAdegan | null;
@@ -173,5 +177,5 @@ export interface KeadaanAdegan {
 
 export const timKosong = (): KeadaanTim => ({
   versi: 1, babak: 'dungeon', tempat: { ke: 0, jenis: 'uji' }, meja: [], pemain: {}, siap: [], objek: {}, ekspedisi: null, nomorBarang: 100,
-  markas: null, simpanKe: 0, pemegang: 0, tujuan: 1, santai: santaiKosong(), adegan: null,
+  markas: null, simpanKe: 0, pemegang: 0, tujuan: 1, kutukan: 0, santai: santaiKosong(), adegan: null,
 });

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BAHAN, type Hasil } from '../data/bahan';
+import { bosAsli } from '../data/bos';
+import type { TingkatKutukan } from '../data/kutukan';
 import { LOKASI } from '../data/lokasi';
 import { POTONGAN } from '../data/potongan';
 import type { NomorWilayah } from '../data/wilayah';
 import { SEL, susunDungeon } from './dungeon';
 import { Kisi } from './navigasi';
-import { buatPeta, type Peta, type Simpul } from './peta';
+import { buatPeta, maksAnomali, type Peta, type Simpul } from './peta';
 import { diDalam } from './ruangan';
 
 const WILAYAH_ADA = Object.keys(POTONGAN).map(Number) as NomorWilayah[];
@@ -13,6 +15,22 @@ const isiWilayah = (w: NomorWilayah) => [...POTONGAN[w].umum, ...(POTONGAN[w].pa
 const semuaSimpul = (p: Peta) => p.lapis.flat();
 
 describe('peta bercabang', () => {
+  it('Tingkat Kutukan mengembalikan bos asli beserta Jantung utuh, menambah bahan, dan menambah batas anomali', () => {
+    for (const w of WILAYAH_ADA) for (let seed = 1; seed <= 12; seed++) {
+      const biasa = buatPeta(w, seed);
+      const terkutuk = buatPeta(w, seed, { ulang: true, kutukan: 3 });
+      const akhir = terkutuk.lapis.at(-1)![0]!;
+      expect(akhir.bos).toBe(bosAsli(w));
+      expect(akhir.hasil.jantung).toBe(1);
+      expect(akhir.hasil.serpihan).toBeUndefined();
+      const [a, b] = [biasa, terkutuk].map((p) => p.lapis[0]![0]!.hasil);
+      expect(b!.bijih).toBe(Math.round(a!.bijih! * 1.6));
+    }
+    const terbanyak = (kutukan: TingkatKutukan) => Math.max(...Array.from({ length: 80 }, (_, i) => buatPeta(4, i, { kutukan })).flatMap(semuaSimpul).map((s) => s.anomali.length));
+    expect([0, 1, 2, 4].map((k) => terbanyak(k as TingkatKutukan))).toEqual([2, 2, 3, 4]);
+    expect(maksAnomali(1, 5)).toBe(3);
+  });
+
   it('sama untuk seed yang sama dan berbeda untuk seed lain', () => {
     expect(buatPeta(1, 99)).toEqual(buatPeta(1, 99));
     expect(buatPeta(1, 99)).not.toEqual(buatPeta(1, 100));

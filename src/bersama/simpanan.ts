@@ -2,6 +2,7 @@ import { ID_ARMOR, type IdArmor } from '../data/armor';
 import { BAHAN, type Bahan, type Hasil } from '../data/bahan';
 import { dataBekal, ID_BEKAL, SLOT_BEKAL, type IdBekal } from '../data/bekal';
 import { ID_KOSTUM, type IdKostum } from '../data/hadiah';
+import { KUTUKAN } from '../data/kutukan';
 import { KARAKTER } from '../data/karakter';
 import {
   ANGKA_UPGRADE, BANGUNAN, BATAS_ALTAR, BIAYA_TINGKAT, HIASAN_HADIAH, ID_BANGUNAN, ID_UPGRADE, IKAN_JADI_MAKANAN, KAPASITAS, LEVEL_ARSIP, MAKAN_BERSAMA, MODAL_AWAL,
@@ -335,3 +336,6 @@ export function naikkanBentuk(data: unknown): unknown {
   if (m.bentuk === 2) m = { ...m, bentuk: 3, cerita: [] };
   return m;
 }
+
+/** Tingkat Kutukan terbuka setelah Raja yang Dikubur kalah. */
+export const bisaDikutuk = (m: Markas): boolean => m.tamat >= KUTUKAN.setelah;
