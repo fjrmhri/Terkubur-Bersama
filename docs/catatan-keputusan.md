@@ -310,3 +310,25 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 ### Yang belum teruji
 
 - Keseimbangan Si Penggali untuk pemain solo. Pemain buatan solo hanya menang 4 dari 12 kali.
+
+## Tahap 8c: Kota Abu
+
+Semua butir berikut (ASUMSI) kecuali ditandai lain.
+
+- Anak Jelaga tidak bisa dipukul selama menjadi asap, lalu memadat di dekat pemain yang paling jauh dari temannya. Damage-nya turun 45% terhadap pemain yang punya teman dalam jarak 4 meter. Pemain solo selalu dianggap sendirian.
+- Peniru memakai nama, warna, senjata, armor, dan kostum teman yang ditirunya. Ia tidak pernah berbicara, menulis chat, memberi isyarat, atau bernapas. Kalau ada yang bersuara atau memberi isyarat dalam jarak 9 meter, ia berhenti dan kepalanya miring sebentar.
+- Memukul Peniru membongkar penyamarannya dan membuatnya terhuyung. Karena serangan tidak melukai teman, memukul selalu aman untuk memastikan. Hantu melihat siluet yang menyamar, jadi ia bisa memberi tahu lewat ketukannya.
+- Pemain solo ditiru wajahnya sendiri, supaya monster ini tetap muncul saat bermain sendirian.
+- Algojo Abu mengunci satu pemain sampai pemain itu gugur, atau sampai perisai memancingnya. Yang diburu membaca "Algojo Abu memburumu" di layarnya, sedangkan musik dan kapaknya terdengar oleh semua.
+- Ratu Jelaga larut menjadi abu dan membuat 2, 2, 3, atau 4 salinan untuk satu sampai empat pemain. Pandangan menyempit sampai 3,5 meter selama salinan terbentuk, lalu melebar ke 14 meter. Semua lentera teman padam selama itu. Kalau semua salinan hancur dalam 18 detik, Ratu jatuh dan terhuyung lima detik. Kalau terlambat, setiap salinan yang tersisa meledak di tempatnya.
+- Memukul teman asli selama mekanik itu tidak melukainya, tetapi memotong waktu dua detik.
+- Tulisan chat sekarang tampil juga di atas kepala pengirimnya, dan yang berbicara mendapat tanda suara. Jadi mekanik Ratu Jelaga bisa dijawab dengan voice, chat, atau isyarat tangan.
+- Algojo Tanpa Kepala memburu pemain yang terakhir menyerangnya, dan baru bisa berpindah sasaran setelah satu detik. Sisa Ratu Jelaga selalu membuat satu salinan saja.
+- Nyawa Ratu Jelaga turun dari 9.000 menjadi 7.800 dan damage pukulannya dari 54 menjadi 46, karena pemain buatan hanya menang 9 dari 36 kali. Sesudahnya mereka menang 21 dari 36 kali, dengan lama kemenangan 130 sampai 710 detik.
+- Huruf `P` menjadi cerobong yang masih berdiri, `T` tiang lampu atau pohon hangus, `n` gerobak pasar, dan `b` tumpukan puing.
+- Potongan ingatan segel keempat: jantung raja mengambil napas warganya, ratu membakar kotanya sendiri, lalu raja dikubur hidup-hidup oleh para penggali.
+
+### Yang belum teruji
+
+- Mekanik salinan dengan voice sungguhan. Tanda suara di atas kepala mengikuti batas suara mikrofon setiap pemain.
+- Keseimbangan Ratu Jelaga untuk pemain solo. Pemain buatan solo menang 5 dari 12 kali.

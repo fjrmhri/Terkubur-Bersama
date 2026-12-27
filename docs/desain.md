@@ -672,10 +672,10 @@ Nyawa berikut untuk satu pemain, sebelum dikalikan jumlah pemain.
 | Ibu Akar | 6.000 | 30 |
 | Kepala Biara | 5.600 | 38 |
 | Si Penggali | 5.600 | 40 |
-| Ratu Jelaga | 9.000 | 54 |
+| Ratu Jelaga | 7.800 | 46 |
 | Raja yang Dikubur | 12.500 | 60 |
 
-Nyawa bos dikalikan 1; 1,6; 2,5; dan 3,5 untuk satu sampai empat pemain, sedikit lebih tinggi dari monster biasa karena seluruh tim memukul satu sasaran. Damage bos dikalikan 0,65; 0,85; 1; dan 1, karena pemain solo tidak punya teman yang memancing atau menyembuhkan. Nyawa Ibu Akar, Kepala Biara, dan Si Penggali disetel dari simulasi pemain buatan sampai pertarungan berlangsung sekitar tiga sampai enam menit. Monster yang berpelindung punya lapisan tersendiri di atas nyawanya: lonceng Penjaga Lonceng 260, lonceng Lonceng Berjalan 600, dan es Pekerja Beku 130.
+Nyawa bos dikalikan 1; 1,6; 2,5; dan 3,5 untuk satu sampai empat pemain, sedikit lebih tinggi dari monster biasa karena seluruh tim memukul satu sasaran. Damage bos dikalikan 0,65; 0,85; 1; dan 1, karena pemain solo tidak punya teman yang memancing atau menyembuhkan. Nyawa Ibu Akar, Kepala Biara, Si Penggali, dan Ratu Jelaga disetel dari simulasi pemain buatan sampai pertarungan berlangsung sekitar tiga sampai enam menit. Monster yang berpelindung punya lapisan tersendiri di atas nyawanya: lonceng Penjaga Lonceng 260, lonceng Lonceng Berjalan 600, dan es Pekerja Beku 130.
 
 ### XP dan hasil lokasi
 
