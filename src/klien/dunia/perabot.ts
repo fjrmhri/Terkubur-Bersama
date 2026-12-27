@@ -12,6 +12,10 @@ export interface Perabot {
   potongan: BufferGeometry[];
   /** Letak nyala lilin di perabot ini. */
   api: [number, number, number][];
+  /** Bagian yang terang sendiri, misalnya kaca jendela dan bara. */
+  menyala?: BufferGeometry[];
+  /** Cahaya yang menerangi sekitarnya: letak dan terangnya. */
+  cahaya?: [x: number, y: number, z: number, terang: number][];
 }
 
 /** Memutar lalu meletakkan potongan yang dibuat di titik nol. */

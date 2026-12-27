@@ -49,7 +49,7 @@ export interface KeadaanHud {
   bos: BosHud | null;
   /** Voice tim sedang tertutup teriakan bos. */
   bungkam: boolean;
-  /** Baris keadaan mini game atau duel. */
+  /** Baris keadaan mini game, duel, atau siapa yang sedang memburu pemain ini. */
   permainan: string;
   /** Pergeseran titik bidik dari tengah layar, dalam piksel. */
   bidik: { x: number; y: number };
@@ -65,9 +65,13 @@ export interface BosHud {
 }
 
 /** Perintah saat bos memakai mekanik yang harus dijawab seluruh tim. */
+/** Lama peringatan tampil besar, dalam detik. */
+const LAMA_PERINGATAN_PENUH = 4;
 const PERINGATAN = {
   diam: ['Diam', 'Jangan bicara, berjalan, atau menyerang. Jongkok masih aman.'],
   runtuh: ['Atap runtuh', 'Lari ke dalam lingkaran cahaya di pilar.'],
+  salin: ['Siapa temanmu?', 'Bicaralah, tulis chat, atau beri isyarat. Yang palsu tidak bisa menjawab.'],
+  salinSendiri: ['Mereka memakai wajahmu', 'Hancurkan semua salinan sebelum waktunya habis.'],
 } as const;
 
 interface BarisTeman {
@@ -343,6 +347,7 @@ export class LayarMain {
     this.tampilkanBos(k.bos);
     this.waktuPeringatan = Math.max(0, this.waktuPeringatan - k.dt);
     this.peringatan.hidden = this.waktuPeringatan <= 0;
+    this.peringatan.classList.toggle('ringkas', this.lamaPeringatan - this.waktuPeringatan > LAMA_PERINGATAN_PENUH);
     if (this.waktuPeringatan > 0) this.sisaPeringatan.style.width = `${(this.waktuPeringatan / this.lamaPeringatan) * 100}%`;
 
     this.sisaGugur = k.saya?.jatuh ? this.sisaGugur - k.dt : JATUH.lama;
@@ -361,6 +366,11 @@ export class LayarMain {
   peringatkan(jenis: keyof typeof PERINGATAN, lama: number): void {
     this.lamaPeringatan = this.waktuPeringatan = lama;
     [this.judulBahaya.textContent, this.teksBahaya.textContent] = PERINGATAN[jenis];
+  }
+
+  /** Waktu peringatan yang sedang tampil terpotong. */
+  potongPeringatan(sisa: number): void {
+    this.waktuPeringatan = Math.min(this.waktuPeringatan, sisa);
   }
 
   /** Kembaran bos tumbang dan akan bangkit setelah `lama` detik. */

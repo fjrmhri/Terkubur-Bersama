@@ -3,7 +3,7 @@ import type { JenisBahaya, Kejadian } from '../jaringan/kejadian';
 import { gabungBersama, olah } from './bentuk';
 import { akarLancip } from './rupa-dasar';
 
-type Letusan = 'paku' | 'gelombang' | 'debu' | 'tangan' | 'batu';
+type Letusan = 'paku' | 'gelombang' | 'debu' | 'tangan' | 'batu' | 'api';
 const RUPA: Record<JenisBahaya, { warna: number; letusan: Letusan }> = {
   akar: { warna: 0xff7a3a, letusan: 'paku' },
   sulur: { warna: 0xf04a2c, letusan: 'paku' },
@@ -13,6 +13,7 @@ const RUPA: Record<JenisBahaya, { warna: number; letusan: Letusan }> = {
   air: { warna: 0x6fe0dc, letusan: 'tangan' },
   batu: { warna: 0xffa24a, letusan: 'batu' },
   getar: { warna: 0xffd27a, letusan: 'debu' },
+  bara: { warna: 0xff6a24, letusan: 'api' },
 };
 const LAMA_LETUS = 0.75;
 
@@ -45,7 +46,16 @@ const batu = () => Array.from({ length: 10 }, (_, i) => {
   return olah(new ConeGeometry(0.17 + (i % 2) * 0.05, t, 5).translate(0, t * 0.42, 0), { warna: [0x4b5056, 0x9a5a2c, 0x33383e, 0x8fb6c8][i % 4]!, goyang: 0.03, ragam: 0.35, posisi: [Math.cos(s) * r, 0, Math.sin(s) * r], putar: [Math.sin(s) * r * 0.7, 0, -Math.cos(s) * r * 0.7] });
 });
 
-const NAIK: Partial<Record<Letusan, () => BufferGeometry[]>> = { paku, tangan, batu };
+/** Lidah api dari retakan lantai. Menyala sendiri, jadi tidak ikut gelap. */
+const api = () => Array.from({ length: 12 }, (_, i) => {
+  const s = i * 2.4 + 0.2;
+  const r = i ? 0.2 + (i % 4) * 0.2 : 0;
+  const t = 1.7 - r * 1.1;
+  return olah(new ConeGeometry(0.2 - r * 0.06, t, 5).translate(0, t * 0.45, 0), { warna: [0xffb347, 0xff7a2a, 0xe8481c][i % 3]!, goyang: 0.04, ragam: 0.2, posisi: [Math.cos(s) * r, 0, Math.sin(s) * r], putar: [Math.sin(s) * r * 0.35, i, -Math.cos(s) * r * 0.35] });
+});
+const BAHAN_BARA = new MeshBasicMaterial({ vertexColors: true, fog: false });
+
+const NAIK: Partial<Record<Letusan, () => BufferGeometry[]>> = { paku, tangan, batu, api };
 
 /** Lingkaran di lantai yang terisi sampai bahayanya datang. */
 export class ZonaBahaya {
@@ -101,7 +111,7 @@ export class ZonaBahaya {
     this.isi.scale.setScalar(1);
     const naik = NAIK[this.jenis];
     if (naik) {
-      this.letusan = gabungBersama(`bahaya:${this.jenis}`, naik);
+      this.letusan = gabungBersama(`bahaya:${this.jenis}`, naik, this.jenis === 'api' ? BAHAN_BARA : undefined);
       this.letusan.scale.setScalar(this.k.r);
     } else if (this.jenis === 'gelombang') {
       this.letusan = new Mesh(new CylinderGeometry(1, 1, 2.4, 40, 1, true).translate(0, 1.2, 0), new MeshBasicMaterial({ color: RUPA[this.k.jenis].warna, transparent: true, opacity: 0.6, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }));

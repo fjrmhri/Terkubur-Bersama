@@ -35,6 +35,10 @@ const MASUK: Partial<Record<NomorWilayah, Narasi[]>> = {
     { di: 0.5, teks: 'Tambang Beku' },
     { di: 4, teks: 'Mereka masih menggali. Tidak ada yang menyuruh mereka berhenti.' },
   ],
+  4: [
+    { di: 0.5, teks: 'Kota Abu' },
+    { di: 4, teks: 'Jendelanya masih menyala. Penghuninya masih ingin ditemani.' },
+  ],
 };
 
 const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
@@ -55,6 +59,12 @@ const SEGEL: Partial<Record<NomorWilayah, Narasi[]>> = {
     { di: 4, teks: 'Raja ingin melihat yang menjawab itu. Ia menyuruh rakyatnya menggali sampai tangan mereka membeku.' },
     { di: 11, teks: 'Di dasar tambang ada jantung yang masih berdetak.' },
     { di: 16, teks: 'Raja membuka dadanya, dan menukar jantungnya dengan yang itu.' },
+  ],
+  4: [
+    { di: 0.5, teks: 'Segel keempat terbuka.' },
+    { di: 4, teks: 'Jantung itu butuh napas. Setiap malam ia mengambil satu rumah.' },
+    { di: 11, teks: 'Ratu membakar kotanya sendiri, supaya tidak ada lagi yang bisa diambil.' },
+    { di: 16, teks: 'Raja tetap berdiri di atas abunya. Maka ia dikubur hidup-hidup. Kalian yang menggali.' },
   ],
 };
 

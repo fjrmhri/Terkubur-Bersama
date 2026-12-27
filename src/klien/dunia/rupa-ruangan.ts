@@ -455,6 +455,7 @@ interface Kelompok {
   grup: Group;
   potongan: BufferGeometry[];
   api: { x: number; y: number; z: number; fase: number }[];
+  menyala: BufferGeometry[];
   nyala: InstancedMesh | null;
 }
 
@@ -464,6 +465,8 @@ export const LIDAH_API = (() => {
   return g;
 })();
 export const BAHAN_API = new MeshBasicMaterial({ vertexColors: true, fog: false });
+/** Kaca dan bara tidak menerima cahaya, tetapi tetap tertutup kabut. */
+const BAHAN_MENYALA = new MeshBasicMaterial({ vertexColors: true });
 const JARAK_TAMPIL = 34;
 
 const jarakPersegi = (l: Persegi, x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x - l.x) - l.lebar / 2), Math.max(0, Math.abs(z - l.z) - l.dalam / 2));
@@ -489,17 +492,14 @@ export class RupaRuangan {
     const a = buatAcak(ruangan.seed);
     const { bagian, lorong, ukuran } = ruangan;
     const tempat: Persegi[] = bagian.length ? [...bagian, ...lorong] : [{ x: 0, z: 0, lebar: ukuran + 2, dalam: ukuran + 2 }];
-    for (const t of tempat) this.kelompok.push({ tempat: t, grup: new Group(), potongan: [], api: [], nyala: null });
+    for (const t of tempat) this.kelompok.push({ tempat: t, grup: new Group(), potongan: [], api: [], menyala: [], nyala: null });
 
-    const pasang = (k: Kelompok, { potongan, api }: Perabot) => {
-      k.potongan.push(...potongan);
-      for (const [x, y, z] of api) k.api.push({ x, y, z, fase: a() * 9 });
-    };
+    const pasang = (k: Kelompok, p: Perabot) => this.pasangPerabot(k, p, a);
     const hias = HIASAN[T.hiasan];
     for (const b of ruangan.benda) {
       const kelompok = this.kelompokDi(b);
       const { potongan } = kelompok;
-      if (b.jenis === 'dinding') potongan.push(...(hias.dinding?.(b, a, T) ?? dinding(b, a)));
+      if (b.jenis === 'dinding') hias.dinding ? pasang(kelompok, hias.dinding(b, a, T)) : potongan.push(...dinding(b, a));
       else if (b.jenis === 'pilar') hias.pilar ? pasang(kelompok, hias.pilar(b, a, T)) : potongan.push(...pilar(b, a));
       else if (b.jenis === 'pohon') hias.tiang ? pasang(kelompok, hias.tiang(b, a, T)) : potongan.push(...pohon(b, a));
       else if (b.jenis === 'nisan') hias.perabot ? pasang(kelompok, hias.perabot(b, a, T)) : potongan.push(...nisan(b, a));
@@ -527,6 +527,11 @@ export class RupaRuangan {
       const { tempat: t, grup, potongan, api } = k;
       const l = { ...t, lebar: t.lebar + (i < bagian.length ? 1.2 : 0), dalam: t.dalam + (i < bagian.length ? 1.2 : 0) };
       if (potongan.length) grup.add(gabung(potongan));
+      if (k.menyala.length) {
+        const m = gabung(k.menyala, BAHAN_MENYALA);
+        m.castShadow = m.receiveShadow = false;
+        grup.add(m);
+      }
       const dasar = gabung([lantai(l), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a)), ...(bagian.length && hias.atap ? [hias.atap(l, T)] : [])]);
       dasar.castShadow = false;
       grup.add(dasar);
@@ -557,6 +562,13 @@ export class RupaRuangan {
     }
     this.air?.normalMap!.dispose();
     this.air?.dispose();
+  }
+
+  private pasangPerabot(k: Kelompok, { potongan, api, menyala = [], cahaya = [] }: Perabot, a: Acak): void {
+    k.potongan.push(...potongan);
+    k.menyala.push(...menyala);
+    for (const [x, y, z] of api) k.api.push({ x, y, z, fase: a() * 9 });
+    for (const [x, y, z, terang] of cahaya) this.sumber.push({ x, y, z, terang, warna: this.tema.api, fase: a() * 9 });
   }
 
   private kelompokDi(p: Titik): Kelompok {
@@ -620,8 +632,7 @@ export class RupaRuangan {
       const { ruang } = HIASAN[this.tema.hiasan];
       if (ruang) {
         const hiasan = ruang(b, a, kosong, this.tema, (x, z) => this.ruangan.lorong.some((l) => Math.abs(x - l.x) < l.lebar / 2 + 1 && Math.abs(z - l.z) < l.dalam / 2 + 1));
-        potongan.push(...hiasan.potongan);
-        for (const [x, y, z] of hiasan.api) kelompok.api.push({ x, y, z, fase: a() * 9 });
+        this.pasangPerabot(kelompok, hiasan, a);
       }
     });
     // Obor di tengah lorong menandai jalan ke ruangan berikutnya.

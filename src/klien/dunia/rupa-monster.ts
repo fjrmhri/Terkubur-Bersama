@@ -4,6 +4,7 @@ import type { PotretMonster } from '../jaringan/simulasi';
 import { gabungBersama, olah } from './bentuk';
 import { RupaBiarawan, RupaKepalaBiara, RupaLintah, RupaLoncengBerjalan, RupaPenjagaLonceng, RupaSisaKepalaBiara } from './rupa-biara';
 import { RupaMonster } from './rupa-dasar';
+import { RupaAlgojo, RupaAlgojoTanpaKepala, RupaAnakJelaga, RupaPeniru, RupaRatuJelaga, RupaSalinanAbu, RupaSisaRatuJelaga } from './rupa-kota';
 import { RupaKelabang, RupaMandor, RupaMandorKembar, RupaPekerja, RupaPenggali, RupaSisaPenggali } from './rupa-tambang';
 import { RupaAkarIkat, RupaIbuAkar, RupaPerayap, RupaRusa, RupaSisaIbuAkar, RupaTelinga, RupaTelingaRaksasa } from './rupa-hutan';
 
@@ -67,6 +68,13 @@ const RUPA: Record<IdMonster, new () => RupaMonster> = {
   siPenggali: RupaPenggali,
   sisaSiPenggali: RupaSisaPenggali,
   mandorKembar: RupaMandorKembar,
+  anakJelaga: RupaAnakJelaga,
+  peniru: RupaPeniru,
+  algojoAbu: RupaAlgojo,
+  ratuJelaga: RupaRatuJelaga,
+  sisaRatuJelaga: RupaSisaRatuJelaga,
+  algojoTanpaKepala: RupaAlgojoTanpaKepala,
+  salinanAbu: RupaSalinanAbu,
   akarIkat: RupaAkarIkat,
   boneka: RupaBoneka,
   lawan: RupaBoneka,

@@ -15,7 +15,7 @@ import { TEMA } from './tema';
 type Adegan = NonNullable<KeadaanTim['adegan']>;
 
 /** Bahaya yang meletus di sekitar bos saat ia memperkenalkan diri. */
-const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'akar', telingaRaksasa: 'teriakan', kepalaBiara: 'air', sisaKepalaBiara: 'air', loncengBerjalan: 'teriakan', siPenggali: 'batu', sisaSiPenggali: 'batu', mandorKembar: 'batu' };
+const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'akar', telingaRaksasa: 'teriakan', kepalaBiara: 'air', sisaKepalaBiara: 'air', loncengBerjalan: 'teriakan', siPenggali: 'batu', sisaSiPenggali: 'batu', mandorKembar: 'batu', ratuJelaga: 'bara', sisaRatuJelaga: 'bara', algojoTanpaKepala: 'teriakan' };
 const RAPAL_DI = 2.6;
 const LETUS_DI = 3.6;
 
@@ -94,8 +94,11 @@ export class KameraAdegan {
     const [dx, dz] = [-Math.sin(ruangan.arahMuncul), -Math.cos(ruangan.arahMuncul)];
     if (!this.jalur) {
       // Di bawah langit-langit, kamera terbang di antara puncak tembok dan ujung es.
-      const atap = !!HIASAN[TEMA[ruangan.wilayah].hiasan].atap;
-      const titik = [new Vector3(awal.x - dx * 6, atap ? 5.5 : 7.5, awal.z - dz * 6), ...ruangan.bagian.slice(0, 4).map((b, i) => new Vector3(b.x, atap ? 5.5 : 6.4 - i * 0.3, b.z))];
+      const { hiasan } = TEMA[ruangan.wilayah];
+      const atap = !!HIASAN[hiasan].atap;
+      // Atap rumah kota lebih tinggi daripada tembok wilayah lain.
+      const naik = hiasan === 'kota' ? 1.5 : 0;
+      const titik = [new Vector3(awal.x - dx * 6, atap ? 5.5 : 7.5 + naik, awal.z - dz * 6), ...ruangan.bagian.slice(0, 4).map((b, i) => new Vector3(b.x, atap ? 5.5 : 6.4 + naik - i * 0.3, b.z))];
       this.jalur = new CatmullRomCurve3(titik, false, 'centripetal');
       this.pasangBayangan(a);
     }
@@ -125,6 +128,6 @@ export class KameraAdegan {
     pendar.scale.set(26, 20, 1);
     this.dunia.add(rupa.grup, pendar);
     const nyawa = dataMonster(jenis).nyawa;
-    this.bayangan = { rupa, pendar, monster: { id: -1, jenis, keadaan: 'patroli', x: 0, z: 0, arah: 0, laju: 0, ancang: 0, gerakan: 0, nyawa, nyawaMaks: nyawa, efek: 0, bagian: 0, lapis: 1 } };
+    this.bayangan = { rupa, pendar, monster: { id: -1, jenis, keadaan: 'patroli', x: 0, z: 0, arah: 0, laju: 0, ancang: 0, gerakan: 0, nyawa, nyawaMaks: nyawa, efek: 0, bagian: 0, lapis: 1, terkait: 0 } };
   }
 }

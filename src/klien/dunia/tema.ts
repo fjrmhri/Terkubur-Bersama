@@ -21,9 +21,11 @@ export interface Tema {
   /** Warna rumput, atau null kalau tidak ada yang tumbuh. */
   rumput: number | null;
   /** Bentuk benda dan hiasannya, lihat `hiasan.ts`. */
-  hiasan: 'hutan' | 'biara' | 'tambang';
+  hiasan: 'hutan' | 'biara' | 'tambang' | 'kota';
   /** Air yang menggenangi lantai. */
   air: { warna: number; kilau: number; tinggi: number } | null;
+  /** Serpihan yang terus turun dari langit: warna abu dan baranya. */
+  hujan?: { abu: number; bara: number };
 }
 
 const HUTAN: Tema = {
@@ -44,7 +46,13 @@ const TAMBANG: Tema = {
   api: 0xffb060, lapisanKabut: 0x5f7688, rumput: null, hiasan: 'tambang', air: null,
 };
 
-export const TEMA: Record<NomorWilayah, Tema> = { 1: HUTAN, 2: BIARA, 3: TAMBANG, 4: HUTAN, 5: HUTAN };
+const KOTA: Tema = {
+  kabut: 0x261d1a, pekat: 0.05, langit: [0xb09a90, 0x6a3f28, 1.75], bulan: [0xe0b498, 1.7],
+  batu: 0x5d5652, batuGelap: 0x352f2d, tumbuh: 0x2b2627, tanah: 0x3d3836, becek: 0x625b57, kayu: 0x33271f,
+  api: 0xff9548, lapisanKabut: 0x75655d, rumput: null, hiasan: 'kota', air: null, hujan: { abu: 0xa39a95, bara: 0xff8a3a },
+};
+
+export const TEMA: Record<NomorWilayah, Tema> = { 1: HUTAN, 2: BIARA, 3: TAMBANG, 4: KOTA, 5: HUTAN };
 
 /** Tanah lapang yang aman di tengah hutan: kabutnya menjauh dan cahayanya hangat. */
 export const TEMA_MARKAS: Tema = {

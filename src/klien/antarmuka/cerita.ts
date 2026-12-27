@@ -1,6 +1,6 @@
 import type { JenisAdegan } from '../../data/adegan';
 import type { NomorWilayah } from '../../data/wilayah';
-import { air, akar, antara, biara, di, gua, jantung, jepit, kristal, latar, LEBAR, lemparan, lilin, nisan, orang, pohon, raja, segel, TANAH, tanah, tanganBawah, TINGGI, tutupTanah, type Kuas } from './siluet';
+import { air, akar, antara, biara, di, gua, jantung, jepit, kobaran, kristal, latar, LEBAR, lemparan, lilin, napas, nisan, orang, pohon, raja, ratu, rumah, segel, TANAH, tanah, tanganBawah, TINGGI, tutupTanah, type Kuas } from './siluet';
 
 /** Satu babak cerita. `t` dihitung dari awal babak. */
 interface Babak {
@@ -227,6 +227,54 @@ const SEGEL: Partial<Record<NomorWilayah, Babak[]>> = {
         raja(c, LEBAR / 2, TANAH + 6, 430, 0.15 + 0.6 * antara(t, 1.8, 3.4));
         const masuk = antara(t, 0.3, 1.9);
         jantung(c, LEBAR / 2 + 210 * (1 - masuk), TANAH - 235 - Math.sin(masuk * Math.PI) * 40, 32, t * (1 + masuk), 1);
+      },
+    },
+  ],
+  4: [
+    segelTerbuka(4),
+    {
+      // Jantung itu mengambil napas warganya, satu rumah setiap malam.
+      sampai: 11,
+      gambar: (c, t) => {
+        latar(c, t, 0.7);
+        const padam = (i: number) => antara(t, 0.8 + i * 0.62, 1.7 + i * 0.62);
+        const letak = rumah(c, TANAH, 52, (i) => 1 - padam(i));
+        tanah(c, TANAH, 51);
+        letak.forEach((l, i) => napas(c, [l.x, l.atas + 60], [LEBAR / 2, TANAH - 170], padam(i) < 1 ? padam(i) : 1 - antara(t, 2.2 + i * 0.62, 3 + i * 0.62) || 0, t, i));
+        raja(c, LEBAR / 2, TANAH + 12, 360, 0.35);
+        jantung(c, LEBAR / 2, TANAH - 195, 26, t * 1.3, 1);
+      },
+    },
+    {
+      // Ratu membakar kotanya sendiri.
+      sampai: 16,
+      gambar: (c, t) => {
+        latar(c, t, 1);
+        const letak = rumah(c, TANAH, 52, () => 0, 0.35 * antara(t, 1.5, 5));
+        for (const [i, l] of letak.entries()) {
+          const besar = antara(t, 0.7 + Math.abs(l.x - LEBAR / 2) / 420, 2.6 + Math.abs(l.x - LEBAR / 2) / 420);
+          kobaran(c, l.x, l.atas + 40, l.lebar * 0.95, 300 * besar, t + i);
+          kobaran(c, l.x + 30, TANAH + 6, l.lebar * 0.6, 170 * besar, t * 1.2 + i);
+        }
+        tanah(c, TANAH, 51);
+        ratu(c, LEBAR / 2 - 20, TANAH + 14, 360, antara(t, 0, 1.2), t);
+      },
+    },
+    {
+      // Raja tetap berdiri. Para penggali datang.
+      sampai: 20,
+      gambar: (c, t, warna) => {
+        latar(c, t, 0.7);
+        rumah(c, TANAH, 52, () => 0, 1);
+        for (let i = 0; i < 7; i++) kobaran(c, 120 + i * 230, TANAH + 6, 50, 44, t + i * 1.7);
+        tanah(c, TANAH, 51);
+        raja(c, LEBAR / 2, TANAH + 10, 390, 0.12);
+        jantung(c, LEBAR / 2, TANAH - 212, 28, t * 1.5, 1);
+        penggali(warna).forEach((w, i) => {
+          const kiri = i % 2 === 0;
+          const jauh = 300 + Math.floor(i / 2) * 150 + 220 * (1 - antara(t, 0.2, 2.6));
+          orang(c, LEBAR / 2 + (kiri ? -jauh : jauh), TANAH + 6, 235, 'menggali', w, 0.12 + 0.08 * Math.sin(t * 5 + i), !kiri);
+        });
       },
     },
   ],

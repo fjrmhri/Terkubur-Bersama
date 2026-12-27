@@ -64,6 +64,59 @@ function gambarIsyarat(jenis: Isyarat): CanvasTexture {
   return t;
 }
 
+let teksturBicara: CanvasTexture | null = null;
+/** Tiga lengkung suara, tampil selama orangnya berbicara. */
+function gambarBicara(): CanvasTexture {
+  if (teksturBicara) return teksturBicara;
+  const kanvas = document.createElement('canvas');
+  kanvas.width = kanvas.height = 96;
+  const c = kanvas.getContext('2d')!;
+  c.lineCap = 'round';
+  for (const [tebal, warna] of [[13, 'rgba(10,8,7,0.85)'], [7, '#f3e6c4']] as const) {
+    c.lineWidth = tebal;
+    c.strokeStyle = warna;
+    for (const r of [12, 28, 44]) {
+      c.beginPath();
+      c.arc(48, 82, r, Math.PI * 1.22, Math.PI * 1.78);
+      c.stroke();
+    }
+  }
+  return (teksturBicara = new CanvasTexture(kanvas));
+}
+
+const LAMA_UCAPAN = 6;
+const HURUF_UCAPAN = 34;
+/** Tulisan chat di atas kepala, paling banyak dua baris. */
+function gambarUcapan(teks: string): { map: CanvasTexture; lebar: number; tinggi: number } {
+  const baris: string[] = [''];
+  for (const kata of teks.split(/\s+/)) {
+    const kini = baris[baris.length - 1]!;
+    if (!kini) baris[baris.length - 1] = kata.slice(0, 26);
+    else if (`${kini} ${kata}`.length <= 26) baris[baris.length - 1] = `${kini} ${kata}`;
+    else if (baris.length < 2) baris.push(kata.slice(0, 26));
+    else {
+      baris[1] = `${kini.slice(0, 25)}…`;
+      break;
+    }
+  }
+  const kanvas = document.createElement('canvas');
+  const c = kanvas.getContext('2d')!;
+  const huruf = `500 ${HURUF_UCAPAN}px "Alegreya Sans", sans-serif`;
+  c.font = huruf;
+  kanvas.width = Math.ceil(Math.max(...baris.map((b) => c.measureText(b).width))) + 36;
+  kanvas.height = baris.length * 42 + 20;
+  c.font = huruf;
+  c.fillStyle = 'rgba(16,13,11,0.82)';
+  c.beginPath();
+  c.roundRect(0, 0, kanvas.width, kanvas.height, 12);
+  c.fill();
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = '#f0e4c8';
+  baris.forEach((b, i) => c.fillText(b, kanvas.width / 2, 32 + i * 42));
+  return { map: new CanvasTexture(kanvas), lebar: kanvas.width, tinggi: kanvas.height };
+}
+
 /** Lengan kanan selama isyarat: angkat dan ayun, dalam radian. `t` dalam detik. */
 const LENGAN_ISYARAT: Record<Isyarat, (t: number) => [angkat: number, samping: number]> = {
   tunjuk: () => [1.55, 0],
@@ -104,6 +157,10 @@ export interface SikapPemain {
   hantu?: boolean;
   /** Radius cahaya tambahan, dalam meter. */
   terang?: number;
+  /** Sedang berbicara. */
+  bicara?: boolean;
+  /** Kepala patah ke samping, dalam radian. Hanya yang menyamar. */
+  miring?: number;
 }
 
 /** Orang terkutuk berjubah dengan lentera di tangan kiri dan senjata di tangan kanan. Menghadap ke -z. */
@@ -131,13 +188,18 @@ export class RupaPemain {
   private readonly papan: Sprite;
   private readonly tandaIsyarat = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   private isyarat: { jenis: Isyarat; umur: number } | null = null;
+  private readonly tandaBicara = new Sprite(new SpriteMaterial({ map: gambarBicara(), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  private readonly ucapan = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  private sisaUcapan = 0;
+  private sisaBicara = 0;
+  private cahaya: PointLight | null = null;
   private fase = 0;
   private rendah = 0;
   private rendahDuduk = 0;
   private laju = 0;
   private lalu: { x: number; z: number } | null = null;
 
-  constructor(warnaNama: string, nama: string, private readonly cahaya: PointLight | null) {
+  constructor(warnaNama: string, nama: string, cahaya: PointLight | null) {
     // Cahaya lentera jingga memakan hijau dan biru. Diimbangi supaya warna pemain tetap bisa dibedakan.
     this.warna = new Color(warnaNama).multiply(new Color(0.3, 0.6, 1.7));
     this.kenakan(null);
@@ -169,11 +231,23 @@ export class RupaPemain {
     this.papan = papanNama(nama, warnaNama);
     this.tandaIsyarat.visible = false;
     this.tandaIsyarat.scale.setScalar(0.34);
-    this.grup.add(this.badan, ...this.kaki, this.papan, this.tandaIsyarat);
-    if (cahaya) {
-      cahaya.position.set(-0.25, 1.05, -0.62);
-      this.grup.add(cahaya);
+    this.tandaBicara.visible = this.ucapan.visible = false;
+    this.tandaBicara.scale.setScalar(0.24);
+    this.grup.add(this.badan, ...this.kaki, this.papan, this.tandaIsyarat, this.tandaBicara, this.ucapan);
+    this.pasangCahaya(cahaya);
+  }
+
+  /** Lampu yang dipinjam lentera ini. Tanpa lampu, apinya tetap terlihat tetapi tidak menerangi. */
+  pasangCahaya(cahaya: PointLight | null): void {
+    if (cahaya === this.cahaya) return;
+    if (this.cahaya?.parent === this.grup) {
+      this.cahaya.intensity = 0;
+      this.cahaya.removeFromParent();
     }
+    this.cahaya = cahaya;
+    if (!cahaya) return;
+    cahaya.position.set(-0.25, 1.05, -0.62);
+    this.grup.add(cahaya);
   }
 
   aturSenjata(id: IdSenjata | null): void {
@@ -246,6 +320,16 @@ export class RupaPemain {
     this.tandaIsyarat.material.needsUpdate = true;
   }
 
+  /** Menampilkan tulisan chat di atas kepala. */
+  ucapkan(teks: string): void {
+    const { map, lebar, tinggi } = gambarUcapan(teks);
+    this.ucapan.material.map?.dispose();
+    this.ucapan.material.map = map;
+    this.ucapan.material.needsUpdate = true;
+    this.ucapan.scale.set((0.13 * lebar) / 42, (0.13 * tinggi) / 42, 1);
+    this.sisaUcapan = LAMA_UCAPAN;
+  }
+
   /** Memulai ayunan serangan. */
   serang(kombo: number): void {
     this.ayunan = 0;
@@ -272,6 +356,7 @@ export class RupaPemain {
     this.badan.position.y = this.hantu ? 0.2 + Math.sin(waktu * 1.4) * 0.08 : Math.abs(s) * 0.035 * ayun + Math.sin(waktu * 1.4) * 0.006;
     this.badan.rotation.set(-0.06 * ayun - this.rendah * 0.25 * (1 - this.rendahDuduk), 0, s * 0.03 * ayun);
     this.kepala.rotation.x = Math.max(-0.7, Math.min(0.7, p.angguk * 0.7));
+    this.kepala.rotation.z += ((p.miring ?? 0) - this.kepala.rotation.z) * Math.min(1, dt * 7);
     this.tangan.rotation.x = Math.max(-0.5, Math.min(0.6, p.angguk * 0.6)) + s * 0.05 * ayun;
     if (this.isyarat && (this.isyarat.umur += dt) > ATURAN_ISYARAT.lama) this.isyarat = null;
     this.gerakSenjata(p, dt, s, ayun);
@@ -289,6 +374,14 @@ export class RupaPemain {
     this.tandaIsyarat.visible = !!this.isyarat;
     this.tandaIsyarat.position.y = this.papan.position.y + 0.3;
     this.tandaIsyarat.material.opacity = Math.max(0.35, this.papan.material.opacity) * Math.min(1, (this.isyarat?.umur ?? 0) * 6);
+    this.sisaBicara = p.bicara && !this.hantu ? 0.35 : this.sisaBicara - dt;
+    this.sisaUcapan -= dt;
+    this.ucapan.visible = this.sisaUcapan > 0;
+    this.ucapan.position.y = this.papan.position.y + (this.isyarat ? 0.52 : 0.14) + this.ucapan.scale.y / 2;
+    this.ucapan.material.opacity = Math.min(1, this.sisaUcapan * 2) * Math.max(0.35, this.papan.material.opacity);
+    this.tandaBicara.visible = this.sisaBicara > 0 && !this.isyarat && !this.ucapan.visible;
+    this.tandaBicara.position.y = this.papan.position.y + 0.2;
+    this.tandaBicara.material.opacity = Math.max(0.35, this.papan.material.opacity) * (0.75 + 0.25 * Math.sin(waktu * 13));
     this.api.gerak(waktu, kuat);
     if (this.cahaya) {
       this.cahaya.position.y = 1.05 * tinggi;
@@ -359,10 +452,10 @@ export class RupaPemain {
     this.senjata?.utama.removeFromParent();
     this.senjata?.kiri?.removeFromParent();
     this.armor?.removeFromParent();
-    if (this.cahaya) {
-      this.cahaya.intensity = 0;
-      this.cahaya.removeFromParent();
-    }
+    this.pasangCahaya(null);
+    this.ucapan.material.map?.dispose();
+    this.ucapan.material.dispose();
+    this.tandaBicara.material.dispose();
     this.papan.material.map?.dispose();
     this.papan.material.dispose();
     this.tandaIsyarat.material.dispose();

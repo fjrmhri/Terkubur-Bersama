@@ -11,6 +11,7 @@ import { adalahBos, dataBos } from '../data/bos';
 import { DEBUFF } from '../data/debuff';
 import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
+import { dataMonster } from '../data/monster';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
@@ -119,6 +120,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
   s.onChat = (pengirim, teks, dari) => {
     const tempat = s.anggota.find((a) => a.id === dari)?.tempat;
     obrolan.tambah(pengirim, teks, tempat === undefined ? '' : WARNA_PEMAIN[tempat]);
+    if (dari !== s.id) adegan.ucapkan(dari, teks);
   };
   s.onKejadian = (k) => {
     tataSuara.terima(k);
@@ -127,7 +129,10 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     adegan.terima(k, s.id);
     if (k.j === 'padam') main.peringatkan('diam', k.lama && k.ancang + k.lama);
     else if (k.j === 'runtuh') main.peringatkan('runtuh', k.lama);
-    else if (k.j === 'kembar') main.tumbangkan(k.m, k.lama);
+    else if (k.j === 'salin') {
+      if (k.lama && !k.ancang) main.potongPeringatan(k.lama);
+      else main.peringatkan(s.anggota.length > 1 ? 'salin' : 'salinSendiri', k.lama && k.ancang + k.lama);
+    } else if (k.j === 'kembar') main.tumbangkan(k.m, k.lama);
     if (k.j === 'isyarat' && k.id === s.id) main.beriKabar(`Isyarat: ${TEKS_ISYARAT[k.jenis]}`);
     if (k.j === 'luka' && k.id === s.id && k.hasil === 'kena') {
       adegan.terpukul();
@@ -421,6 +426,12 @@ function bosAktif(dunia: Potret | null): BosHud | null {
   return { jenis: m.jenis, nyawa, nyawaMaks: m.nyawaMaks, lapis: m.lapis };
 }
 
+/** Algojo mengunci satu pemain. Yang diburu perlu tahu bahwa ia yang harus menghindar. */
+function teksBuruan(dunia: Potret | null, id: number): string {
+  const m = dunia?.monster.find((n) => dataMonster(n.jenis).buru && n.terkait === id && !(n.efek & EFEK.tidur));
+  return m ? `${dataMonster(m.jenis).nama} memburumu. Menjauhlah darinya.` : '';
+}
+
 function bunyikan(dt: number, telinga: Pendengar | null, dunia: Potret | null): void {
   const kini = sesi?.prediksi?.kini;
   tataSuara.gerak({
@@ -497,7 +508,7 @@ function gambar(kini: number): void {
     isyarat: { terbuka: kendali.memberiIsyarat, pilih: kendali.isyarat },
     bos: bosAktif(dunia),
     bungkam: voice.terbungkam,
-    permainan: diMarkas ? teksPermainan(sesi.tim!, id, dunia?.waktu ?? 0) : '',
+    permainan: diMarkas ? teksPermainan(sesi.tim!, id, dunia?.waktu ?? 0) : tumbang ? '' : teksBuruan(dunia, id),
     bidik: { x: -Math.tan(goyang.x) * fokus, y: -Math.tan(goyang.y) * fokus },
   });
   main.aturMikrofon({ ada: !!mik, terbuka: mik?.terbuka ?? false, mode: setelan.mode });

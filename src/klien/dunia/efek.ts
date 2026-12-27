@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  NormalBlending,
   BufferGeometry,
   Color,
   CylinderGeometry,
@@ -34,18 +35,19 @@ const BENDA = (j: JenisPeluru): j is 'panah' | 'kapak' => j === 'panah' || j ===
 const WARNA_PELURU: Record<Exclude<JenisPeluru, 'panah'>, number> = { bola: 0xff9a4a, tanda: 0xb8e0a8, cahaya: 0xffe6a0, kapak: 0x9a9488 };
 const WARNA_AREA: Record<JenisArea, number> = {
   api: 0xff7a2a, panah: 0xcbb98c, cahaya: 0xffdc8a, ledakan: 0xffa050, doa: 0xf0ce6a, irama: 0xc79a4a, pancingan: 0xd2473a, perisai: 0x9fd0b0,
-  uap: 0xbccace, jeritan: 0x8fd0f0, umpan: 0xb08ae0, tunjuk: 0xf0ce6a, racun: 0x8fb03a,
+  uap: 0xbccace, jeritan: 0x8fd0f0, umpan: 0xb08ae0, tunjuk: 0xf0ce6a, racun: 0x8fb03a, asap: 0x4a454d,
 };
 const WARNA_BOLA = 0xff5a48;
 const WARNA_PECAH: Record<Extract<Kejadian, { j: 'pecah' }>['jenis'], number> = { lonceng: 0x9a7a3e, es: 0xbfe0ec };
+const ABU = 0x5c565a;
 /** Pengganti darah kalau gore dimatikan. */
 const DEBU = 0x6a6152;
 const GUMPALAN_UAP = 12;
 /** Seluruh arena berguncang saat atap jatuh. */
 const JAUH_RUNTUH = 30;
-const BERKABUT: ReadonlySet<JenisArea> = new Set(['uap', 'racun']);
+const BERKABUT: ReadonlySet<JenisArea> = new Set(['uap', 'racun', 'asap']);
 /** Area yang menyala di lantai selama umurnya, bukan gelombang sekali lewat. */
-const MENETAP: ReadonlySet<JenisArea> = new Set(['api', 'cahaya', 'panah', 'uap', 'umpan', 'tunjuk', 'racun']);
+const MENETAP: ReadonlySet<JenisArea> = new Set(['api', 'cahaya', 'panah', 'uap', 'umpan', 'tunjuk', 'racun', 'asap']);
 /** Area yang ikut menerangi sekitarnya. */
 const TERANG_AREA: Partial<Record<JenisArea, number>> = { api: 8, cahaya: 14, umpan: 3 };
 
@@ -122,6 +124,7 @@ export class Efek {
     this.kuatNyala = kilatan;
     if (k.j === 'kena') this.semburkan(k.x, k.y, k.z, k.keras ? 16 : 9, gore ? 0x7a1812 : DEBU, k.keras ? 3.4 : 2.4, 0.026);
     else if (k.j === 'pecah') this.semburkan(k.x, 2, k.z, 45, WARNA_PECAH[k.jenis], 4.5, 0.07);
+    else if (k.j === 'terbongkar') this.semburkan(k.x, 1.2, k.z, 34, ABU, 2.8, 0.06);
     else if (k.j === 'mati') this.semburkan(k.x, 0.8, k.z, 26, gore ? 0x5a140e : DEBU, 3, 0.04);
     else if (k.j === 'luka' && k.hasil !== 'kena') return;
     else if (k.j === 'peluru') this.lepaskan(k);
@@ -265,7 +268,7 @@ export class Efek {
 
   private bentangkan(k: Extract<Kejadian, { j: 'area' }>): void {
     const warna = WARNA_AREA[k.jenis];
-    const bahan = new MeshBasicMaterial({ color: warna, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
+    const bahan = new MeshBasicMaterial({ color: warna, transparent: true, opacity: 0.5, blending: k.jenis === 'asap' ? NormalBlending : AdditiveBlending, depthWrite: false, side: DoubleSide });
     const bentuk =
       k.jenis === 'perisai' ? new IcosahedronGeometry(1.05, 1).scale(0.75, 1, 0.75).translate(0, 0.95, 0)
       : MENETAP.has(k.jenis) ? new RingGeometry(k.jenis === 'cahaya' || BERKABUT.has(k.jenis) ? 0.05 : k.r * 0.93, k.r, 40).rotateX(-Math.PI / 2)
@@ -324,7 +327,10 @@ export class Efek {
     const { x, z: pz } = z.grup.position;
     if (hasil === 'letus') {
       this.onLetus(x, pz, z.r);
-      this.semburkan(x, 0.2, pz, z.jenis === 'gelombang' ? 0 : 22, z.jenis === 'tangan' ? 0x8fb4b0 : 0x3d3021, 3.6, z.jenis === 'tangan' ? 0.035 : 0.06, 2.4);
+      if (z.jenis === 'api') {
+        this.nyalakan(x, 0.8, pz, 16, 0xff7a2a);
+        this.semburkan(x, 0.3, pz, 26, 0xffa040, 2.4, 0.045, 3.4);
+      } else this.semburkan(x, 0.2, pz, z.jenis === 'gelombang' ? 0 : 22, z.jenis === 'tangan' ? 0x8fb4b0 : 0x3d3021, 3.6, z.jenis === 'tangan' ? 0.035 : 0.06, 2.4);
     }
     if (hasil !== 'habis') return true;
     z.lepas();

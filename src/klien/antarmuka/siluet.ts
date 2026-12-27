@@ -439,3 +439,100 @@ export function jantung(c: Kuas, x: number, y: number, r: number, t: number, nya
     garis(c, 0.2, [0.15, -0.6], [0.2, -1.05]);
   });
 }
+
+/** Deretan rumah kota. `nyala(i)` 0 sampai 1 untuk jendela rumah ke-i, dan `runtuh` 0 sampai 1 merobohkan atapnya. */
+export function rumah(c: Kuas, y: number, biji: number, nyala: (i: number) => number, runtuh = 0, warna = '#4a2d16'): { x: number; atas: number; lebar: number }[] {
+  const acak = buatAcak(biji);
+  const letak: { x: number; atas: number; lebar: number }[] = [];
+  let x = -30;
+  for (let i = 0; x < LEBAR + 30; i++) {
+    const lebar = 150 + acak() * 90;
+    const tinggi = (190 + acak() * 170) * (1 - runtuh * (0.25 + acak() * 0.4));
+    const puncak = (70 + acak() * 80) * (1 - runtuh);
+    const [atas, patah] = [y - tinggi, acak()];
+    c.fillStyle = warna;
+    c.beginPath();
+    c.moveTo(x, y + 20);
+    c.lineTo(x, atas + runtuh * 60 * patah);
+    if (runtuh < 1) c.lineTo(x - 12 * (1 - runtuh), atas + runtuh * 60 * patah);
+    c.lineTo(x + lebar * 0.5, atas - puncak);
+    c.lineTo(x + lebar * 0.7, atas - puncak * 0.55 + runtuh * 70 * (1 - patah));
+    c.lineTo(x + lebar + 12 * (1 - runtuh), atas + runtuh * 90 * (1 - patah));
+    c.lineTo(x + lebar, y + 20);
+    c.fill();
+    if (acak() < 0.6) c.fillRect(x + lebar * 0.72, atas - puncak - 26, 24, y - atas + puncak);
+    const terang = nyala(i);
+    for (let j = 0; j < 4; j++) {
+      const [jx, jy] = [x + lebar * (j % 2 ? 0.62 : 0.2), atas + 34 + Math.floor(j / 2) * 82];
+      if (jy > y - 60) continue;
+      c.fillStyle = terang > 0.02 ? `rgba(255,206,120,${0.95 * terang})` : 'rgba(23,13,7,0.75)';
+      c.fillRect(jx, jy, lebar * 0.17, 42);
+    }
+    letak.push({ x: x + lebar / 2, atas, lebar });
+    x += lebar + 14;
+  }
+  return letak;
+}
+
+/** Lidah api setinggi `tinggi`. */
+export function kobaran(c: Kuas, x: number, y: number, lebar: number, tinggi: number, t: number): void {
+  if (tinggi < 4) return;
+  for (const [k, warna] of [[1, 'rgba(196,62,18,0.85)'], [0.68, 'rgba(255,140,44,0.9)'], [0.36, 'rgba(255,226,150,0.95)']] as const) {
+    c.fillStyle = warna;
+    c.beginPath();
+    c.moveTo(x - (lebar / 2) * k, y);
+    for (let i = 0; i <= 6; i++) {
+      const px = x + ((i / 6 - 0.5) * lebar * k);
+      const h = tinggi * k * (i % 2 ? 1 : 0.45) * (0.8 + 0.2 * Math.sin(t * (7 + i) + i * 2.1 + x)) * (1 - Math.abs(i / 6 - 0.5) * 0.7);
+      c.quadraticCurveTo(px - lebar * 0.05 * k, y - h * 0.4, px + Math.sin(t * 5 + i + x) * 8, y - h);
+    }
+    c.quadraticCurveTo(x + (lebar / 2) * k, y - tinggi * 0.2 * k, x + (lebar / 2) * k, y);
+    c.fill();
+  }
+}
+
+/** Ratu berkerudung panjang. `obor` 0 sampai 1 mengangkat apinya. */
+export function ratu(c: Kuas, x: number, y: number, tinggi: number, obor: number, t: number): void {
+  const [tx, ty] = [0.3, -0.5 - 0.5 * obor];
+  di(c, x, y, tinggi, () => {
+    c.beginPath();
+    c.moveTo(-0.42, 0);
+    c.quadraticCurveTo(-0.2, -0.3, -0.12, -0.58);
+    c.lineTo(-0.13, -0.74);
+    c.quadraticCurveTo(-0.1, -1.02, 0.01, -1.02);
+    c.quadraticCurveTo(0.12, -1.0, 0.11, -0.74);
+    c.lineTo(0.12, -0.58);
+    c.quadraticCurveTo(0.2, -0.3, 0.42, 0);
+    c.fill();
+    // Kerudung yang jatuh di belakangnya.
+    c.beginPath();
+    c.moveTo(0, -1.03);
+    c.quadraticCurveTo(-0.2, -0.95, -0.2, -0.6);
+    c.quadraticCurveTo(-0.28, -0.2, -0.7, 0);
+    c.lineTo(-0.2, 0);
+    c.fill();
+    for (const s of [-0.08, -0.04, 0, 0.04, 0.08]) garis(c, 0.018, [s, -0.97], [s * 1.6, -1.13 + Math.abs(s) * 0.5]);
+    garis(c, 0.05, [0.08, -0.68], [0.22, -0.52 - 0.18 * obor], [tx, ty]);
+    garis(c, 0.03, [tx, ty + 0.1], [tx + 0.02, ty - 0.16]);
+  });
+  kobaran(c, x + (tx + 0.02) * tinggi, y + (ty - 0.14) * tinggi, 46, 90, t);
+}
+
+/** Napas yang ditarik dari satu tempat ke tempat lain. */
+export function napas(c: Kuas, dari: readonly [number, number], ke: readonly [number, number], maju: number, t: number, biji: number): void {
+  if (maju <= 0) return;
+  c.lineCap = 'round';
+  for (let j = 0; j < 3; j++) {
+    c.strokeStyle = `rgba(255,236,196,${0.5 - j * 0.12})`;
+    c.lineWidth = 7 - j * 2;
+    c.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const u = (i / 24) * maju;
+      const x = dari[0] + (ke[0] - dari[0]) * u;
+      const y = dari[1] + (ke[1] - dari[1]) * u - Math.sin(u * Math.PI) * 120 + Math.sin(u * 13 + t * 2.4 + biji + j) * 16 * (1 - u);
+      if (i) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    }
+    c.stroke();
+  }
+}
