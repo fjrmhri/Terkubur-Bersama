@@ -6,6 +6,7 @@ import { RupaBiarawan, RupaKepalaBiara, RupaLintah, RupaLoncengBerjalan, RupaPen
 import { RupaMonster } from './rupa-dasar';
 import { RupaAlgojo, RupaAlgojoTanpaKepala, RupaAnakJelaga, RupaPeniru, RupaRatuJelaga, RupaSalinanAbu, RupaSisaRatuJelaga } from './rupa-kota';
 import { RupaKelabang, RupaMandor, RupaMandorKembar, RupaPekerja, RupaPenggali, RupaSisaPenggali } from './rupa-tambang';
+import { RupaRaja } from './rupa-takhta';
 import { RupaAkarIkat, RupaIbuAkar, RupaPerayap, RupaRusa, RupaSisaIbuAkar, RupaTelinga, RupaTelingaRaksasa } from './rupa-hutan';
 
 export { RupaMonster } from './rupa-dasar';
@@ -73,7 +74,7 @@ const RUPA: Record<IdMonster, new () => RupaMonster> = {
   algojoAbu: RupaAlgojo,
   ratuJelaga: RupaRatuJelaga,
   sisaRatuJelaga: RupaSisaRatuJelaga,
-  algojoTanpaKepala: RupaAlgojoTanpaKepala,
+  algojoTanpaKepala: RupaAlgojoTanpaKepala, rajaTerkubur: RupaRaja,
   salinanAbu: RupaSalinanAbu,
   akarIkat: RupaAkarIkat,
   boneka: RupaBoneka,

@@ -31,7 +31,7 @@ const membara = (g: BufferGeometry, rapat = 13, batas = 0.8): BufferGeometry => 
 };
 
 /** Asap dan abu yang berputar di tempat. Bahannya milik satu monster supaya pekatnya bisa diatur sendiri. */
-class Pusaran {
+export class Pusaran {
   readonly grup = new Group();
   private readonly gumpal: { s: Sprite; sudut: number; jauh: number; tinggi: number; besar: number; cepat: number }[] = [];
   private readonly bahan: SpriteMaterial[];

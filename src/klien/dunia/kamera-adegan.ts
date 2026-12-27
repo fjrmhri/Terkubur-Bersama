@@ -15,7 +15,7 @@ import { TEMA } from './tema';
 type Adegan = NonNullable<KeadaanTim['adegan']>;
 
 /** Bahaya yang meletus di sekitar bos saat ia memperkenalkan diri. */
-const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'akar', telingaRaksasa: 'teriakan', kepalaBiara: 'air', sisaKepalaBiara: 'air', loncengBerjalan: 'teriakan', siPenggali: 'batu', sisaSiPenggali: 'batu', mandorKembar: 'batu', ratuJelaga: 'bara', sisaRatuJelaga: 'bara', algojoTanpaKepala: 'teriakan' };
+const CIRI_BOS: Record<IdBos, JenisBahaya> = { ibuAkar: 'akar', sisaIbuAkar: 'akar', telingaRaksasa: 'teriakan', kepalaBiara: 'air', sisaKepalaBiara: 'air', loncengBerjalan: 'teriakan', siPenggali: 'batu', sisaSiPenggali: 'batu', mandorKembar: 'batu', ratuJelaga: 'bara', sisaRatuJelaga: 'bara', algojoTanpaKepala: 'teriakan', rajaTerkubur: 'batu' };
 const RAPAL_DI = 2.6;
 const LETUS_DI = 3.6;
 
