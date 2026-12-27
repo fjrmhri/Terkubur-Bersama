@@ -70,6 +70,9 @@ try {
   await tab.click('#tab-suara');
   await tab.locator('#atur-musik').fill('0.2');
   await tab.click('#tab-grafik');
+  // Nama pilihannya tidak tertutup tombol di sebelahnya.
+  const terpotong = await tab.evaluate(() => [...document.querySelectorAll('.baris-pilihan > span')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent));
+  assert.deepEqual(terpotong, []);
   await tab.click('#atur-panelFps');
   await tab.click('#kembalikan-tab');
   assert.equal(await tab.locator('.panel-fps').isVisible(), false);

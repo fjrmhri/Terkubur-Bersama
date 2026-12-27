@@ -202,7 +202,7 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
     }
     const [tepi, rinci] = [tingkat > 1, tingkat > 2];
     const skala = (0.42 * kerapatan).toFixed(3);
-    const isi = (g: string) => g.replaceAll('SKALA', skala).replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.34, 0.4, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
+    const isi = (g: string) => g.replaceAll('SKALA', skala).replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.36, 0.42, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
     s.uniforms.petaPermukaan = { value: teksturUntuk(tingkat) };
     if (rinci) s.uniforms.petaMiring = { value: (miringBersama ??= buatMiring(teksturUntuk(tingkat))) };
     s.vertexShader = s.vertexShader

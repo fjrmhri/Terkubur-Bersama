@@ -8,8 +8,8 @@ import type { Tema } from './tema';
 const ARANG = 0x1c1715;
 const ARANG_TERANG = 0x342923;
 const PLESTER = 0x6f665e;
-const BATA = 0x5f3f35;
-const BATA_GELAP = 0x3a2722;
+const BATA = 0x623b31;
+const BATA_GELAP = 0x3c221e;
 const BESI = 0x2e2d2f;
 const HITAM = 0x070606;
 /** Warna kaca yang di baliknya masih ada nyala. */
@@ -67,10 +67,10 @@ function mukaRumah(panjang: number, tinggi: number, a: Acak, t: Tema): Muka {
   for (let i = 0; i < panjang * 1.1; i++) {
     const l = antara(a, 0.7, 1.5);
     const x = antara(a, -0.5, 0.5) * (panjang - l);
-    m.potongan.push(olah(new BoxGeometry(l, antara(a, 0.5, 1.1), 0.05, 2, 2, 1), { warna: new Color(PLESTER).multiplyScalar(antara(a, 0.5, 0.95)), goyang: 0.025, ragam: 0.22, posisi: [x, antara(a, bawah + 0.3, tinggi - 0.4), -0.03] }));
+    m.potongan.push(olah(new BoxGeometry(l, antara(a, 0.5, 1.1), 0.05), { warna: new Color(PLESTER).multiplyScalar(antara(a, 0.5, 0.95)), goyang: 0.025, ragam: 0.22, posisi: [x, antara(a, bawah + 0.3, tinggi - 0.4), -0.03] }));
   }
   const balok = (x: number, y: number, l: number, h: number, miring = 0) =>
-    m.potongan.push(olah(new BoxGeometry(l, h, 0.16, Math.max(1, Math.round(l)), Math.max(1, Math.round(h)), 1), { warna: a() < 0.3 ? 0x2d231d : ARANG, goyang: 0.022, ragam: 0.4, posisi: [x, y, 0.03], putar: [0, 0, miring] }));
+    m.potongan.push(olah(new BoxGeometry(l, h, 0.16, Math.max(1, Math.round(l / 3)), Math.max(1, Math.round(h / 3)), 1), { warna: a() < 0.3 ? 0x2d231d : ARANG, goyang: 0.022, ragam: 0.4, posisi: [x, y, 0.03], putar: [0, 0, miring] }));
   balok(0, bawah + 0.08, panjang + 0.05, 0.2);
   balok(0, tinggi - 0.14, panjang + 0.05, 0.2);
   const petak = Math.max(1, Math.round(panjang / 2.5));
@@ -100,11 +100,11 @@ function atapHangus(panjang: number, dalam: number, tinggi: number, a: Acak): Bu
       const sisa = a() < 0.25 ? antara(a, 0.35, 0.7) : 1;
       const p = Math.hypot(dalam / 2, puncak);
       const sudut = Math.atan2(puncak, dalam / 2);
-      const g = new BoxGeometry(0.13, 0.13, p * sisa, 1, 1, 3).translate(0, 0, (-p * sisa) / 2);
+      const g = new BoxGeometry(0.13, 0.13, p * sisa).translate(0, 0, (-p * sisa) / 2);
       hasil.push(olah(g, { warna: ARANG, goyang: 0.025, ragam: 0.4, putar: [sudut * -1, s > 0 ? 0 : Math.PI, 0], posisi: [x, tinggi, (s * dalam) / 2] }));
     }
   }
-  if (a() < 0.75) hasil.push(olah(new BoxGeometry(panjang * antara(a, 0.5, 1), 0.15, 0.15, 5, 1, 1), { warna: ARANG, goyang: 0.03, posisi: [0, tinggi + puncak, 0] }));
+  if (a() < 0.75) hasil.push(olah(new BoxGeometry(panjang * antara(a, 0.5, 1), 0.15, 0.15, 2, 1, 1), { warna: ARANG, goyang: 0.03, posisi: [0, tinggi + puncak, 0] }));
   return hasil;
 }
 
@@ -129,7 +129,8 @@ export function dindingKota(b: Benda, a: Acak, t: Tema): PerabotKota {
     return hasil;
   }
   const tipis = Math.min(b.lebar, b.dalam) < 1.5;
-  inti(new BoxGeometry(b.lebar - 0.08, b.tinggi - 0.04, b.dalam - 0.08, Math.ceil(b.lebar / 2), 3, Math.ceil(b.dalam / 2)), 0, b.tinggi / 2, 0, t.batuGelap, 0.02);
+  // Hampir seluruhnya tertutup muka rumah, jadi cukup satu ruas.
+  inti(new BoxGeometry(b.lebar - 0.08, b.tinggi - 0.04, b.dalam - 0.08), 0, b.tinggi / 2, 0, t.batuGelap, 0.02);
   const sisi = [
     { p: b.lebar, putar: 0, x: 0, z: b.dalam / 2 }, { p: b.lebar, putar: Math.PI, x: 0, z: -b.dalam / 2 },
     { p: b.dalam, putar: Math.PI / 2, x: b.lebar / 2, z: 0 }, { p: b.dalam, putar: -Math.PI / 2, x: -b.lebar / 2, z: 0 },
@@ -170,7 +171,7 @@ export function cerobong(b: Benda, a: Acak, t: Tema): PerabotKota {
     const h = 0.34;
     const s = y < 1.5 ? 1.12 : Math.max(0.62, 1.12 - (y - 1.5) * 0.24);
     const goyang = !utuh && y + h * 2 > tinggi ? 0.1 : 0.025;
-    potongan.push(olah(new BoxGeometry(l * s, h - 0.03, l * s, 2, 1, 2), { warna: new Color(i % 3 === 0 ? BATA_GELAP : BATA).multiplyScalar(antara(a, 0.6, 1.05)), goyang, ragam: 0.35, posisi: [antara(a, -0.02, 0.02), y + h / 2, 0] }));
+    potongan.push(olah(new BoxGeometry(l * s, h - 0.03, l * s), { warna: new Color(i % 3 === 0 ? BATA_GELAP : BATA).multiplyScalar(antara(a, 0.6, 1.05)), goyang, ragam: 0.35, posisi: [antara(a, -0.02, 0.02), y + h / 2, 0] }));
     y += h;
   }
   if (utuh) potongan.push(olah(new BoxGeometry(l * 0.85, 0.2, l * 0.85), { warna: t.batuGelap, goyang: 0.03, posisi: [0, tinggi + 0.05, 0] }));

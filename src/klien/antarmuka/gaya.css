@@ -506,7 +506,7 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
 .kelompok-pilihan { display: grid; gap: 0.35rem; }
 .kelompok-pilihan .jajaran button { padding-block: 0.45rem; }
 .kelompok-pilihan small { font-size: 0.95rem; }
-.baris-pilihan { display: grid; grid-template-columns: minmax(0, 1fr) 16.4rem; align-items: center; gap: 0.8rem; }
+.baris-pilihan { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: 0.8rem; }
 .baris-pilihan > span { white-space: nowrap; }
 .baris-pilihan .jajaran button { padding-inline: 0.2rem; }
 .isi-tab[data-tab='grafik'] { column-gap: 2.2rem; }
