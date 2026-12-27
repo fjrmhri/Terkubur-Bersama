@@ -42,6 +42,8 @@ try {
     m.lanjutkan('patroli', Math.PI);
     Object.assign(s.pemain.get(id).gerak, { x: 0, y: 0, z: 9.3 });
     for (const [i, p] of s.pemain) if (i !== id) Object.assign(p.gerak, { x: 2.6, y: 0, z: 10.4 });
+    // Perayap yang baru disingkirkan mungkin sudah sempat menggigit.
+    for (const p of s.pemain.values()) p.nyawa = 100;
   }, idSinta);
   await sinta.evaluate(() => Object.assign(window.uji.kendali, { putar: 0, angguk: 0 }));
   await raka.evaluate(() => Object.assign(window.uji.kendali, { putar: 0.75, angguk: -0.05 }));

@@ -11,7 +11,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 5 | `docs/tahap/05-markas.md` | `tahap-5-markas` | Selesai |
 | 6 | `docs/tahap/06-risiko.md` | `tahap-6-risiko` | Selesai |
 | 7 | `docs/tahap/07-wilayah-1.md` | `tahap-7-wilayah-1` | Selesai |
-| 8a | `docs/tahap/08-wilayah-2-sampai-5.md`, Biara Tenggelam | `tahap-8a-biara` | Belum |
+| 8a | `docs/tahap/08-wilayah-2-sampai-5.md`, Biara Tenggelam | `tahap-8a-biara` | Selesai |
 | 8b | `docs/tahap/08-wilayah-2-sampai-5.md`, Tambang Beku | `tahap-8b-tambang` | Belum |
 | 8c | `docs/tahap/08-wilayah-2-sampai-5.md`, Kota Abu | `tahap-8c-kota` | Belum |
 | 8d | `docs/tahap/08-wilayah-2-sampai-5.md`, Takhta Kosong | `tahap-8d-takhta` | Belum |

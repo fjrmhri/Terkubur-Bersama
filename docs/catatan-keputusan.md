@@ -274,3 +274,21 @@ Antarmuka:
 
 - Kualitas musik dan bunyi. Di cloud hanya terukur bahwa bunyinya keluar, keras lembutnya, dan tidak terpotong.
 - Lama dan rasa melawan bos dengan pemain sungguhan.
+
+## Tahap 8a: Biara Tenggelam
+
+Semua butir berikut (ASUMSI) kecuali ditandai lain.
+
+- Lintah Doa menempel di punggung kalau gigitannya masuk. Korban tidak bisa memukulnya sendiri; satu pukulan teman melepasnya. Pemain yang sendirian melepasnya dengan berguling, supaya wilayah ini tetap bisa dimainkan solo.
+- Biarawan Kembung meledak 0,8 detik setelah mati, dan awan racunnya bertahan 6 detik. Awan itu tidak melukai langsung, hanya memberi debuff racun.
+- Lonceng adalah lapisan nyawa kedua di kepala. Hanya pukulan ke kepala dan jurus yang memecahkannya. Setelah pecah, pemiliknya terhuyung dan berhenti memanggil. Lonceng Berjalan lalu mengamuk 35% lebih cepat.
+- Saat lilin padam, Kepala Biara berlutut mendengarkan. Yang dihitung bersuara adalah apa pun yang terdengar lebih jauh dari 3,2 meter: voice, berjalan, berlari, dan menyerang. Berjalan jongkok, diam, chat, dan isyarat tangan aman, jadi mekanik ini tetap bisa dimainkan tanpa mikrofon.
+- Yang bersuara diserang tangan dari dalam air di tempatnya berdiri. Kalau semua diam sampai lilin menyala, Kepala Biara terhuyung sehingga kepatuhan tim diberi hadiah.
+- Musik berhenti dan semua nyala api meredup selama lilin padam, lalu layar menulis "Diam" dengan sisa waktunya.
+- Nyawa Kepala Biara naik dari 4.600 menjadi 5.600. Median lama pertarungan pemain buatan: 291 detik solo, 233 detik berdua, 217 detik berempat. Pemain buatan menang 27 dari 36 kali.
+- Bangku gereja memakai huruf `n` di potongan ruangan, dan patung biarawan memakai huruf `T`. Ukuran benda `n` sekarang ditentukan setiap wilayah.
+- Potongan ingatan segel kedua: anak raja pulang tanpa suara, para biarawan disuruh memanggil suaranya, dan yang menjawab bukan anaknya.
+
+### Yang belum teruji
+
+- Mekanik diam dengan voice sungguhan dari beberapa orang di ruangan berisik. Batas 3,2 meter mungkin perlu dinaikkan kalau suara latar sering dianggap bersuara.

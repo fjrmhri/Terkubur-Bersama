@@ -105,7 +105,7 @@ export class LayarMain {
   private readonly lapisBos = el('i', {});
   private bosTampil: IdBos | null = null;
   private readonly sisaDiam = el('i', {});
-  private readonly diam = el('div', { class: 'diam', role: 'alert', hidden: true }, el('strong', {}, 'Diam'), el('span', {}, 'Jangan bicara, berlari, atau menyerang sampai lilin menyala.'), el('span', { class: 'bar' }, this.sisaDiam));
+  private readonly diam = el('div', { class: 'diam', role: 'alert', hidden: true }, el('strong', {}, 'Diam'), el('span', {}, 'Jangan bicara, berjalan, atau menyerang. Jongkok masih aman.'), el('span', { class: 'bar' }, this.sisaDiam));
   private lamaDiam = 0;
   private waktuDiam = 0;
   private readonly petunjuk = el('p', { class: 'petunjuk', role: 'status', hidden: true });
