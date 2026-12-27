@@ -1,3 +1,4 @@
+import { SENJATA_MELAYANG } from '../data/tampilan';
 import type { Bahan, Hasil } from '../data/bahan';
 import type { IdMonster } from '../data/monster';
 import type { NomorWilayah } from '../data/wilayah';
@@ -104,8 +105,8 @@ export function diDalam(b: Titik & { lebar: number; dalam: number }, p: Titik, t
 
 const JARAK_LETAK = 0.52;
 
-/** Tempat senjata ke-`i` di atas meja bersama. */
+/** Titik tengah senjata ke-`i` yang melayang di atas meja bersama. */
 export function letakMeja(o: Objek, i: number, banyak: number): Titik & { y: number } {
   const geser = (i - (banyak - 1) / 2) * JARAK_LETAK;
-  return { x: o.x + Math.cos(o.putar) * geser, y: o.y, z: o.z - Math.sin(o.putar) * geser };
+  return { x: o.x + Math.cos(o.putar) * geser, y: o.y + SENJATA_MELAYANG.tinggi, z: o.z - Math.sin(o.putar) * geser };
 }

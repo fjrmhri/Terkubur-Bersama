@@ -820,6 +820,8 @@ Telinga adalah penanda terpenting: tertutup saat pemain diam, dan makin terbuka 
 | Isi | Huruf tanpa kait yang mudah dibaca, misalnya Alegreya Sans |
 | Gerak | Halaman terbuka seperti buku, paling lama 0,3 detik |
 
+Tanda juga terlihat di senjatanya, jejak serangannya, pelurunya, dan benturannya: lidah api dan bara, embun dan serpihan es, lapisan dan tetesan darah, butir emas, riak ungu, serta asap hitam. Semuanya hanya tampilan dan tidak mengubah angka tempur.
+
 Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pemain buta warna: Api berupa lidah api jingga, Es kristal biru, Darah tetes merah, Cahaya lilin kuning, Gema lonceng ungu, dan Bayangan bulan sabit abu-abu.
 
 ### Layar utama
@@ -829,7 +831,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk; tombol Kredit membuka pembuat, pustaka, dan naskah lisensinya |
 | Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon; setiap pemain menekan Siap, lalu host memulai |
 | Meja Peta | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
-| Meja senjata | Senjata tergeletak sebagai benda tiga dimensi; mendekat menampilkan level, rarity, stat, dan tanda |
+| Meja senjata | Senjata dan armor melayang di atas meja bersama dan berputar pelan, dengan tiang cahaya sewarna rarity-nya. Yang dilihat maju, menghadap pemain, lalu menampilkan level, rarity, stat, dan tanda |
 | Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai rantai untuk kartu tim |
 | Arsip Perlengkapan | Buku besar; satu halaman untuk setiap senjata atau armor beserta histori pemakaiannya |
 | Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |

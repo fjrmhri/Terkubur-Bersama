@@ -412,3 +412,12 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Lantai dan atap digambar terakhir, supaya bagian yang tertutup perabot tidak dihitung dua kali.
 - Batas waktu untuk memilih mutu sendiri ada di `PILIH_OTOMATIS` dan belum pernah dicoba di kartu grafis asli (ASUMSI). Kalau ternyata terlalu berat, mutunya turun satu tingkat di balik layar gelap berikutnya, selama pemain belum memilih sendiri.
 - Judul, lobi, menu, dan layar bangunan digambar 30 FPS supaya laptop tidak cepat panas.
+
+## Tahap 10c
+
+- Peluru memakai warna tanda pemiliknya. Sebelumnya bola sihir selalu jingga, juga untuk Tanda Es.
+- Tanda Darah dan Bayangan melapisi warna senjatanya, sedangkan yang lain menyala. Kalau semuanya menyala, Darah dan Api di pedang yang sama sulit dibedakan.
+- Efek di badan monster yang terbakar, membeku, atau berdarah ikut ditambahkan, karena sebelumnya hanya warnanya yang berubah sedikit.
+- Tetesan dan cipratan darah mengikuti pilihan Darah. Guncangan saat mengenai mengikuti Guncangan kamera, dan kilatnya mengikuti Kilatan cahaya.
+- Senjata berhenti 45 sampai 75 milidetik saat mengenai. Hanya gambarnya; jeda serangan dihitung host seperti biasa.
+- Kartu barang dipindah ke tepi kanan, karena sebelumnya menutupi barang yang melayang di kanan meja.

@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -8,7 +7,6 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
-  Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -28,29 +26,17 @@ import {
   type Texture,
 } from 'three';
 import { buatAcak } from '../../bersama/acak';
-import { adalahArmor, type Barang, type Senjata } from '../../bersama/perlengkapan';
-import { letakMeja, type Benda, type Objek, type Ruangan, type Titik } from '../../bersama/ruangan';
+import type { Benda, Ruangan, Titik } from '../../bersama/ruangan';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
-import { RARITY, SENJATA } from '../../data/senjata';
 import { gabung, gabungPetak, olah, warnaiTitik, type Saringan } from './bentuk';
 import { HIASAN } from './hiasan';
 import type { Perabot } from './perabot';
-import { armorDiMeja } from './rupa-armor';
-import { buatSenjata3d } from './rupa-senjata';
 import { TEMA, TEMA_MARKAS, type Tema } from './tema';
 
 /** Tema ruangan yang sedang dibangun. */
 let T: Tema = TEMA[1];
 const TULANG = 0xb8ad94;
 const LILIN = 0xd8c9a0;
-
-/** Cahaya tipis yang naik dari senjata, sewarna rarity-nya. */
-const PENDAR = new CylinderGeometry(0.1, 0.17, 0.8, 12, 1, true).translate(0, 0.4, 0);
-{
-  // Memudar ke atas.
-  const p = PENDAR.getAttribute('position');
-  PENDAR.setAttribute('color', new Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => (p.getY(i) > 0.4 ? [0, 0, 0] : [1, 1, 1])).flat(), 3));
-}
 
 type Acak = () => number;
 const antara = (a: Acak, min: number, maks: number) => min + (maks - min) * a();
@@ -489,7 +475,6 @@ export class RupaRuangan {
   readonly grup = new Group();
   readonly tema: Tema;
   readonly sumber: SumberCahaya[] = [];
-  private readonly meja = new Group();
   /** Banyak lilin makam yang menyala, satu untuk setiap anggota. */
   lilinMakam = 0;
   private readonly kelompok: Kelompok[] = [];
@@ -570,13 +555,10 @@ export class RupaRuangan {
       this.pasangKabut(l, tekstur, grup, a);
       this.grup.add(grup);
     });
-    this.grup.add(this.meja);
   }
 
   lepas(): void {
     this.grup.removeFromParent();
-    // Bentuk senjata dipakai bersama, jadi tidak ikut dilepas.
-    this.meja.removeFromParent();
     this.grup.traverse((o) => {
       if (o instanceof InstancedMesh) o.dispose();
       if (o instanceof Mesh && o.geometry !== LIDAH_API) o.geometry.dispose();
@@ -704,24 +686,6 @@ export class RupaRuangan {
     });
   }
 
-  /** Menata senjata dan armor di atas meja bersama. */
-  aturMeja(o: Objek | undefined, isi: readonly Barang[]): void {
-    this.meja.clear();
-    if (!o) return;
-    isi.forEach((s, i) => {
-      const { x, y, z } = letakMeja(o, i, isi.length);
-      const g = adalahArmor(s) ? armorDiMeja(s.id) : senjataDiMeja(s);
-      if (s.rarity) {
-        const pendar = new Mesh(PENDAR, new MeshBasicMaterial({ color: RARITY[s.rarity].warna, vertexColors: true, transparent: true, opacity: 0.08 + s.rarity * 0.06, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
-        pendar.scale.y = 0.6 + s.rarity * 0.45;
-        g.add(pendar);
-      }
-      g.position.set(x, y, z);
-      g.rotation.y = o.putar;
-      this.meja.add(g);
-    });
-  }
-
   /** Mengurangi lapisan kabut rendah. Yang tersisa dibuat lebih pekat supaya tebalnya tetap terasa sama. */
   aturKabut(banyak: number): void {
     const tampil: readonly number[] = LAPIS_KABUT[banyak - 1] ?? LAPIS_KABUT[2];
@@ -782,30 +746,6 @@ export class RupaRuangan {
     }
     this.sumber.push({ x: l.x, y: l.y + 0.7, z: l.z, terang: 5, warna: this.tema.api, fase: a() * 9 });
   }
-}
-
-function senjataDiMeja(s: Senjata): Group {
-  const g = new Group();
-  const { utama, kiri, tarik } = buatSenjata3d(s.id);
-  tarik(0);
-  const rebah = new Group();
-  rebah.add(utama);
-  const { jenis } = SENJATA[s.id];
-  const tegak = jenis === 'mage' || jenis === 'scholar' ? 0 : jenis === 'buku' || jenis === 'busur' ? 0 : -0.3;
-  utama.position.y = tegak;
-  if (jenis === 'buku') rebah.rotation.set(-Math.PI / 2, 0, 0);
-  else rebah.rotation.set(-Math.PI / 2, 0, Math.PI * 0.94);
-  if (jenis === 'busur') rebah.rotation.set(-Math.PI / 2, Math.PI / 2, 0);
-  rebah.scale.setScalar(jenis === 'mage' || jenis === 'scholar' ? 0.72 : 0.82);
-  if (kiri) {
-    kiri.scale.setScalar(0.5);
-    kiri.position.set(0.02, 0.05, 0.16);
-    kiri.rotation.x = -Math.PI / 2;
-    g.add(kiri);
-  }
-  rebah.position.y = 0.05;
-  g.add(rebah);
-  return g;
 }
 
 /** Lentera besi yang dibawa setiap pemain. */

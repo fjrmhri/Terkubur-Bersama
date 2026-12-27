@@ -169,7 +169,8 @@ Dasarnya satu cara yang dipakai semua bangunan: menekan E membuat kamera bergera
 - [ ] Rendah stabil 60 FPS di laptop pemilik: FPS terendah 1% di atas 50 selama satu dungeon.
 - [x] Pilihan grafik dan kunci FPS berlaku tanpa memuat ulang.
   Bukti: `uji/menu.mjs` dan `src/klien/irama-bingkai.test.ts`.
-- [ ] Keenam tanda bisa dibedakan dari foto senjata tanpa membaca tulisannya.
+- [x] Keenam tanda bisa dibedakan dari foto senjata tanpa membaca tulisannya.
+  Bukti: foto keenam tanda di tangan, saat ditebaskan, dan saat mengenai, di mutu Tinggi dan Rendah. `src/klien/dunia/pendar.test.ts` memeriksa bahwa semuanya memancar dan habis dalam dua detik.
 - [ ] Meja Peta dan Dapur tampil utuh di 1366 × 768.
 - [ ] Semua tes dan uji browser lolos, dan ZIP rilis tetap di bawah 5 MB.
 

@@ -117,3 +117,18 @@ export const PANEL_FPS = {
   /** Bingkai yang lebih lama dari ini berarti tabnya sempat disembunyikan. */
   jedaMaks: 0.5,
 } as const;
+
+/** Senjata dan armor yang melayang di atas meja bersama. Jarak dalam meter. */
+export const SENJATA_MELAYANG = {
+  /** Titik tengahnya dari permukaan meja. */
+  tinggi: 0.56,
+  ayun: 0.035,
+  /** Kecepatan naik turun, dan putaran dalam radian per detik. */
+  laju: 1.5,
+  putar: 0.5,
+  /** Yang sedang dilihat maju ke pemain. */
+  maju: 0.2,
+  terang: 4.5,
+  /** Lebih jauh dari ini tandanya tidak memancar. */
+  jauhPancar: 14,
+} as const;

@@ -23,7 +23,7 @@ try {
     Object.assign(s.pemain.get(id).gerak, { x, y: 0, z: 11.6 });
     return { n: s.tim.meja[i].n, tempat: s.tim.meja.length };
   }, idSinta);
-  await sinta.evaluate(() => Object.assign(window.uji.kendali, { putar: Math.PI, angguk: -0.55 }));
+  await sinta.evaluate(() => Object.assign(window.uji.kendali, { putar: Math.PI, angguk: -0.12 }));
   await sinta.locator('.tawaran .kartu-senjata').waitFor();
   await tunggu(500);
   await sinta.screenshot({ path: `${FOLDER_GAMBAR}/meja-senjata.png` });

@@ -205,7 +205,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .pengaruh .baik { color: var(--tulang); }
 .irama-aktif { grid-column: 1 / -1; order: -1; list-style: none; margin: 0; padding: 0; display: flex; justify-content: end; gap: 0.8rem; color: var(--emas); }
 .irama-aktif li { display: flex; align-items: center; gap: 0.3rem; }
-.tawaran { position: absolute; left: calc(50% + 7rem); top: 50%; transform: translateY(-50%); width: 19rem; padding: 1.1rem 1.25rem; background: rgb(20 17 15 / 0.93); border: 1px solid var(--besi); }
+.tawaran { position: absolute; right: clamp(1.5rem, 6vw, 7rem); top: 50%; transform: translateY(-50%); width: 19rem; padding: 1.1rem 1.25rem; background: rgb(20 17 15 / 0.93); border: 1px solid var(--besi); }
 .ajak-ambil { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; margin-top: 0.3rem; }
 .roda { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .irama { position: absolute; display: grid; justify-items: center; gap: 0.25rem; width: 8rem; margin: -2rem -4rem; padding: 0.6rem; background: rgb(20 17 15 / 0.85); border: 1px solid var(--besi); color: var(--tulang-redup); }

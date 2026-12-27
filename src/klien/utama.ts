@@ -534,11 +534,14 @@ function gambar(kini: number): void {
   if (cutscene && layarAdegan.menutupi) {
     // Cerita di perkamen menutupi dunia, jadi dunia tidak digambar.
   } else if (cutscene && cutscene.jenis !== 'kalah' && tempatKini === sesi.ruangan) adegan.gambarAdegan(dt, cutscene, sesi.tim!, dunia, sesi.anggota);
-  else adegan.gambarMain(
-    dt,
-    { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },
-    id, dunia, sesi.anggota,
-  );
+  else {
+    adegan.dilihat = tawaran?.n ?? null;
+    adegan.gambarMain(
+      dt,
+      { ...p, putar: kendali.putar, angguk: kendali.angguk, jongkok, menapak, laju, tarik, menahan, sisaTangkis, sisaAncang, membidik, jatuh: prediksi.jatuh, hantu: prediksi.hantu },
+      id, dunia, sesi.anggota,
+    );
+  }
 
   const c = Math.cos(kendali.putar);
   const s = Math.sin(kendali.putar);

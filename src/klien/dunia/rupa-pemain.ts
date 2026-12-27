@@ -8,7 +8,10 @@ import { JALUR_ISYARAT } from '../antarmuka/ikon';
 import { BAHAN_DASAR, gabung, olah } from './bentuk';
 import { buatArmor3d } from './rupa-armor';
 import { lentera, type Api } from './rupa-ruangan';
+import { lapisi, PancaranTanda, PitaJejak } from './efek-tanda';
+import type { KumpulanPendar } from './pendar';
 import { buatSenjata3d, type Senjata3d } from './rupa-senjata';
+import type { Tanda } from '../../data/tanda';
 
 /** Warna kain dan nama menurut tempat 0 sampai 3. */
 export const WARNA_PEMAIN = ['#D9A441', '#6AA5CC', '#D0654C', '#93B058'] as const;
@@ -163,6 +166,9 @@ export interface SikapPemain {
   miring?: number;
 }
 
+/** Bagian ayunan teman yang meninggalkan pita. */
+const LAMA_PITA_TEMAN = 0.7;
+
 /** Orang terkutuk berjubah dengan lentera di tangan kiri dan senjata di tangan kanan. Menghadap ke -z. */
 export class RupaPemain {
   readonly grup = new Group();
@@ -176,6 +182,10 @@ export class RupaPemain {
   private readonly lenganKanan = new Group();
   private readonly lampu: Group;
   private senjata: Senjata3d | null = null;
+  private tanda: Tanda | null = null;
+  private pancaran: PancaranTanda | null = null;
+  /** Pita jejak tebasannya, dalam ruang dunia. */
+  pita: PitaJejak | null = null;
   private idSenjata: IdSenjata | null = null;
   private armor: Mesh | null = null;
   private idArmor: IdArmor | null = null;
@@ -250,9 +260,12 @@ export class RupaPemain {
     this.grup.add(cahaya);
   }
 
-  aturSenjata(id: IdSenjata | null): void {
-    if (id === this.idSenjata) return;
+  aturSenjata(id: IdSenjata | null, tanda: Tanda | null = null, langka = 0): void {
+    if (id === this.idSenjata && tanda === this.tanda) return;
     this.idSenjata = id;
+    this.tanda = tanda;
+    this.pita?.lepas();
+    this.pita = this.pancaran = null;
     this.senjata?.utama.removeFromParent();
     this.senjata?.kiri?.removeFromParent();
     this.senjata = id ? buatSenjata3d(id) : null;
@@ -262,6 +275,13 @@ export class RupaPemain {
       if (this.senjata.kiri) {
         this.senjata.kiri.position.set(0, -0.12, -0.42);
         this.tangan.add(this.senjata.kiri);
+      }
+      if (tanda) {
+        const { jenis } = SENJATA[id!];
+        lapisi(this.senjata.utama, tanda, jenis);
+        if (this.senjata.kiri) lapisi(this.senjata.kiri, tanda, jenis);
+        this.pancaran = new PancaranTanda(tanda, jenis, langka);
+        this.pita = new PitaJejak(tanda, jenis);
       }
     }
     this.lampu.position.set(this.senjata?.kiri ? -0.12 : 0, this.senjata?.kiri ? -0.5 : -0.42, this.senjata?.kiri ? 0.05 : -0.5);
@@ -328,6 +348,17 @@ export class RupaPemain {
     this.ucapan.material.needsUpdate = true;
     this.ucapan.scale.set((0.13 * lebar) / 42, (0.13 * tinggi) / 42, 1);
     this.sisaUcapan = LAMA_UCAPAN;
+  }
+
+  /** Tanda di senjata teman. Dipanggil setelah letaknya diperbarui. */
+  pancarkan(dt: number, pendar: KumpulanPendar): void {
+    if (!this.senjata || !this.pancaran || !this.grup.visible) return;
+    const { utama } = this.senjata;
+    utama.updateWorldMatrix(true, false);
+    const ruang = (p: Vector3) => p.applyMatrix4(utama.matrixWorld);
+    this.pancaran.gerak(dt, pendar, ruang, 0.6, 0.9);
+    if (this.ayunan < LAMA_PITA_TEMAN) this.pita!.catat(ruang);
+    this.pita!.gerak(dt);
   }
 
   /** Memulai ayunan serangan. */
@@ -449,6 +480,7 @@ export class RupaPemain {
   }
 
   lepas(): void {
+    this.pita?.lepas();
     this.senjata?.utama.removeFromParent();
     this.senjata?.kiri?.removeFromParent();
     this.armor?.removeFromParent();

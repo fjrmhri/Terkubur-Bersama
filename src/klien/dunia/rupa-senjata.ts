@@ -180,8 +180,8 @@ export interface Senjata3d {
   utama: Group;
   /** Perisai di tangan kiri. */
   kiri: Mesh | null;
-  /** Menarik tali busur, 0 sampai 1. */
-  tarik(n: number): void;
+  /** Menarik tali busur, 0 sampai 1. Tanpa panah, talinya hanya bergetar. */
+  tarik(n: number, berpanah?: boolean): void;
 }
 
 export function buatSenjata3d(id: IdSenjata, bahan: Material = BAHAN_DASAR, kunci = '', bakar: (g: BufferGeometry) => void = () => {}): Senjata3d {
@@ -204,11 +204,11 @@ export function buatSenjata3d(id: IdSenjata, bahan: Material = BAHAN_DASAR, kunc
   return {
     utama,
     kiri,
-    tarik: (n) => {
+    tarik: (n, berpanah = n > 0) => {
       const z = 0.17 + n * 0.34;
       tali.geometry.getAttribute('position').setZ(1, z);
       tali.geometry.getAttribute('position').needsUpdate = true;
-      panah.visible = n > 0;
+      panah.visible = berpanah;
       panah.position.z = z - 0.36;
     },
   };

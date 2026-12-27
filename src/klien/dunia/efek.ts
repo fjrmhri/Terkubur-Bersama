@@ -22,8 +22,11 @@ import {
   Vector3,
 } from 'three';
 import type { Pengaturan } from '../../data/pengaturan';
+import type { Tanda } from '../../data/tanda';
 import type { JenisArea, JenisPeluru, Kejadian } from '../jaringan/kejadian';
 import { BAHAN_DASAR, gabungBersama, teksturPendar } from './bentuk';
+import { letupkan, warnaTanda } from './efek-tanda';
+import { KumpulanPendar } from './pendar';
 import { ZonaBahaya } from './rupa-bahaya';
 import type { SumberCahaya } from './rupa-ruangan';
 import { RupaRuntuh } from './rupa-runtuh';
@@ -39,6 +42,7 @@ const WARNA_AREA: Record<JenisArea, number> = {
   api: 0xff7a2a, panah: 0xcbb98c, cahaya: 0xffdc8a, ledakan: 0xffa050, doa: 0xf0ce6a, irama: 0xc79a4a, pancingan: 0xd2473a, perisai: 0x9fd0b0,
   uap: 0xbccace, jeritan: 0x8fd0f0, umpan: 0xb08ae0, tunjuk: 0xf0ce6a, racun: 0x8fb03a, asap: 0x4a454d,
 };
+const PUTIH = new Color(1, 1, 1);
 const WARNA_BOLA = 0xff5a48;
 const WARNA_PECAH: Record<Extract<Kejadian, { j: 'pecah' }>['jenis'], number> = { lonceng: 0x9a7a3e, es: 0xbfe0ec };
 const ABU = 0x5c565a;
@@ -74,6 +78,10 @@ interface Peluru {
   laju: number;
   jenis: JenisPeluru;
   umur: number;
+  tanda: Tanda | null;
+  warna: number;
+  /** Jarak yang belum ditinggali jejak, dalam meter. */
+  jejak: number;
 }
 
 interface Area {
@@ -84,6 +92,8 @@ interface Area {
   lama: number;
   cahaya: SumberCahaya | null;
   uap: Sprite[];
+  /** Titikan yang belum dipancarkan. */
+  jatah?: number;
 }
 
 interface Bola {
@@ -95,6 +105,10 @@ interface Bola {
 /** Peluru, percikan, area sihir, dan kilat. Hanya tampilan; hasilnya dihitung host. */
 export class Efek {
   readonly grup = new Group();
+  /** Titik cahaya dan asap di dunia, dipakai bersama senjata dan monster. */
+  readonly pendar = new KumpulanPendar(MAKS_PERCIKAN);
+  /** Tanda di senjata seorang pemain. */
+  tandaDari: (id: number) => Tanda | null = () => null;
   private readonly percik: Percik[] = [];
   private readonly butir = new InstancedMesh(new TetrahedronGeometry(1, 0), new MeshBasicMaterial({ fog: true }), MAKS_PERCIKAN);
   private readonly peluru = new Map<number, Peluru>();
@@ -120,7 +134,7 @@ export class Efek {
       this.butir.setMatrixAt(i, this.m.makeScale(0, 0, 0));
       this.butir.setColorAt(i, putih);
     }
-    this.grup.add(this.butir, this.kilat);
+    this.grup.add(this.butir, this.kilat, this.pendar.grup);
   }
 
   aturPercikan(banyak: number): void {
@@ -128,11 +142,18 @@ export class Efek {
     this.butir.count = this.percikan;
     this.percik.length = Math.min(this.percik.length, this.percikan);
     this.berikut %= this.percikan;
+    this.pendar.atur(this.percikan);
   }
 
   terima(k: Kejadian, { gore, kilatan }: Pick<Pengaturan, 'gore' | 'kilatan'>): void {
     this.kuatNyala = kilatan;
-    if (k.j === 'kena') this.semburkan(k.x, k.y, k.z, k.keras ? 16 : 9, gore ? 0x7a1812 : DEBU, k.keras ? 3.4 : 2.4, 0.026);
+    if (k.j === 'kena') {
+      this.semburkan(k.x, k.y, k.z, k.keras ? 16 : 9, gore ? 0x7a1812 : DEBU, k.keras ? 3.4 : 2.4, 0.026);
+      const tanda = this.tandaDari(k.oleh);
+      if (!tanda) return;
+      letupkan(this.pendar, tanda, k.x, k.y, k.z, k.keras);
+      if (tanda !== 'bayangan' && tanda !== 'darah') this.nyalakan(k.x, k.y, k.z, k.keras ? 8 : 4.5, warnaTanda(tanda));
+    }
     else if (k.j === 'pecah') this.semburkan(k.x, 2, k.z, 45, WARNA_PECAH[k.jenis], 4.5, 0.07);
     else if (k.j === 'terbongkar') this.semburkan(k.x, 1.2, k.z, 34, ABU, 2.8, 0.06);
     else if (k.j === 'mati') this.semburkan(k.x, 0.8, k.z, 26, gore ? 0x5a140e : DEBU, 3, 0.04);
@@ -141,8 +162,9 @@ export class Efek {
     else if (k.j === 'habis') {
       const p = this.peluru.get(k.n);
       if (!p) return;
-      this.semburkan(k.x, k.y, k.z, BENDA(p.jenis) ? 4 : 12, BENDA(p.jenis) ? 0x8a7a5c : WARNA_PELURU[p.jenis], 1.8, 0.02);
-      if (p.jenis === 'bola') this.nyalakan(k.x, k.y, k.z, 9, WARNA_PELURU.bola);
+      this.semburkan(k.x, k.y, k.z, BENDA(p.jenis) ? 4 : 12, BENDA(p.jenis) ? 0x8a7a5c : p.warna, 1.8, 0.02);
+      if (p.tanda && p.jenis !== 'kapak') letupkan(this.pendar, p.tanda, k.x, k.y, k.z, p.jenis === 'bola');
+      if (p.jenis === 'bola') this.nyalakan(k.x, k.y, k.z, 9, p.warna);
       this.buang(k.n);
     } else if (k.j === 'area') this.bentangkan(k);
     else if (k.j === 'bola') this.jatuhkanBola(k);
@@ -160,14 +182,13 @@ export class Efek {
 
   gerak(dt: number, waktu: number): void {
     this.gerakPercik(dt);
+    this.pendar.gerak(dt);
     for (const [n, p] of this.peluru) {
       p.umur += dt;
       p.rupa.position.addScaledVector(p.arah, p.laju * dt);
       if (p.jenis === 'kapak') p.rupa.rotateX(-dt * 13);
-      if (!BENDA(p.jenis)) {
-        p.rupa.scale.setScalar(1 + 0.15 * Math.sin(waktu * 30));
-        if (p.jenis === 'bola' && Math.random() < dt * 40) this.semburkan(p.rupa.position.x, p.rupa.position.y, p.rupa.position.z, 1, 0xff7a2a, 0.5, 0.022, 0.4);
-      }
+      if (!BENDA(p.jenis)) p.rupa.scale.setScalar(1 + 0.15 * Math.sin(waktu * 30));
+      this.tinggalkanJejak(p, dt, waktu);
       if (p.umur > 3) this.buang(n);
     }
     this.area = this.area.filter((a) => this.gerakArea(a, dt, waktu));
@@ -212,6 +233,7 @@ export class Efek {
   }
 
   kosongkan(): void {
+    this.pendar.kosongkan();
     for (const n of [...this.peluru.keys()]) this.buang(n);
     for (const a of this.area) this.buangArea(a);
     this.area = [];
@@ -256,18 +278,40 @@ export class Efek {
     this.butir.instanceMatrix.needsUpdate = true;
   }
 
+  /** Ekor peluru, rapat menurut jaraknya supaya tetap menyambung di FPS rendah. */
+  private tinggalkanJejak(p: Peluru, dt: number, waktu: number): void {
+    if (p.jenis === 'kapak' || (p.jenis === 'panah' && !p.tanda)) return;
+    const { x, y, z } = p.rupa.position;
+    const langkah = p.jenis === 'panah' ? 0.42 : 0.2;
+    const gelap = p.tanda === 'bayangan';
+    if (!BENDA(p.jenis)) {
+      const [bentuk, besar] = p.jenis === 'bola' ? (['bulat', 0.36] as const) : p.jenis === 'cahaya' ? (['kilau', 0.42] as const) : (['cincin', 0.24] as const);
+      this.pendar.pancar({ x, y, z, lama: 0.09, besar, akhir: besar * 0.8, warna: p.warna, kuat: 0.8, bentuk, putar: waktu * 4 });
+    }
+    for (p.jejak = Math.min(p.jejak + p.laju * dt, langkah * 12); p.jejak >= langkah; p.jejak -= langkah) {
+      const m = p.jejak;
+      const acak = () => (Math.random() - 0.5) * 0.05;
+      this.pendar.pancar({
+        x: x - p.arah.x * m + acak(), y: y - p.arah.y * m + acak(), z: z - p.arah.z * m + acak(), vx: acak() * 4, vy: acak() * 4 + (p.tanda === 'api' ? 0.4 : 0), vz: acak() * 4,
+        lama: p.jenis === 'panah' ? 0.32 : 0.42, besar: p.jenis === 'panah' ? 0.05 : 0.13, akhir: gelap ? 0.2 : 0.02, warna: gelap ? 0x060409 : p.warna, warnaAkhir: p.tanda === 'api' ? 0xa01800 : undefined, kuat: gelap ? 0.6 : 0.55, asap: gelap,
+      });
+    }
+  }
+
   private lepaskan(k: Extract<Kejadian, { j: 'peluru' }>): void {
+    const tanda = k.oleh ? this.tandaDari(k.oleh) : null;
+    const warna = tanda && tanda !== 'bayangan' ? warnaTanda(tanda) : tanda ? 0x8a80a0 : k.jenis === 'panah' ? 0xcbb98c : WARNA_PELURU[k.jenis];
     const rupa =
       BENDA(k.jenis)
         ? gabungBersama(`peluru:${k.jenis}`, k.jenis === 'panah' ? anakPanah : kapakLempar, BAHAN_DASAR)
-        : new Mesh(new IcosahedronGeometry(k.jenis === 'bola' ? 0.11 : 0.07, 1), new MeshBasicMaterial({ color: WARNA_PELURU[k.jenis], fog: false }));
+        : new Mesh(new IcosahedronGeometry(k.jenis === 'bola' ? 0.11 : 0.07, 1), new MeshBasicMaterial({ color: new Color(warna).lerp(PUTIH, 0.35), fog: false }));
     const arah = new Vector3(k.dx, k.dy, k.dz);
     rupa.castShadow = false;
     // Muncul sedikit di kanan bawah mata, dari ujung senjata.
     rupa.position.set(k.x, k.y - 0.1, k.z).addScaledVector(arah, 0.7).add(new Vector3(-k.dz, 0, k.dx).normalize().multiplyScalar(0.16));
     rupa.lookAt(rupa.position.clone().sub(arah));
     this.grup.add(rupa);
-    this.peluru.set(k.n, { rupa, arah, laju: k.laju, jenis: k.jenis, umur: 0 });
+    this.peluru.set(k.n, { rupa, arah, laju: k.laju, jenis: k.jenis, umur: 0, tanda, warna, jejak: 0 });
   }
 
   private buang(n: number): void {
@@ -302,7 +346,23 @@ export class Efek {
     if (k.jenis === 'ledakan') {
       this.nyalakan(k.x, k.y + 0.5, k.z, 26, warna);
       this.semburkan(k.x, k.y + 0.2, k.z, 40, 0xff8a3a, 6, 0.05);
-    } else if (k.jenis === 'doa' || k.jenis === 'irama' || k.jenis === 'pancingan') this.nyalakan(k.x, k.y + 1, k.z, 10, warna);
+      for (let i = 0; i < 2; i++) this.pendar.pancar({ x: k.x, y: 0.07 + i * 0.03, z: k.z, lama: 0.45 + i * 0.2, besar: 0.4, akhir: k.r * (1 - i * 0.2), warna: 0xffb050, warnaAkhir: 0x8a1c00, kuat: 1 - i * 0.4, bentuk: 'cincinLantai' });
+      for (let i = 0; i < 26; i++) {
+        const [t, v] = [Math.random() * Math.PI * 2, k.r * (0.6 + Math.random())];
+        this.pendar.pancar({ x: k.x, y: k.y + 0.35, z: k.z, vx: Math.cos(t) * v, vy: 0.4 + Math.random() * 2.4, vz: Math.sin(t) * v, seret: 2.6, lama: 0.4 + Math.random() * 0.45, besar: 0.35 + Math.random() * 0.3, akhir: 0.1, warna: 0xffa840, warnaAkhir: 0x8a1400, kuat: 0.8, bentuk: 'lidah', putar: Math.random() - 0.5 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const [t, v] = [Math.random() * Math.PI * 2, k.r * (0.3 + Math.random() * 0.5)];
+        this.pendar.pancar({ x: k.x, y: k.y + 0.5, z: k.z, vx: Math.cos(t) * v, vy: 0.9 + Math.random(), vz: Math.sin(t) * v, seret: 1.8, lama: 1.3 + Math.random() * 0.6, besar: 0.4, akhir: 1.1, warna: 0x15100d, warnaAkhir: 0x241c18, kuat: 0.5, asap: true });
+      }
+    } else if (k.jenis === 'doa' || k.jenis === 'irama' || k.jenis === 'pancingan') {
+      this.nyalakan(k.x, k.y + 1, k.z, 10, warna);
+      for (let i = 0; i < 4; i++) this.pendar.pancar({ x: k.x, y: k.y + 0.08 + i * 0.3, z: k.z, lama: 0.6 + i * 0.12, besar: 0.3, akhir: k.r * (0.9 - i * 0.14), warna, kuat: 0.55, bentuk: 'cincinLantai' });
+      if (k.jenis === 'doa') for (let i = 0; i < 22; i++) {
+        const [t, j] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random()) * k.r * 0.8];
+        this.pendar.pancar({ x: k.x + Math.cos(t) * j, y: k.y + Math.random() * 0.4, z: k.z + Math.sin(t) * j, vy: 0.6 + Math.random() * 0.8, lama: 1 + Math.random() * 0.6, besar: 0.04, akhir: 0.01, warna: 0xffeab0, warnaAkhir: 0xf0b83a, kuat: 1.5, bentuk: 'kilau' });
+      }
+    }
   }
 
   private gerakArea(a: Area, dt: number, waktu: number): boolean {
@@ -319,7 +379,15 @@ export class Efek {
       bahan.opacity = (a.jenis === 'cahaya' || BERKABUT.has(a.jenis) ? 0.09 : 0.35) * Math.min(1, sisa * 2) * (0.85 + 0.15 * Math.sin(waktu * 9));
       const s = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * a.r;
-      if (a.jenis === 'api' && Math.random() < dt * 60) this.semburkan(x + Math.cos(s) * r, 0.05, z + Math.sin(s) * r, 1, 0xff7a2a, 0.3, 0.05, 1.4);
+      if (a.jenis === 'api' || a.jenis === 'cahaya') {
+        for (a.jatah = Math.min(8, (a.jatah ?? 0) + dt * (a.jenis === 'api' ? 26 : 9) * Math.max(1, a.r)); a.jatah >= 1; a.jatah--) {
+          const [t, j] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random()) * a.r];
+          const di = { x: x + Math.cos(t) * j, z: z + Math.sin(t) * j };
+          if (a.jenis === 'cahaya') this.pendar.pancar({ ...di, y: 0.05 + Math.random() * 0.5, vy: 0.35, lama: 1.3, besar: 0.035, akhir: 0.008, warna: 0xffeab0, warnaAkhir: 0xf0b83a, kuat: 1.3, bentuk: 'kilau' });
+          else if (Math.random() < 0.18) this.pendar.pancar({ ...di, y: 0.2, vx: Math.random() - 0.5, vy: 1.6, vz: Math.random() - 0.5, lama: 0.9, besar: 0.02, akhir: 0.004, warna: 0xffc060, warnaAkhir: 0xff3000, kuat: 2, seret: 0.6 });
+          else this.pendar.pancar({ ...di, y: 0.14, vy: 0.7 + Math.random() * 0.5, lama: 0.45 + Math.random() * 0.3, besar: 0.2 + Math.random() * 0.16, akhir: 0.05, warna: 0xff9a30, warnaAkhir: 0xa01800, kuat: 0.6, bentuk: 'lidah', putar: (Math.random() - 0.5) * 0.4 });
+        }
+      }
       a.uap.forEach((u, i) => {
         u.position.y += dt * 0.22;
         u.material.rotation += dt * (i % 2 ? 0.2 : -0.15);
@@ -331,7 +399,7 @@ export class Efek {
       const t = a.umur / a.lama;
       const r = Math.max(0.05, a.r * (1 - (1 - t) ** 3));
       a.rupa.scale.set(r, 1 + t, r);
-      bahan.opacity = 0.5 * (1 - t);
+      bahan.opacity = 0.16 * (1 - t);
     }
     return true;
   }
