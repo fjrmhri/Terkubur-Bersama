@@ -128,9 +128,13 @@ try {
   await raka.evaluate(() => (window.uji.sesi.tim = null));
   await sinta.close();
   await sampai('markas dibuka oleh Raka', () => raka.evaluate(() => window.uji.sesi.tim?.tempat.jenis === 'markas'));
-  const akhir = (await tim(raka)).markas;
-  assert.deepEqual([akhir.bahan.bijih, akhir.jiwa, akhir.perjalanan], [30, 40, null]);
-  lolos('pergantian host gagal: tim kembali ke markas dengan hasil dungeon terakhir yang selesai');
+  await raka.locator('.lanjut', { hasText: 'Sinta belum masuk' }).waitFor();
+  await raka.locator('#teruskan').click();
+  await raka.locator('.kartu').first().waitFor();
+  const { ekspedisi } = await tim(raka);
+  assert.deepEqual([ekspedisi.lapis, ekspedisi.hasil, ekspedisi.jiwa, Object.keys(ekspedisi.absen)], [1, { bijih: 30 }, 40, ['Sinta']]);
+  assert.ok((await bawaan(raka)).senjata, 'senjatanya tidak kembali');
+  lolos('pergantian host gagal: ekspedisinya diteruskan dari dungeon terakhir yang selesai');
   assert.deepEqual([...raka.salah, ...sinta.salah].filter((s) => !/WebGL|GPU|ReadPixels/i.test(s)), []);
 } finally {
   await browser.close();
