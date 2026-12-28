@@ -47,6 +47,18 @@ describe('simpanan tim', () => {
     expect(s.muat()).toMatchObject({ nomor: 5 });
   });
 
+  it.each([1, 2, 3])('membuka simpanan bentuk %i dari versi lama tanpa kehilangan isinya', (bentuk) => {
+    const m = markas(33);
+    Object.assign(m, { jiwa: 70, anggota: { Sari: { xp: 240, kostum: null } } });
+    const { lanjutan: _, cerita, ...lama } = m;
+    const perjalanan = { hasil: { bijih: 4 }, xp: 45, jiwa: 5, anggota: ['Sari'], ...(bentuk > 1 && { bekal: ['obor'] }) };
+    kv.put('potongan:1', { nomor: 1, data: awal });
+    kv.put('markas:1', { nomor: 1, waktu: 0, potongan: 1, pemegang: 0, data: { ...lama, bentuk, perjalanan, ...(bentuk > 2 && { cerita }) } });
+    const dibuka = s.muat()!;
+    expect(dibuka).toMatchObject({ nomor: 1, markas: { bahan: { kayu: 33 }, jiwa: 70, lanjutan: null, anggota: { Sari: { xp: 240 } }, perjalanan: { hasil: { bijih: 4 }, bekal: bentuk > 1 ? ['obor'] : [] } } });
+    expect(s.simpan(dibuka.markas, undefined, 9)).toBe(2);
+  });
+
   it('setiap cadangan memakai potongan yang berlaku saat itu', () => {
     const b = bangunanAwal();
     for (let i = 1; i <= 5; i++) {

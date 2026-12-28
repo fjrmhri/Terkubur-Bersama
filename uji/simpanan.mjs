@@ -80,7 +80,7 @@ try {
 
   // Sinta datang lebih dulu, jadi ia yang menjadi host.
   sinta = await bukaLagi(komputer[1], 'Sinta');
-  assert.match(await sinta.innerText('.para-tim'), new RegExp(`Lanjutkan ${kode}[\\s\\S]*Hutan Bangkai, Sinta level 1, bersama Raka[\\s\\S]*belum selesai di dungeon 2`));
+  assert.match(await sinta.innerText('.para-tim'), new RegExp(`Lanjutkan ${kode}[\\s\\S]*Hutan Bangkai, Sinta level 1 bersama Raka[\\s\\S]*belum selesai di dungeon 2`));
   await sinta.screenshot({ path: `${FOLDER_GAMBAR}/simpan-judul.png` });
   lolos('halaman awal menawarkan tim terakhir beserta ekspedisi yang belum selesai');
 
