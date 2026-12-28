@@ -77,6 +77,8 @@ try {
   await aktifkan(raka);
   await sampai('Raka kembali ke dungeon', async () => (await tim(raka))?.tempat.jenis === 'dungeon' && !!(await bawaan(raka))?.senjata);
   assert.deepEqual(await bawaan(raka), milikRaka);
+  // Selama layarnya gelap, dunianya masih disiapkan dan pemain belum bermain.
+  await sampai('layar gelap terbuka', () => raka.evaluate(() => document.querySelector('.tirai').hidden));
   await sampai('daftar terputus kosong', async () => !(await sinta.locator('.absen li').count()));
   lolos('pemain yang terputus kembali dengan bawaan yang sama persis');
 
