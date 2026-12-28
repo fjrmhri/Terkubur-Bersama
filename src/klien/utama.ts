@@ -49,6 +49,9 @@ import { Voice } from './suara/voice';
 
 /** Latar judul digambar beberapa kali dulu, supaya shader-nya sudah siap saat diukur. */
 const BINGKAI_SEBELUM_UKUR = 20;
+/** Layar dianggap berhenti digambar setelah selama ini, dalam milidetik. */
+const JEDA_LAYAR = 60;
+let layarLalu = 0;
 const kanvas = document.querySelector<HTMLCanvasElement>('#kanvas')!;
 const lapis = document.querySelector<HTMLElement>('#lapis')!;
 const setelan = bacaSetelan();
@@ -466,7 +469,8 @@ kendali.onKunci = (terkunci) => {
 addEventListener('pagehide', () => sesi?.keluar());
 
 mulaiDetak((kini) => {
-  sesi?.detak(kini);
+  // Selama layar digambar, langkahnya mengikuti bingkai layar. Pewaktu ini hanya menggantikannya di tab yang tidak terlihat.
+  if (kini - layarLalu > JEDA_LAYAR) sesi?.detak(kini);
   tataSuara.detak();
 });
 
@@ -549,6 +553,8 @@ let bingkaiLalu = performance.now();
 let bingkaiJudul = 0;
 function gambar(kini: number): void {
   requestAnimationFrame(gambar);
+  layarLalu = performance.now();
+  sesi?.detak(kini);
   const kunci = setelan.pengaturan.kunciFps;
   // Kamera yang sedang bergerak ke bangunan tetap digambar secepat biasanya.
   const berhemat = hemat() && !adegan.mendekat;
@@ -570,10 +576,10 @@ function gambar(kini: number): void {
     return;
   }
   const { prediksi, id } = sesi;
-  const p = prediksi.posisi(sesi.alfaLangkah, dt);
+  const p = prediksi.posisi(sesi.alfaLangkah(kini), dt);
   if (dt > 0) laju += (Math.min(8, Math.hypot(p.x - posisiLama.x, p.z - posisiLama.z) / dt) - laju) * Math.min(1, dt * 12);
   posisiLama = p;
-  const dunia = sesi.dunia();
+  const dunia = sesi.dunia(kini);
   const { jongkok, dikursi, arahX, arahZ, menapak, tarik, menahan, sisaTangkis, sisaAncang, stamina, jedaJurus } = prediksi.kini;
   const busur = prediksi.sifat.jenis === 'busur';
   const membidik = busur && kendali.membidik;

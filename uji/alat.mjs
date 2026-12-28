@@ -65,7 +65,7 @@ export async function bukaTab(konteks, nama, mode = '') {
   // Tanpa GPU, menggambar empat tab menghabiskan CPU. Simulasi dan jaringan tidak ikut melambat.
   await tab.addInitScript(() => {
     const asli = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (f) => setTimeout(() => asli(f), 160);
+    window.requestAnimationFrame = (f) => (window.lambat === 0 ? asli(f) : setTimeout(() => asli(f), 160));
   });
   await tab.goto(`${ALAMAT}/?uji${mode && `=${mode}`}`);
   const tertumpuk = await tab.locator('.judul .lembar').evaluate((u) => [...u.children].filter((a) => a.offsetHeight).filter((a, i, semua) => i && a.offsetTop < semua[i - 1].offsetTop + semua[i - 1].offsetHeight - 1).map((a) => a.textContent));

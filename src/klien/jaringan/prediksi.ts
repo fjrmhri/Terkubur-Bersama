@@ -43,16 +43,15 @@ export class Prediksi {
     this.hantu = p.hantu;
     this.belum = this.belum.filter((m) => m.nomor > p.nomor);
     let k: KeadaanGerak = { ...p };
-    let sebelum = k;
-    for (const m of this.belum) {
-      sebelum = k;
-      k = this.maju(k, m);
-    }
-    this.lalu = sebelum;
+    for (const m of this.belum) k = this.maju(k, m);
     this.kini = k;
     const beda = { x: lama.x - k.x, y: lama.y - k.y, z: lama.z - k.z };
-    if (Math.hypot(beda.x, beda.y, beda.z) > JARAK_LOMPAT) this.koreksi = { x: 0, y: 0, z: 0 };
-    else {
+    if (Math.hypot(beda.x, beda.y, beda.z) > JARAK_LOMPAT) {
+      this.lalu = k;
+      this.koreksi = { x: 0, y: 0, z: 0 };
+    } else {
+      // Langkah yang sedang ditampilkan ikut digeser utuh. Kalau dihitung ulang, kamera meloncat ke ujung langkahnya setiap potret datang.
+      this.lalu = { ...this.lalu, x: this.lalu.x - beda.x, y: this.lalu.y - beda.y, z: this.lalu.z - beda.z };
       this.koreksi.x += beda.x;
       this.koreksi.y += beda.y;
       this.koreksi.z += beda.z;

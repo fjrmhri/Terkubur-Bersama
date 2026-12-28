@@ -122,8 +122,9 @@ export class Sesi {
     return this.simulasi?.markas.bangunan ?? this.salinanBangunan;
   }
 
-  get alfaLangkah(): number {
-    return (this.sisaMasukan + performance.now() - this.detakLalu) / LANGKAH_MASUKAN;
+  /** Bagian langkah masukan yang sudah berjalan saat bingkai ini, setelah `detak` dengan waktu yang sama. */
+  alfaLangkah(kini: number): number {
+    return (this.sisaMasukan + kini - this.detakLalu) / LANGKAH_MASUKAN;
   }
 
   statusHost(kini = performance.now()): StatusHost {
@@ -193,8 +194,10 @@ export class Sesi {
     this.penyimpan = null;
   }
 
+  /** Dipanggil di setiap bingkai layar dengan waktu bingkainya, supaya langkah gerak seirama dengan gambarnya. */
   detak(kini: number): void {
-    if (this.selesai) return;
+    // Waktu bingkai layar bisa sedikit lebih tua daripada detak cadangan yang datang sebelumnya.
+    if (this.selesai || kini <= this.detakLalu) return;
     const lewat = Math.min(MAKS_KEJAR, kini - this.detakLalu);
     this.detakLalu = kini;
     this.sambungan.detak(kini);
@@ -351,6 +354,7 @@ export class Sesi {
   private langkahHost(simulasi: Simulasi, lewat: number, kini: number): void {
     if (this.prediksi && !this.ruanganUji && simulasi.tim.tempat.jenis === 'uji') this.bukaMarkas(simulasi);
     this.sisaSimulasi += lewat;
+    const melangkah = this.sisaSimulasi >= LANGKAH_SIMULASI;
     while (this.sisaSimulasi >= LANGKAH_SIMULASI) {
       this.sisaSimulasi -= LANGKAH_SIMULASI;
       simulasi.langkah();
@@ -358,7 +362,8 @@ export class Sesi {
     this.penyimpan?.detak(kini);
     this.sebarkanTim(simulasi);
     this.sisaPotret += lewat;
-    if (this.sisaPotret < LANGKAH_POTRET) return;
+    // Potret diambil tepat setelah simulasi melangkah, supaya umurnya selalu sama saat dikirim.
+    if (this.sisaPotret < LANGKAH_POTRET || !melangkah) return;
     this.sisaPotret %= LANGKAH_POTRET;
     const k = simulasi.ambilKejadian();
     if (k.length) {
