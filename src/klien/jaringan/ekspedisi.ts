@@ -5,8 +5,8 @@ import { adalahArmor, adalahHantu, bawaanKosong, ekspedisiBaru, PULANG, type Abs
 import { imbalanLokasi } from '../../bersama/peta';
 import { diDalam, type Objek } from '../../bersama/ruangan';
 import { wilayahTertinggi } from '../../bersama/dungeon';
-import { bisaDikutuk, denganPengumpul, levelAnggota, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
-import { bangunTempat, cabangBerikut, simpulKini } from '../../bersama/tempat';
+import { bisaDikutuk, denganPengumpul, levelAnggota, slotBekal, terimaPulang, type Perjalanan } from '../../bersama/simpanan';
+import { bangunTempat, cabangBerikut, petaTim, simpulKini } from '../../bersama/tempat';
 import { tambahTingkah } from '../../bersama/tingkah';
 import { isiArmor, isiMeja, senjataPinjaman } from '../../bersama/tawaran';
 import { kartuTersedia, tawarkanKartu } from '../../bersama/tawaran-kartu';
@@ -20,6 +20,7 @@ import { GELOMBANG, JATAH_MONSTER, LAMA_PANEN, PENJAGA_AKHIR, PETA } from '../..
 import { dataSenjata } from '../../data/senjata';
 import type { Tingkah } from '../../data/tingkah';
 import type { NomorWilayah } from '../../data/wilayah';
+import { ringkasEkspedisi, type Lanjutan } from '../../bersama/lanjutan';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
 const JARAK_GERBANG = 8;
@@ -83,16 +84,66 @@ export class PengaturEkspedisi {
     this.sim.adegan.putarSekali('wilayah', `wilayah${wilayah}`, wilayah);
   }
 
-  /** Pindah ke lokasi yang sudah ditulis di `jalur`. */
-  private masuk(): void {
+  /** Petanya masih mengenali tempat terakhir ekspedisi itu. */
+  bisaDilanjutkan({ ekspedisi }: Lanjutan): boolean {
+    const peta = petaTim({ ...this.tim, ekspedisi })!;
+    return ekspedisi.jalur.every((n, i) => !!peta.lapis[i]?.[n]);
+  }
+
+  /** Meneruskan ekspedisi yang ditinggalkan, dari awal dungeon terakhirnya atau dari pemilihan kartunya. */
+  lanjutkan(asal: Lanjutan): void {
+    const { tim, sim } = this;
+    const l = structuredClone(asal);
+    const slot = slotBekal(tim.markas);
+    const utuh = (b: Bawaan): Bawaan => ({ ...b, bekal: [...b.bekal, ...bawaanKosong('', slot).bekal].slice(0, Math.max(slot, b.bekal.length)) });
+    const e = (tim.ekspedisi = l.ekspedisi);
+    const nyawa = new Map<number, number | null>();
+    // Kartu tim menunjuk ke nomor pemain di sesi lama, jadi semuanya dipindah sekaligus.
+    const nomor = new Map<number, number>();
+    for (const [id, b] of Object.entries(tim.pemain)) {
+      const ke = l.pemain.findIndex((p) => p.bawaan.nama === b.nama);
+      const [lama] = ke < 0 ? [] : l.pemain.splice(ke, 1);
+      sim.markas.kembalikanBekal(b.bekal);
+      tim.pemain[Number(id)] = lama ? utuh(lama.bawaan) : bawaanKosong(b.nama, slot);
+      if (!lama) continue;
+      nomor.set(lama.id, Number(id));
+      nyawa.set(Number(id), lama.nyawa);
+    }
+    l.pemain.forEach((p, i) => {
+      nomor.set(p.id, -1 - i);
+      e.absen[p.bawaan.nama] = { id: -1 - i, bawaan: utuh(p.bawaan), nyawa: p.nyawa, posisi: { x: 0, y: 0, z: 0 }, ke: tim.tempat.ke + 1 };
+    });
+    for (const k of e.kartuTim) k.oleh = nomor.get(k.oleh) ?? k.oleh;
+    this.banyakPemain = Object.keys(tim.pemain).length + l.pemain.length;
+    this.masuk(l);
+    // Yang belum masuk nanti muncul di Ruang Persenjataan.
+    const muncul = sim.ruangan.munculPemain[0]!;
+    for (const a of Object.values(e.absen)) a.posisi = { x: muncul.x, y: 0, z: muncul.z };
+    for (const p of sim.pemain.values()) p.nyawa = Math.min(nyawa.get(p.id) ?? p.sifat.nyawaMaks, p.sifat.nyawaMaks);
+    if (l.selesai) {
+      sim.bersihkanMonster();
+      this.bagikanKartu();
+    }
+    this.catatLanjutan(l.selesai);
+    this.berubah();
+  }
+
+  /** Pindah ke lokasi yang sudah ditulis di `jalur`. `lama` diisi saat meneruskan ekspedisi yang ditinggalkan. */
+  private masuk(lama: Lanjutan | null = null): void {
     const simpul = simpulKini(this.tim)!;
     const e = this.e!;
     this.kumpulkanTingkah();
     Object.assign(this.tim, { babak: 'dungeon', siap: [], objek: {}, tempat: { ke: this.tim.tempat.ke + 1, jenis: 'dungeon' } });
-    Object.assign(e, { tawaran: {}, pilihan: {}, suara: {}, berkatBulan: e.anomali.includes('bulanDarah'), anomali: simpul.anomali });
-    for (const b of Object.values(this.tim.pemain)) Object.assign(b, { penangkal: [], terlambat: false });
+    Object.assign(e, { tawaran: {}, pilihan: {}, suara: {}, berkatBulan: lama ? e.berkatBulan : e.anomali.includes('bulanDarah'), anomali: simpul.anomali });
+    if (!lama) for (const b of Object.values(this.tim.pemain)) Object.assign(b, { penangkal: [], terlambat: false });
     const banyak = Math.max(this.banyakPemain, this.sim.pemain.size);
-    this.isiMeja(banyak + 2 + (this.tim.markas?.upgrade.mataPandaiBesi ?? 0), simpul.armor ? banyak : 0);
+    // Isi meja lama dipakai lagi, kecuali tidak cukup untuk teman yang baru ikut.
+    const tanganKosong = Object.values(this.tim.pemain).filter((b) => !b.senjata).length;
+    if (lama && lama.meja.filter((b) => !adalahArmor(b)).length >= (simpul.senjata.length ? tanganKosong : 0)) Object.assign(this.tim, { meja: lama.meja, nomorBarang: lama.nomorBarang });
+    else {
+      if (lama) this.tim.nomorBarang = lama.nomorBarang;
+      this.isiMeja(banyak + 2 + (this.tim.markas?.upgrade.mataPandaiBesi ?? 0), simpul.armor ? banyak : 0);
+    }
     this.banyakPemain = 1;
     this.sisaGelombang = GELOMBANG.jeda;
     this.anomaliLalu = [];
@@ -104,6 +155,9 @@ export class PengaturEkspedisi {
     this.sejakDilihat = 0;
     this.sim.pindah(ruangan);
     for (const id of Object.keys(this.tim.pemain)) this.pinjami(Number(id));
+    if (lama) return;
+    this.catatLanjutan(false);
+    this.sim.markas.titikSimpan = true;
   }
 
   private kumpulkanTingkah(): void {
@@ -250,6 +304,7 @@ export class PengaturEkspedisi {
     if (!this.e || !this.tertidur || !wajib.length || !wajib.every((i) => siap.includes(i))) return;
     this.aturPintu(this.pintuUtama!, false);
     this.sim.markas.catatPerlengkapan();
+    this.catatLanjutan(false);
     this.sim.catat({ j: 'kabar', teks: 'Pintu terbuka.' });
   }
 
@@ -382,6 +437,7 @@ export class PengaturEkspedisi {
     if (jenis === 'bos') return this.akhiri('tamat');
     for (const b of Object.values(this.tim.pemain)) if (!adalahHantu(b)) b.lelah += KARAKTER.lelahPerDungeon;
     this.selamatkan();
+    this.catatLanjutan(true);
     this.bagikanKartu();
   }
 
@@ -405,6 +461,21 @@ export class PengaturEkspedisi {
   private selamatkan(): void {
     if (!this.tim.markas) return;
     this.tim.markas.perjalanan = this.perjalanan();
+    this.sim.markas.tandai(true);
+  }
+
+  /** Titik simpan ekspedisi: di awal setiap dungeon, setelah pintunya dibuka, dan setelah dungeonnya selesai. */
+  private catatLanjutan(selesai: boolean): void {
+    const { markas, pemain, meja, nomorBarang } = this.tim;
+    if (!markas) return;
+    const e = this.e!;
+    markas.lanjutan = structuredClone({
+      selesai, ekspedisi: ringkasEkspedisi(e), meja: selesai ? [] : meja, nomorBarang,
+      pemain: [
+        ...Object.entries(pemain).map(([id, bawaan]) => ({ id: Number(id), nyawa: this.sim.pemain.get(Number(id))?.nyawa ?? null, bawaan })),
+        ...Object.values(e.absen).map(({ id, nyawa, bawaan }) => ({ id, nyawa, bawaan })),
+      ],
+    });
     this.sim.markas.tandai(true);
   }
 
@@ -478,6 +549,8 @@ export class PengaturEkspedisi {
       isi[p.id] = isi[a.id];
       delete isi[a.id];
     }
+    // Yang tersambung saat kartu dibagikan tetap mendapat pilihannya.
+    if (this.tim.babak === 'kartu' && !(p.id in e.tawaran)) this.tawarkan(p.id);
     if (sama) p.gerak = keadaanAwal(a.posisi.x, a.posisi.y, a.posisi.z);
     this.sim.hitungSemua();
     p.nyawa = Math.min(a.nyawa ?? p.sifat.nyawaMaks, p.sifat.nyawaMaks);
@@ -487,15 +560,18 @@ export class PengaturEkspedisi {
 
   private bagikanKartu(): void {
     const e = this.e!;
-    const dipilih = e.kartuTim.map((k) => k.id);
     this.tim.babak = 'kartu';
     e.pilihan = {};
     e.tawaran = {};
-    for (const [id, b] of Object.entries(this.tim.pemain)) {
-      const jenis = b.senjata ? dataSenjata(b.senjata.id).jenis : null;
-      e.tawaran[Number(id)] = tawarkanKartu(this.sim.acak, jenis, b.kartu, dipilih);
-    }
+    for (const id of Object.keys(this.tim.pemain)) this.tawarkan(Number(id));
     this.aturBatas();
+  }
+
+  private tawarkan(id: number): void {
+    const e = this.e!;
+    const b = this.tim.pemain[id]!;
+    const jenis = b.senjata ? dataSenjata(b.senjata.id).jenis : null;
+    e.tawaran[id] = tawarkanKartu(this.sim.acak, jenis, b.kartu, e.kartuTim.map((k) => k.id));
   }
 
   private aturBatas(): void {

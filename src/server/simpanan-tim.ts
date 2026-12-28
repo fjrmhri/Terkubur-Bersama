@@ -1,4 +1,5 @@
 import { periksaPotongan, type PotonganRingkas } from '../bersama/bangun';
+import { bacaLanjutan } from '../bersama/lanjutan';
 import type { Simpanan } from '../bersama/pesan';
 import { naikkanBentuk, periksaMarkas, type Markas } from '../bersama/simpanan';
 import { SIMPAN } from '../data/markas';
@@ -30,6 +31,9 @@ interface BarisPotongan {
   data: PotonganRingkas[];
 }
 
+/** Ekspedisi yang rusak dibuang, sedangkan markasnya tetap disimpan dan dimuat. */
+const denganLanjutan = (data: unknown): unknown => (typeof data === 'object' && data !== null && 'lanjutan' in data ? { ...data, lanjutan: bacaLanjutan(data.lanjutan) } : data);
+
 /**
  * Menyimpan data tim di tiga tempat yang dipakai bergiliran, jadi tiga simpanan terakhir selalu ada.
  * Potongan bangunan jauh lebih besar dan lebih jarang berubah, jadi barisnya terpisah.
@@ -41,7 +45,7 @@ export class SimpananTim {
   muat(): Simpanan | null {
     const baris = this.semua().sort((a, b) => b.nomor - a.nomor);
     for (const b of baris) {
-      const markas = naikkanBentuk(b.data) as Markas;
+      const markas = denganLanjutan(naikkanBentuk(b.data)) as Markas;
       const potongan = this.potongan(b.potongan);
       if (potongan && !periksaMarkas(markas) && !periksaPotongan(potongan.data, markas)) return { nomor: b.nomor, markas, potongan: potongan.data, pemegang: b.pemegang ?? 0 };
     }
@@ -49,7 +53,8 @@ export class SimpananTim {
   }
 
   /** Mengembalikan nomor simpanan baru, atau alasan penolakan. */
-  simpan(markas: unknown, potongan: unknown, waktu: number, pemegang = 0): number | string {
+  simpan(dari: unknown, potongan: unknown, waktu: number, pemegang = 0): number | string {
+    const markas = denganLanjutan(dari);
     const alasan = periksaMarkas(markas);
     if (alasan) return alasan;
     const semua = this.semua();

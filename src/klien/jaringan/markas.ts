@@ -40,6 +40,8 @@ export type AksiMarkas =
   | { a: 'tujuan'; wilayah: NomorWilayah }
   | { a: 'kutukan'; tingkat: TingkatKutukan }
   | { a: 'berangkat' }
+  /** Meneruskan ekspedisi yang belum selesai, atau mengakhirinya dan mengambil hasilnya. */
+  | { a: 'lanjutan'; terus: boolean }
   | AksiSantai;
 
 export type PerubahanBangunan = { semua: Potongan[] } | { semua?: undefined; pasang: Potongan[]; lepas: number[] };
@@ -99,6 +101,8 @@ export class PengaturMarkas {
   private semua = false;
   /** Yang belum tersimpan di server. */
   kotor = { data: false, potongan: false, segera: false };
+  /** Awal dungeon baru ikut tersimpan. Pemain dikabari setelah server menerimanya. */
+  titikSimpan = false;
 
   constructor(private readonly sim: Simulasi) {
     this.santai = new PengaturSantai(sim, this);
@@ -116,7 +120,7 @@ export class PengaturMarkas {
     return this.tim.tempat.jenis === 'markas';
   }
 
-  /** Membuka markas dari simpanan. Hasil perjalanan yang terputus ikut dimasukkan. */
+  /** Membuka markas dari simpanan. Ekspedisi yang belum selesai menunggu pilihan host. Kalau tidak bisa diteruskan, hasilnya langsung masuk gudang. */
   buka(markas: Markas, bangunan: Bangunan | null): void {
     this.tim.markas = markas;
     this.bangunan = bangunan ?? bangunanAwal();
@@ -124,13 +128,20 @@ export class PengaturMarkas {
     // Server belum punya potongan milik tim baru, jadi simpanan pertama wajib menyertakannya.
     if (!bangunan) this.tandai(false, true);
     this.tim.tujuan = wilayahTertinggi(markas);
-    if (markas.perjalanan) {
-      const { masuk } = terimaPulang(markas, markas.perjalanan);
-      this.kabar(`Hasil perjalanan terakhir diselamatkan: ${teksHasil(masuk) || 'tidak ada bahan'}.`);
-      this.tandai(true);
-    }
+    if (markas.lanjutan && !this.sim.ekspedisi.bisaDilanjutkan(markas.lanjutan)) markas.lanjutan = null;
+    if (!markas.lanjutan) this.akhiriPerjalanan();
     this.masuk();
     this.sim.adegan.putarSekali('pembukaan', 'pembukaan', 1);
+  }
+
+  /** Hasil dungeon yang sudah selesai masuk gudang, tanpa meneruskan ekspedisinya. */
+  private akhiriPerjalanan(): void {
+    const m = this.data!;
+    m.lanjutan = null;
+    if (!m.perjalanan) return;
+    const { masuk } = terimaPulang(m, m.perjalanan);
+    this.kabar(`Hasil perjalanan terakhir diselamatkan: ${teksHasil(masuk) || 'tidak ada bahan'}.`);
+    this.berubah(true);
   }
 
   /** Memindahkan tim ke markas. Bekal yang tersisa kembali ke gudang. */
@@ -172,6 +183,8 @@ export class PengaturMarkas {
   tersimpan(nomor: number): void {
     this.tim.simpanKe = nomor;
     this.tim.versi++;
+    if (this.titikSimpan) this.kabar('Kemajuan tersimpan.');
+    this.titikSimpan = false;
   }
 
   /** Data yang siap disimpan. Bekal yang sedang disiapkan di markas dihitung masih di gudang. */
@@ -281,6 +294,9 @@ export class PengaturMarkas {
         return;
       case 'berangkat':
         return this.berangkat(p);
+      case 'lanjutan':
+        if (p.id !== this.sim.idHost || !m.lanjutan) return;
+        return a.terus ? this.sim.ekspedisi.lanjutkan(m.lanjutan) : this.akhiriPerjalanan();
       default:
         this.santai.aksi(p, a);
     }
@@ -288,7 +304,7 @@ export class PengaturMarkas {
 
   /** Hanya host yang memberangkatkan tim, setelah semua yang lain siap. */
   private berangkat(p: PemainSimulasi): void {
-    if (p.id !== this.sim.idHost || !this.dekat(p, 'mejaPeta')) return;
+    if (p.id !== this.sim.idHost || !this.dekat(p, 'mejaPeta') || this.data!.lanjutan) return;
     if (!Object.keys(this.tim.pemain).every((i) => Number(i) === p.id || this.tim.siap.includes(Number(i)))) return;
     this.sim.mulaiEkspedisi(this.tim.tujuan, Math.floor(Math.random() * 2 ** 31));
     this.tandai(true);
@@ -340,7 +356,7 @@ export class PengaturMarkas {
     this.berubah(true);
   }
 
-  private kembalikanBekal(bekal: readonly (IdBekal | null)[]): void {
+  kembalikanBekal(bekal: readonly (IdBekal | null)[]): void {
     if (!this.data) return;
     kembalikanBekal(this.data, bekal);
     this.tandai();

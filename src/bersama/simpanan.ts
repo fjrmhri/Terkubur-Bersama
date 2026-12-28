@@ -10,10 +10,11 @@ import {
 } from '../data/markas';
 import { ID_SENJATA, type IdSenjata, type Rarity } from '../data/senjata';
 import type { NomorWilayah } from '../data/wilayah';
+import type { Lanjutan } from './lanjutan';
 import { bersihkanNama } from './teks';
 
 /** Dinaikkan kalau bentuk simpanan berubah. Simpanan lama diubah oleh `naikkanBentuk`. */
-export const BENTUK_SIMPANAN = 3;
+export const BENTUK_SIMPANAN = 4;
 
 export const ID_CERITA = ['pembukaan', 'wilayah1', 'wilayah2', 'wilayah3', 'wilayah4', 'wilayah5'] as const;
 export type IdCerita = (typeof ID_CERITA)[number];
@@ -63,6 +64,8 @@ export interface Markas {
   kostum: IdKostum[];
   anggota: Record<string, DataAnggota>;
   perjalanan: Perjalanan | null;
+  /** Ekspedisi yang bisa diteruskan. Isinya diperiksa terpisah oleh `bacaLanjutan`, supaya yang rusak tidak menggagalkan simpanan markas. */
+  lanjutan: Lanjutan | null;
   /** Cutscene yang sudah ditonton tim. */
   cerita: IdCerita[];
 }
@@ -87,6 +90,7 @@ export function markasBaru(): Markas {
     kostum: [],
     anggota: {},
     perjalanan: null,
+    lanjutan: null,
     cerita: [],
   };
 }
@@ -255,6 +259,7 @@ export function terimaPulang(m: Markas, { hasil, xp, jiwa, anggota, bekal }: Per
   terimaXp(m, xp, anggota);
   kembalikanBekal(m, bekal);
   m.perjalanan = null;
+  m.lanjutan = null;
   // Ekspedisi yang terputus sebelum satu dungeon pun selesai tidak menghasilkan panen.
   return { masuk, panen: xp ? selesaiEkspedisi(m) : {} };
 }
@@ -328,12 +333,13 @@ export function periksaMarkas(data: unknown): string | null {
   return null;
 }
 
-/** Mengubah simpanan dari bentuk lama. Bentuk 2 menambahkan bekal ke `perjalanan`, bentuk 3 menambahkan `cerita`. */
+/** Mengubah simpanan dari bentuk lama. Bentuk 2 menambahkan bekal ke `perjalanan`, bentuk 3 menambahkan `cerita`, dan bentuk 4 menambahkan `lanjutan`. */
 export function naikkanBentuk(data: unknown): unknown {
   if (!objek(data)) return data;
   let m = data;
   if (m.bentuk === 1) m = { ...m, bentuk: 2, perjalanan: objek(m.perjalanan) ? { ...m.perjalanan, bekal: [] } : null };
   if (m.bentuk === 2) m = { ...m, bentuk: 3, cerita: [] };
+  if (m.bentuk === 3) m = { ...m, bentuk: 4, lanjutan: null };
   return m;
 }
 

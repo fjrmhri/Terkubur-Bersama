@@ -202,4 +202,6 @@ export const SIMPAN = {
   maksJiwa: 1_000_000,
   maksXp: 1_000_000,
   maksDipakai: 1_000_000,
+  /** Batas wajar isi ekspedisi yang belum selesai. */
+  batas: { pemain: 12, lapis: 8, meja: 40, kartu: 40, level: 20, stat: 6, nilaiStat: 1_000, durability: 1_000, lelah: 1_000, sisa: 20 },
 };

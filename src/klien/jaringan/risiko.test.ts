@@ -72,9 +72,9 @@ describe('semua pemain gugur', () => {
 
     sim.markas.masuk();
     // Aman: level dan XP, Arsip Perlengkapan, isi gudang, bangunan, upgrade permanen.
-    const { perjalanan, anggota, ekspedisi, ...sisa } = m;
-    const { perjalanan: _, anggota: anggotaLama, ekspedisi: ke, ...sisaLama } = sebelum;
-    expect(perjalanan).toBeNull();
+    const { perjalanan, lanjutan, anggota, ekspedisi, ...sisa } = m;
+    const { perjalanan: _, lanjutan: _titik, anggota: anggotaLama, ekspedisi: ke, ...sisaLama } = sebelum;
+    expect([perjalanan, lanjutan]).toEqual([null, null]);
     expect(ekspedisi).toBe(ke + 1);
     // Kebun tetap panen, karena markas tidak ikut kalah.
     expect(sisa).toEqual({ ...sisaLama, bahan: { ...sisaLama.bahan, herbal: 8, makanan: 10 } });
@@ -283,7 +283,7 @@ describe('pergantian host', () => {
     expect(baru.pemain.get(3)!.ramuan.potionAmarah).toBeGreaterThan(0);
   });
 
-  it('kalau host baru belum punya keadaan tim, markas dibuka dengan hasil dungeon terakhir', () => {
+  it('kalau host baru belum punya keadaan tim, markas dibuka, dan ekspedisinya bisa diakhiri dengan hasil dungeon terakhir', () => {
     const t = new Markas3d(['Sari', 'Budi']);
     t.ke(1, 'mejaPeta');
     t.aksi(1, { a: 'muat', id: 'obor' });
@@ -291,6 +291,7 @@ describe('pergantian host', () => {
     // Belum satu dungeon pun selesai: hanya bekal yang kembali, tanpa panen.
     const awal = structuredClone(t.sim.markas.salinan());
     const a = new Markas3d(['Budi'], () => {}, awal);
+    a.aksi(1, { a: 'lanjutan', terus: false });
     expect(a.m).toMatchObject({ perjalanan: null, ekspedisi: 0, bekal: { obor: markasBaru().bekal.obor } });
     t.sim.tim.ekspedisi!.hasil = { bijih: 30 };
     t.selesaikan();
@@ -300,6 +301,8 @@ describe('pergantian host', () => {
     expect(periksaMarkas(tersimpan)).toBeNull();
     const b = new Markas3d(['Budi'], () => {}, structuredClone(tersimpan));
     expect(b.sim.tim).toMatchObject({ tempat: { jenis: 'markas' }, ekspedisi: null });
+    expect(b.m).toMatchObject({ bahan: { bijih: 0 }, lanjutan: { ekspedisi: { lapis: 2 } } });
+    b.aksi(1, { a: 'lanjutan', terus: false });
     expect(b.m).toMatchObject({ perjalanan: null, bahan: { bijih: 30 }, jiwa: 40, ekspedisi: 1, bekal: { obor: markasBaru().bekal.obor } });
     expect(b.kabar + b.sim.ambilKejadian().map((k) => (k.j === 'kabar' ? k.teks : '')).join()).toContain('diselamatkan');
   });
