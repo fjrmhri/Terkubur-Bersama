@@ -492,3 +492,17 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Lapisan siluet cutscene tetap digambar kode, lalu disatukan di kartu grafis. Selama cerita tampil, dunia tidak digambar.
 - Batas 150.000 segitiga tetap dipenuhi. Tepi balok yang membulat dihitung di shader, jadi muka rumah Kota Abu cukup memakai lebih sedikit ruas. Pintu hanya menggambar besi di sisi yang menghadap pemain, dan paku serta rantainya hilang di atas 14 meter.
 - Kartu grafis perlu bekerja lebih berat di Ultra: 4 kali cara gambar lama, naik dari 2,5 kali. Yang belum lancar bisa turun ke Tinggi, atau memilih Permukaan "Kilau" saja.
+
+## Tahap 12
+
+- Yang sudah tersimpan sebelum tahap ini: markas, bahan, arsip, upgrade, wilayah, level, dan kostum, di server menurut kode tim. Yang ditambahkan: ekspedisi yang belum selesai, daftar tim di halaman awal, dan tanda kapan terakhir tersimpan.
+- Ekspedisi diteruskan dari awal dungeon terakhir, bukan dari titik persisnya (ASUMSI). Letak dan nyawa setiap monster tidak ikut disimpan, supaya jatah tulis server gratis cukup.
+- Menutup permainan sebelum kalah lalu mengulang dungeon dari awal masih mungkin (ASUMSI). Gangguan jaringan memang tidak pernah dihitung kalah, dan permainan tidak bisa membedakan keduanya. Kalau semua pemain benar-benar gugur, titik simpannya langsung dihapus, jadi semua bawaan tetap hilang.
+- Selama ekspedisi lama belum dipilih nasibnya, markas belum bisa dipakai, supaya tim tidak menaikkan upgrade di tengah ekspedisi (ASUMSI).
+- Mengakhiri ekspedisi lama sama dengan pulang dari dungeon terakhir yang selesai: bahan, XP, Jiwa, dan bekal masuk, sedangkan senjata, armor, dan kartu hilang.
+- Hantu tidak bisa meneruskan ekspedisi sendirian. Ia menunggu teman yang masih hidup, atau teman baru.
+- Teman baru boleh ikut saat ekspedisi diteruskan. Ia mulai dengan tangan kosong, dan mejanya diisi ulang kalau senjatanya tidak cukup.
+- Level dan bawaan tersimpan menurut nama, seperti sebelumnya. Pemain yang mengganti nama dianggap orang baru.
+- Data ekspedisi diperiksa terpisah di server. Kalau rusak, hanya ekspedisinya yang dibuang, dan markasnya tetap tersimpan.
+- Bentuk simpanan naik ke 4 dan dikonversi sendiri. Setelah tahap ini terpasang, Worker versi lama tidak bisa membaca simpanan yang baru, jadi jangan memasang cabang sebelum Tahap 12 lagi.
+- "Lupakan" hanya menghapus tim dari daftar di browser itu. Isinya tetap ada di server dan bisa dibuka dengan kodenya.

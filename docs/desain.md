@@ -58,7 +58,7 @@ pulang atau bos kalah
 ### Pertama kali bermain
 
 1. Layar gelap menampilkan peringatan konten, dan pemain menyatakan berusia 21 tahun ke atas.
-2. Pemain mengetik nama dan kode tim, atau membuat tim baru.
+2. Pemain mengetik nama, lalu melanjutkan tim yang tersimpan, mengetik kode tim, atau membuat tim baru.
 3. Di lobi, pemain berbicara sebentar supaya volume mikrofonnya dikalibrasi.
 4. Narasi pendek menjelaskan kutukan, lalu tim terbangun di markas yang diterangi api unggun.
 5. Markas awal hanya berisi Meja Peta, Arsip Perlengkapan, dan dapur kecil. Bangunan lain dibuat dari hasil ekspedisi. Petunjuk singkat muncul sekali saja untuk setiap hal baru, dan bisa dimatikan.
@@ -891,7 +891,7 @@ Menekan E membuat kamera bergerak 0,6 detik ke bangunannya, lalu tulisannya munc
 ### Pengaturan kenyamanan
 
 - Pengaturan terbagi menjadi empat tab: Grafik, Suara, Kenyamanan, dan Tombol. Setiap tab muat di layar 1366 × 768, dan penjelasan tombol hanya ada di tab Tombol.
-- Menu jeda hanya berisi Lanjutkan, Pengaturan, Keluar dari tim, cara bicara, dan daftar teman yang bisa dibisukan.
+- Menu jeda hanya berisi Lanjutkan, Pengaturan, Keluar dari tim, kode tim dan kapan terakhir tersimpan, cara bicara, dan daftar teman yang bisa dibisukan.
 - Panel FPS di pojok layar menampilkan FPS, FPS terendah satu persen, dan nama kartu grafis.
 - Ukuran teks, field of view, sensitivitas mouse, dan semua tombol bisa diubah.
 - Guncangan kamera, kilatan cahaya, gore, dan suara mengejutkan bisa dikurangi.
@@ -1011,7 +1011,7 @@ Satu pemain menjadi host yang menjalankan monster dan menghitung hasil pertarung
 - Teman yang terlambat menonton sebagai hantu, lalu ikut bermain di Ruang Persenjataan berikutnya.
 - Karakter yang terputus menghilang setelah 10 detik. Tempat dan bawaannya disimpan sampai ekspedisi selesai.
 - Host mengirim salinan keadaan setiap 5 detik. Kalau host keluar, pemain yang paling lama berada di room menggantikannya.
-- Kalau pergantian host gagal, tim kembali ke markas dengan hasil dungeon terakhir yang selesai. Gangguan jaringan tidak pernah dihitung sebagai kalah.
+- Kalau pergantian host gagal atau semua pemain keluar, ekspedisinya bisa diteruskan. Lihat Penyimpanan. Gangguan jaringan tidak pernah dihitung sebagai kalah.
 - Pemain dengan versi permainan berbeda diminta memuat ulang halaman.
 
 ### Penyimpanan
@@ -1019,6 +1019,9 @@ Satu pemain menjadi host yang menjalankan monster dan menghitung hasil pertarung
 - **Data tim:** bahan, bangunan, arsip, upgrade, dan kemajuan wilayah.
 - **Data pemain:** nama, level, XP, kostum, dan pengaturan.
 - **Waktu menyimpan:** setiap dungeon selesai, ekspedisi selesai, dan upgrade. Perubahan bangunan digabung setiap 10 detik.
+- **Ekspedisi yang belum selesai:** disimpan di awal setiap dungeon, setelah pintu Ruang Persenjataan terbuka, dan setelah dungeonnya selesai. Isinya peta, bahan, XP, Jiwa, kartu, nyawa, serta senjata, armor, dan bekal setiap pemain menurut namanya.
+- **Melanjutkan:** saat markas dibuka, host memilih meneruskan dari awal dungeon terakhir, atau mengakhiri ekspedisi dan mengambil hasil dungeon yang sudah selesai. Bawaan teman yang belum datang menunggu sampai ia masuk. Markas dan ekspedisi baru menunggu pilihan ini.
+- **Halaman awal:** enam tim terakhir di browser itu tampil dengan kode, wilayah, level, teman, dan ekspedisi yang belum selesai. Tim terakhir menjadi tombol utama.
 - **Cadangan:** tiga simpanan terakhir dipertahankan, dan setiap simpanan punya nomor versi supaya data lama bisa dikonversi.
 
 ### Keamanan dan privasi

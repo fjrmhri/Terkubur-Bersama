@@ -138,10 +138,12 @@ export class PengaturMarkas {
   /** Hasil dungeon yang sudah selesai masuk gudang, tanpa meneruskan ekspedisinya. */
   private akhiriPerjalanan(): void {
     const m = this.data!;
+    if (!m.lanjutan && !m.perjalanan) return;
     m.lanjutan = null;
-    if (!m.perjalanan) return;
-    const { masuk } = terimaPulang(m, m.perjalanan);
-    this.kabar(`Hasil perjalanan terakhir diselamatkan: ${teksHasil(masuk) || 'tidak ada bahan'}.`);
+    if (m.perjalanan) {
+      const { masuk } = terimaPulang(m, m.perjalanan);
+      this.kabar(`Hasil perjalanan terakhir diselamatkan: ${teksHasil(masuk) || 'tidak ada bahan'}.`);
+    }
     this.berubah(true);
   }
 
@@ -184,7 +186,9 @@ export class PengaturMarkas {
   tersimpan(nomor: number): void {
     this.tim.simpanKe = nomor;
     this.tim.versi++;
-    if (this.titikSimpan) this.kabar('Kemajuan tersimpan.');
+    // Simpanan yang dikirim sebelum titik itu belum memuatnya, jadi datanya masih kotor.
+    if (!this.titikSimpan || this.kotor.data) return;
+    this.kabar('Kemajuan tersimpan.');
     this.titikSimpan = false;
   }
 

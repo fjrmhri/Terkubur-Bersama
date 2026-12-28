@@ -35,6 +35,19 @@ describe('ekspedisi yang belum selesai', () => {
     expect(b.sim.tim.tempat.jenis).toBe('dungeon');
   });
 
+  it('mengabarkan tersimpan hanya setelah titik simpannya diterima server', () => {
+    const t = new Markas3d(['Sari']);
+    t.berangkat(false);
+    const { markas } = t.sim;
+    markas.tersimpan(1);
+    t.jalan(0.1);
+    expect(t.kabar).not.toContain('Kemajuan tersimpan');
+    markas.kotor = { data: false, potongan: false, segera: false };
+    markas.tersimpan(2);
+    t.jalan(0.1);
+    expect(t.kabar.match(/Kemajuan tersimpan/g)).toHaveLength(1);
+  });
+
   it('melanjutkan dungeon ketiga dengan peta, senjata, kartu, nyawa, dan hasil yang sama', () => {
     const t = new Markas3d(['Sari', 'Budi']);
     t.berangkat();
