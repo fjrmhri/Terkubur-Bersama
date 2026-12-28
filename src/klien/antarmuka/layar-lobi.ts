@@ -8,7 +8,7 @@ import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import type { StatusTeman } from '../jaringan/jala';
 import type { Mikrofon, ModeBicara } from '../suara/mikrofon';
 import { Telinga } from './telinga';
-import { el } from './unsur';
+import { el, tombolSalin } from './unsur';
 
 export function pilihanMode(nama: string, mode: ModeBicara, saatGanti: (m: ModeBicara) => void, tombolBicara: string = TOMBOL.bicara): HTMLElement {
   const satu = (nilai: ModeBicara, teks: string) =>
@@ -63,13 +63,12 @@ export class LayarLobi {
   private mik: Mikrofon | null = null;
 
   constructor() {
-    const salin = el('button', { type: 'button', class: 'tombol kecil', click: () => void this.salin(salin) }, 'Salin');
     this.unsur = el('main', { class: 'layar lobi' },
       el('section', { class: 'lembar buka' },
         el('h2', {}, 'Tim'),
-        el('div', { class: 'sebaris' }, this.kode, el('div', { class: 'sama' }, salin, this.tombolGanti)),
+        el('div', { class: 'sebaris' }, this.kode, el('div', { class: 'sama' }, tombolSalin(this.kode), this.tombolGanti)),
         this.pesanGanti,
-        el('p', { class: 'redup' }, 'Bagikan kode ini hanya ke teman, karena alamat IP kalian saling terlihat.'),
+        el('p', { class: 'redup' }, 'Kemajuan tim tersimpan di kode ini. Bagikan hanya ke teman, karena alamat IP kalian saling terlihat.'),
         this.daftar,
         this.tempatObrolan,
       ),
@@ -202,17 +201,6 @@ export class LayarLobi {
     if (hasil) this.onKalibrasi(hasil);
     this.siapKalibrasi(!!hasil);
     if (!hasil) this.petunjuk.textContent = 'Suaramu belum terdengar jelas. Dekatkan mikrofon, lalu ulangi.';
-  }
-
-  private async salin(tombol: HTMLElement): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.kode.textContent ?? '');
-      tombol.textContent = 'Tersalin';
-    } catch {
-      getSelection()?.selectAllChildren(this.kode);
-      tombol.textContent = 'Tekan Ctrl+C';
-    }
-    setTimeout(() => (tombol.textContent = 'Salin'), 1_800);
   }
 }
 

@@ -1,16 +1,16 @@
-import { bacaKode } from '../bersama/kode';
 import type { HasilKalibrasi } from '../bersama/suara';
 import { GESER, PENGATURAN_AWAL, SAKELAR, type NamaGeser, type NamaSakelar, type Pengaturan } from '../data/pengaturan';
 import { BATAS_RESOLUSI, GRAFIK, KUNCI_FPS, MUTU, PILIHAN, type NamaPilihan } from '../data/tampilan';
 import { TOMBOL, type NamaTombol } from '../data/kontrol';
 import type { ModeBicara } from './suara/mikrofon';
+import { bacaDaftarTim, type TimTersimpan } from './tim-tersimpan';
 
 interface Setelan {
   nama: string;
   mode: ModeBicara;
   kalibrasi: HasilKalibrasi | null;
-  /** Tim terakhir yang dimasuki. */
-  kode: string;
+  /** Tim yang pernah dimainkan, yang terakhir di urutan pertama. */
+  tim: TimTersimpan[];
   /** Kunci untuk mengganti kode, hanya untuk tim yang dibuat di browser ini. */
   kunci: Record<string, string>;
   pengaturan: Pengaturan;
@@ -49,15 +49,17 @@ export function rapikanPengaturan(p: Partial<Pengaturan> | undefined): Pengatura
 
 /** Setelan di browser ini saja. Kalau penyimpanan diblokir, setelan awal yang dipakai. */
 export function bacaSetelan(): Setelan {
-  const awal: Setelan = { nama: '', mode: 'terus', kalibrasi: null, kode: '', kunci: {}, pengaturan: rapikanPengaturan(undefined), petunjuk: [], grafikDiukur: false };
+  const awal: Setelan = { nama: '', mode: 'terus', kalibrasi: null, tim: [], kunci: {}, pengaturan: rapikanPengaturan(undefined), petunjuk: [], grafikDiukur: false };
   try {
-    const s = JSON.parse(localStorage.getItem(KUNCI) ?? '{}') as Partial<Setelan>;
+    const s = JSON.parse(localStorage.getItem(KUNCI) ?? '{}') as Partial<Setelan> & { kode?: string };
     const k = s.kalibrasi;
+    const nama = typeof s.nama === 'string' ? s.nama : '';
+    const kunci = s.kunci && typeof s.kunci === 'object' ? s.kunci : {};
     return {
-      nama: typeof s.nama === 'string' ? s.nama : '',
+      nama,
       mode: s.mode === 'tekan' ? 'tekan' : 'terus',
-      kode: bacaKode(String(s.kode ?? '')) ?? '',
-      kunci: s.kunci && typeof s.kunci === 'object' ? s.kunci : {},
+      tim: bacaDaftarTim(s.tim, { nama, kunci, kode: String(s.kode ?? '') }),
+      kunci,
       kalibrasi: k && k.penguatan > 0 && k.ambang > 0 ? k : null,
       pengaturan: rapikanPengaturan(s.pengaturan),
       petunjuk: Array.isArray(s.petunjuk) ? s.petunjuk.filter((p) => typeof p === 'string') : [],

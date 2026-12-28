@@ -29,7 +29,7 @@ import { PenunjukBunyi } from './penunjuk-bunyi';
 import type { Petunjuk } from './petunjuk';
 import { Telinga } from './telinga';
 import { pasTinggi } from './pas-layar';
-import { el } from './unsur';
+import { el, tombolSalin } from './unsur';
 
 export interface KeadaanHud {
   dt: number;
@@ -150,6 +150,8 @@ export class LayarMain {
   /** Browser hanya mengunci kursor setelah pemain mengeklik, jadi yang dimulai host perlu diajak dulu. */
   private readonly ajakan = el('button', { type: 'button', class: 'ajakan', id: 'ajakan', click: () => this.onLanjut() });
   private readonly menu: HTMLElement;
+  private readonly simpanan = el('p', { class: 'redup', id: 'simpanan', role: 'status' });
+  private readonly kode = el('b', {});
   private readonly tempatMode = el('div');
   private mode: ModeBicara | null = null;
   private readonly daftarBisu = el('ul', { class: 'anggota' });
@@ -177,6 +179,7 @@ export class LayarMain {
           el('button', { type: 'button', class: 'tombol', id: 'pengaturan', click: () => this.onPengaturan() }, 'Pengaturan'),
           el('button', { type: 'button', class: 'tombol', id: 'keluar', click: () => this.onKeluar() }, 'Keluar dari tim'),
         ),
+        el('section', { class: 'tersimpan' }, el('p', {}, 'Tim ', this.kode), tombolSalin(this.kode), this.simpanan),
         this.tempatMode,
         this.bagianTim,
       ),
@@ -197,6 +200,14 @@ export class LayarMain {
   aturMenu(terbuka: boolean): void {
     this.menu.hidden = !terbuka;
     this.ajakan.hidden = true;
+  }
+
+  /** `kapan` bernilai null kalau simpanan itu sudah ada sebelum pemain masuk. */
+  aturSimpanan(kode: string, ada: boolean, kapan: Date | null, ekspedisi: boolean): void {
+    this.kode.textContent = kode;
+    const pukul = kapan ? ` pukul ${kapan.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : '';
+    const teks = !ada ? 'Kemajuan belum tersimpan.' : `Kemajuan tersimpan${pukul}.${ekspedisi ? ' Kalau semua keluar sekarang, ekspedisi bisa diteruskan dari awal dungeon ini.' : ''}`;
+    if (this.simpanan.textContent !== teks) this.simpanan.textContent = teks;
   }
 
   ajak(teks: string): void {

@@ -111,7 +111,7 @@ export class PengaturEkspedisi {
     }
     l.pemain.forEach((p, i) => {
       nomor.set(p.id, -1 - i);
-      e.absen[p.bawaan.nama] = { id: -1 - i, bawaan: utuh(p.bawaan), nyawa: p.nyawa, posisi: { x: 0, y: 0, z: 0 }, ke: tim.tempat.ke + 1 };
+      e.absen[p.bawaan.nama] = { id: -1 - i, bawaan: utuh(p.bawaan), nyawa: p.nyawa || null, posisi: { x: 0, y: 0, z: 0 }, ke: tim.tempat.ke + 1 };
     });
     for (const k of e.kartuTim) k.oleh = nomor.get(k.oleh) ?? k.oleh;
     this.banyakPemain = Object.keys(tim.pemain).length + l.pemain.length;
@@ -119,7 +119,7 @@ export class PengaturEkspedisi {
     // Yang belum masuk nanti muncul di Ruang Persenjataan.
     const muncul = sim.ruangan.munculPemain[0]!;
     for (const a of Object.values(e.absen)) a.posisi = { x: muncul.x, y: 0, z: muncul.z };
-    for (const p of sim.pemain.values()) p.nyawa = Math.min(nyawa.get(p.id) ?? p.sifat.nyawaMaks, p.sifat.nyawaMaks);
+    for (const p of sim.pemain.values()) p.nyawa = Math.min(nyawa.get(p.id) || p.sifat.nyawaMaks, p.sifat.nyawaMaks);
     if (l.selesai) {
       sim.bersihkanMonster();
       this.bagikanKartu();

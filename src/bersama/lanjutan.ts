@@ -26,6 +26,9 @@ export interface Lanjutan {
   nomorBarang: number;
 }
 
+/** Hantu tidak bisa meneruskan sendirian. Teman yang baru ikut dianggap hidup. */
+export const bisaDiteruskan = ({ pemain }: Lanjutan, hadir: readonly string[]): boolean => hadir.some((nama) => !pemain.find((p) => p.bawaan.nama === nama)?.bawaan.hantu);
+
 /** Bagian ekspedisi yang ikut disimpan. Pilihan kartu dan suara dimulai lagi saat dilanjutkan. */
 export function ringkasEkspedisi(e: KeadaanEkspedisi): KeadaanEkspedisi {
   const { wilayah, seed, ulang, kutukan, lapis, jalur, hasil, xp, jiwa, anomali, berkatBulan, gabungan, kartuTim, makan, lempar, bangkit, tingkah } = e;

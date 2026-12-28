@@ -1,4 +1,5 @@
 import { bangunanAwal, Bangunan, isiPotongan, kebutuhan, kotakPotongan, selesai, sudutPutar, tapak, tempelKisi, type Potongan } from '../../bersama/bangun';
+import { bisaDiteruskan } from '../../bersama/lanjutan';
 import { bawaanKosong, type KeadaanTim } from '../../bersama/perlengkapan';
 import { santaiKosong } from '../../bersama/santai';
 import {
@@ -296,7 +297,9 @@ export class PengaturMarkas {
         return this.berangkat(p);
       case 'lanjutan':
         if (p.id !== this.sim.idHost || !m.lanjutan) return;
-        return a.terus ? this.sim.ekspedisi.lanjutkan(m.lanjutan) : this.akhiriPerjalanan();
+        if (!a.terus) return this.akhiriPerjalanan();
+        if (bisaDiteruskan(m.lanjutan, Object.values(this.tim.pemain).map((b) => b.nama))) this.sim.ekspedisi.lanjutkan(m.lanjutan);
+        return;
       default:
         this.santai.aksi(p, a);
     }

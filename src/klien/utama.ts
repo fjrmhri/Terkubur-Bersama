@@ -42,6 +42,7 @@ import { Sesi } from './jaringan/sesi';
 import { EFEK, type Potret } from './jaringan/simulasi';
 import { KendaliMarkas } from './kendali-markas';
 import { bacaSetelan, simpanSetelan } from './simpanan';
+import { catatTim, lupakanTim, ringkasTim } from './tim-tersimpan';
 import { konteksAudio, Mikrofon, type ModeBicara } from './suara/mikrofon';
 import { TataSuara, type Pendengar } from './suara/tata-suara';
 import { Voice } from './suara/voice';
@@ -55,7 +56,7 @@ const adegan = new Adegan(kanvas, RUANGAN_UJI);
 const kendali = new Kendali(kanvas);
 const voice = new Voice();
 const tataSuara = new TataSuara(voice);
-const judul = new LayarJudul(setelan.nama, bacaKode(location.hash.slice(1)) ?? setelan.kode);
+const judul = new LayarJudul(setelan.nama, setelan.tim, bacaKode(location.hash.slice(1)) ?? '');
 const lobi = new LayarLobi();
 const ekspedisi = new LayarEkspedisi();
 const layarMarkas = new LayarMarkas();
@@ -117,6 +118,28 @@ function perbaruiAnggota(): void {
   if (anggota.length) anggotaLama = baru;
 }
 
+/** Mencatat tim ini di halaman awal, dengan ringkasan markasnya kalau sudah terbuka. */
+function ingatTim(s: Sesi): void {
+  const m = s.tim?.markas;
+  setelan.tim = catatTim(setelan.tim, { kode: s.kode, nama: s.nama, main: Date.now(), ringkas: m ? ringkasTim(m, s.nama) : null });
+  judul.aturTim(setelan.tim);
+  simpanSetelan(setelan);
+}
+
+/** Nomor simpanan terakhir yang sudah terlihat di layar ini. */
+let simpananKini = -1;
+let simpananKapan: Date | null = null;
+function perbaruiSimpanan(s: Sesi): void {
+  const { tim } = s;
+  if (!tim?.markas) return;
+  if (tim.simpanKe !== simpananKini) {
+    simpananKapan = simpananKini >= 0 ? new Date() : null;
+    simpananKini = tim.simpanKe;
+    ingatTim(s);
+  }
+  main.aturSimpanan(s.kode, simpananKini > 0, simpananKapan, !!tim.markas.lanjutan);
+}
+
 async function masuk(nama: string, kode: string | null): Promise<void> {
   konteksAudio();
   await fisikaSiap;
@@ -128,11 +151,10 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
   sesi = s;
   s.ruanganUji = uji === '' || uji === 'ruangan';
   terputus = false;
+  simpananKini = -1;
   anggotaLama = new Map();
   setelan.nama = nama;
-  setelan.kode = kode;
-  judul.aturKode(kode);
-  simpanSetelan(setelan);
+  ingatTim(s);
   obrolan.kosongkan();
   s.onAnggota = perbaruiAnggota;
   s.onChat = (pengirim, teks, dari) => {
@@ -168,6 +190,7 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (!s.tim || !s.prediksi) return;
     if (tempatKini === s.ruangan) adegan.aturTim(s.tim, s.id);
     layarAdegan.atur(s.tim, s.id, s.anggota);
+    perbaruiSimpanan(s);
     tataSuara.aturTim(s.tim, s.id, s.ruangan);
     main.aturTim(s.tim, s.id, s.tim.ekspedisi && masihBersiap(s.tim, s.ruangan) ? s.tim.ekspedisi.lempar : 0);
     const sifat = sifatPemain(s.tim, s.id);
@@ -313,6 +336,11 @@ petunjukBaru.onSelesai = (id) => {
 judul.onPengaturan = main.onPengaturan = () => pengaturan.buka();
 judul.onKredit = () => kredit.buka();
 judul.onMasuk = masuk;
+judul.onLupakan = (kode) => {
+  setelan.tim = lupakanTim(setelan.tim, kode);
+  judul.aturTim(setelan.tim);
+  simpanSetelan(setelan);
+};
 lobi.tautanTab = tautanTab;
 lobi.tombolBicara = () => kendali.tombol.bicara;
 lobi.onNyalakan = async () => {
@@ -341,11 +369,12 @@ lobi.onGanti = async () => {
   });
   delete setelan.kunci[s.kode];
   setelan.kunci[baru.kode] = baru.kunci;
+  setelan.tim = setelan.tim.map((t) => (t.kode === s.kode ? { ...t, kode: baru.kode } : t));
+  judul.aturTim(setelan.tim);
   simpanSetelan(setelan);
   s.keluar();
   await masuk(s.nama, baru.kode).catch((e: unknown) => {
     keluar();
-    judul.aturKode(baru.kode);
     judul.tampilkanSalah(e instanceof Error ? e.message : String(e));
   });
 };
@@ -423,6 +452,7 @@ markas.onDekati = (p) => {
   return seketika ? 0 : MENDEKAT.lama;
 };
 ekspedisi.onAksi = (a) => sesi?.lakukan(a);
+ekspedisi.onLanjutan = (terus) => sesi?.lakukan({ a: 'lanjutan', terus });
 ekspedisi.onUlang = () => sesi?.kembaliKeMarkas();
 ekspedisi.onKeluar = keluar;
 ekspedisi.onChat = () => obrolan.buka();

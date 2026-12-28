@@ -38,4 +38,7 @@ export const BATAS_TEKS = {
 };
 
 /** Dinaikkan setiap kali bentuk pesan atau aturan simulasi berubah. */
+/** Tim yang diingat halaman awal, dan nama teman yang ikut ditampilkan. */
+export const TIM_DIINGAT = { banyak: 6, teman: 3 };
+
 export const VERSI_PERMAINAN = '15';

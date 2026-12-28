@@ -109,6 +109,26 @@ describe('ekspedisi yang belum selesai', () => {
     expect(Object.values(b.sim.tim.pemain).map((p) => p.nama)).toEqual(['Sari', 'Budi', 'Cici', 'Dodi']);
   });
 
+  it('hantu menunggu temannya yang masih hidup sebelum bisa meneruskan', () => {
+    const t = new Markas3d(['Sari', 'Budi']);
+    t.berangkat();
+    t.sim.tempur.sakiti(t.sim.pemain.get(1)!, 9_999);
+    t.jalan(8);
+    expect(t.sim.tim.pemain[1]!.hantu).toBe(true);
+    t.selesaikan();
+    t.lanjut(simpulKini(t.sim.tim)!.ke[0]!);
+    expect(t.m.lanjutan).toMatchObject({ ekspedisi: { lapis: 2 } });
+    const sendiri = bukaLagi(t, ['Sari']);
+    sendiri.aksi(1, { a: 'lanjutan', terus: true });
+    expect(sendiri.sim.markas.aktif).toBe(true);
+    const berdua = bukaLagi(t, ['Sari', 'Budi']);
+    berdua.aksi(1, { a: 'lanjutan', terus: true });
+    expect(berdua.sim.tim).toMatchObject({ babak: 'dungeon', pemain: { 1: { hantu: true }, 2: { hantu: false } } });
+    expect(berdua.sim.berdiri.map((p) => p.id)).toEqual([2]);
+    berdua.jalan(3);
+    expect(berdua.sim.tim.babak).toBe('dungeon');
+  });
+
   it('bekal tidak bertambah atau berkurang, baik diteruskan maupun diakhiri', () => {
     const t = new Markas3d(['Sari'], (m) => (m.bekal = { obor: 3 }));
     t.ke(1, 'mejaPeta');

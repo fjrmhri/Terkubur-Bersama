@@ -18,3 +18,19 @@ export const tombol = (teks: string | Node, klik: () => void, o: { bisa?: boolea
     type: 'button', class: `tombol ${o.utama ? 'utama' : ''} ${o.kecil ? 'kecil' : ''} ${o.dipilih ? 'dipilih' : ''}`, disabled: o.bisa === false, click: klik,
     ...(o.id ? { id: o.id } : {}), ...(o.dipilih === undefined ? {} : { 'aria-pressed': String(o.dipilih) }),
   }, teks);
+
+/** Tombol yang menyalin isi `sumber`. Kalau browser menolak, isinya dipilih supaya bisa disalin sendiri. */
+export function tombolSalin(sumber: HTMLElement): HTMLButtonElement {
+  const salin = async () => {
+    try {
+      await navigator.clipboard.writeText(sumber.textContent ?? '');
+      b.textContent = 'Tersalin';
+    } catch {
+      getSelection()?.selectAllChildren(sumber);
+      b.textContent = 'Tekan Ctrl+C';
+    }
+    setTimeout(() => (b.textContent = 'Salin'), 1_800);
+  };
+  const b = tombol('Salin', () => void salin(), { kecil: true });
+  return b;
+}

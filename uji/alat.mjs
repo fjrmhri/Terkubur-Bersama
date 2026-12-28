@@ -68,7 +68,7 @@ export async function bukaTab(konteks, nama, mode = '') {
     window.requestAnimationFrame = (f) => setTimeout(() => asli(f), 160);
   });
   await tab.goto(`${ALAMAT}/?uji${mode && `=${mode}`}`);
-  const tertumpuk = await tab.locator('.judul .lembar').evaluate((u) => [...u.children].filter((a, i, semua) => i && a.offsetTop < semua[i - 1].offsetTop + semua[i - 1].offsetHeight - 1).map((a) => a.textContent));
+  const tertumpuk = await tab.locator('.judul .lembar').evaluate((u) => [...u.children].filter((a) => !a.hidden).filter((a, i, semua) => i && a.offsetTop < semua[i - 1].offsetTop + semua[i - 1].offsetHeight - 1).map((a) => a.textContent));
   if (tertumpuk.length) throw new Error(`Isi halaman judul saling menutupi: ${tertumpuk.join(' | ')}`);
   await tab.fill('#nama', nama);
   await tab.check('#usia');

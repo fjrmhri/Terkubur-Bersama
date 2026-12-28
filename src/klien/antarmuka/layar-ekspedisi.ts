@@ -1,4 +1,5 @@
 import type { Anggota } from '../../bersama/pesan';
+import { bisaDiteruskan, type Lanjutan } from '../../bersama/lanjutan';
 import { PULANG, type AkhirEkspedisi, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
 import { cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { catatanLucu } from '../../bersama/tingkah';
@@ -57,6 +58,10 @@ export class LayarEkspedisi {
   private id = 0;
   private pilihan: (() => void)[] = [];
   private babak = '';
+  /** Tombol akhiri sudah ditekan sekali. */
+  private yakin = false;
+  /** Host memilih: meneruskan ekspedisi lama, atau mengakhirinya. */
+  onLanjutan: (terus: boolean) => void = () => {};
   private bersiap = false;
 
   constructor() {
@@ -83,18 +88,21 @@ export class LayarEkspedisi {
     this.id = id;
     this.anggota = anggota;
     this.pilihan = [];
-    const buka = tim.babak !== 'dungeon' && !!tim.ekspedisi;
+    const lanjutan = tim.tempat.jenis === 'markas' ? tim.markas?.lanjutan : null;
+    const babak = lanjutan ? 'lanjut' : tim.babak;
+    const buka = !!lanjutan || (tim.babak !== 'dungeon' && !!tim.ekspedisi);
+    if (!lanjutan) this.yakin = false;
     this.unsur.hidden = !buka;
     if (!this.panel.hidden) this.isiPanel();
     if (!this.petaKini.hidden) this.isiPeta();
     if (buka) {
-      const isi = tim.babak === 'kartu' ? this.kartu() : tim.babak === 'peta' ? this.peta() : this.hasil(host);
-      if (this.babak !== tim.babak) isi.classList.add('buka');
+      const isi = lanjutan ? this.lanjut(lanjutan, host) : tim.babak === 'kartu' ? this.kartu() : tim.babak === 'peta' ? this.peta() : this.hasil(host);
+      if (this.babak !== babak) isi.classList.add('buka');
       this.unsur.replaceChildren(isi);
       this.tampilkanPanel(false);
       this.petaKini.hidden = true;
     }
-    this.babak = tim.babak;
+    this.babak = babak;
   }
 
   gerak(waktu: number): void {
@@ -182,6 +190,36 @@ export class LayarEkspedisi {
         ...cabangBerikut(tim).map((s) => tombol(s.nomor, s.jenis, isiCabang(s))),
         tombol(PULANG, 'pulang', el('div', { class: 'isi-cabang' }, el('h3', {}, 'Pulang'), el('p', { class: 'kecil' }, bahan ? `Akhiri ekspedisi dan bawa pulang ${bahan}.` : 'Akhiri ekspedisi. Belum ada bahan yang terkumpul.'))),
       ),
+    );
+  }
+
+  /** Ekspedisi yang ditinggalkan. Selama belum dipilih, markasnya belum bisa dipakai. */
+  private lanjut(lanjutan: Lanjutan, host: boolean): HTMLElement {
+    const { ekspedisi: e, selesai, pemain } = lanjutan;
+    const simpul = simpulKini({ ...this.tim!, ekspedisi: e })!;
+    const tempat = simpul.bos ? `Arena ${dataBos(simpul.bos).nama}` : LOKASI[simpul.jenis].nama;
+    const hadir = this.anggota.map((a) => a.nama);
+    const bisa = bisaDiteruskan(lanjutan, hadir);
+    const belum = pemain.filter((p) => !hadir.includes(p.bawaan.nama)).map((p) => p.bawaan.nama);
+    const akhiri = () => {
+      if (this.yakin) return this.onLanjutan(false);
+      this.yakin = true;
+      this.atur(this.tim!, this.id, this.anggota, host, this.bersiap);
+      this.unsur.querySelector<HTMLElement>('#akhiri')?.focus();
+    };
+    return el('section', { class: 'babak hasil lembar lanjut' },
+      el('h2', {}, 'Ekspedisi belum selesai'),
+      el('p', { class: 'redup' }, `${WILAYAH[e.wilayah].nama}${e.kutukan ? `, Kutukan ${e.kutukan}` : ''}, dungeon ${e.lapis}: ${tempat}`),
+      el('p', {}, selesai ? 'Dungeon itu sudah selesai, jadi diteruskan dari pemilihan kartu.' : 'Diteruskan dari awal dungeon itu.'),
+      el('ul', { class: 'hilang' }, ...pemain.map(({ bawaan: b }) => el('li', {}, el('b', {}, b.nama), ` ${b.hantu ? 'gugur' : teksBawaan(b) || 'belum membawa apa-apa'}`))),
+      el('p', { class: 'redup' }, `Terkumpul: ${[teksBahan(e.hasil), e.xp && `${e.xp} XP`, e.jiwa && `${e.jiwa} Jiwa`].filter(Boolean).join(', ') || 'belum ada'}.`),
+      belum.length > 0 && el('p', { role: 'status' }, `${belum.join(', ')} belum masuk. ${bisa ? 'Bawaannya menunggu sampai ia datang' : 'Kamu sudah gugur, jadi tunggu teman yang masih hidup untuk melanjutkan'}.`),
+      host
+        ? el('div', { class: 'tumpuk' },
+          el('button', { type: 'button', class: 'tombol utama', id: 'teruskan', disabled: !bisa, click: () => this.onLanjutan(true) }, 'Lanjutkan ekspedisi'),
+          el('button', { type: 'button', class: 'tombol', id: 'akhiri', click: akhiri }, this.yakin ? 'Yakin? Senjata, armor, dan kartu hilang' : 'Akhiri dan ambil hasilnya'))
+        : el('p', { class: 'redup', role: 'status' }, 'Menunggu host memilih.'),
+      el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
     );
   }
 
