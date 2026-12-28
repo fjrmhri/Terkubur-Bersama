@@ -29,7 +29,7 @@ export const ARMOR = {
   zirahAlgojo: { nama: 'Zirah Algojo', kelas: 'sedang', untuk: 'pedang', efek: 'Tebasan ketiga +{}% damage', ubah: { tebasan3: 0.2 } },
   jubahPemburuMalam: { nama: 'Jubah Pemburu Malam', kelas: 'ringan', untuk: 'busur', efek: 'Damage titik lemah +{}%', ubah: { titikLemah: 0.2 } },
   jubahAbu: { nama: 'Jubah Abu', kelas: 'ringan', untuk: 'mage', efek: 'Cooldown jurus −{}%', ubah: { cooldown: -0.15 }, tandaTetap: 'api' },
-  togaPenyingkap: { nama: 'Toga Penyingkap', kelas: 'ringan', untuk: 'scholar', efek: 'Perisai sihir {}% lebih tebal', ubah: { tebalPerisai: 0.2 } },
+  togaPenyingkap: { nama: 'Toga Penyingkap', kelas: 'ringan', untuk: 'scholar', efek: 'Perisai Sihir {}% lebih tebal', ubah: { tebalPerisai: 0.2 } },
   zirahBenteng: { nama: 'Zirah Benteng', kelas: 'berat', untuk: 'perisai', efek: 'Biaya stamina menahan −{}%', ubah: { biayaTahan: -0.2 } },
   jubahPeziarah: { nama: 'Jubah Peziarah', kelas: 'ringan', untuk: 'buku', efek: 'Penyembuhan +{}%', ubah: { sembuhBeri: 0.15 } },
   selendangLonceng: { nama: 'Selendang Lonceng', kelas: 'sedang', untuk: 'lonceng', efek: 'Irama bertahan {}% lebih lama', ubah: { durasiIrama: 0.2 } },

@@ -20,6 +20,7 @@ import { ikonTanda } from './ikon';
 import { PanelTim } from './panel-tim';
 import { gambarPeta, isiCabang } from './peta';
 import { pasTinggi } from './pas-layar';
+import { kalimat } from './uraian';
 import { el } from './unsur';
 
 const JUDUL_AKHIR: Record<AkhirEkspedisi, string> = { pulang: 'Tim pulang', tamat: 'Ekspedisi selesai', gugur: 'Semua gugur', putus: 'Tim terputus' };
@@ -158,7 +159,7 @@ export class LayarEkspedisi {
         el('span', { class: 'cap-tanda' }, ikonTanda(k.tanda)),
         el('strong', {}, k.nama),
         el('span', { class: 'redup' }, teksKartu(id)),
-        el('span', { class: 'efek' }, k.efek),
+        el('span', { class: 'efek' }, kalimat(k.efek)),
         el('span', { class: 'kaki' }, `Tanda ${NAMA_TANDA[k.tanda]}`, el('b', {}, k.tim ? 'Tim' : 'Pribadi')),
         teman && el('span', { class: 'sudah' }, 'Sudah dipilih temanmu'),
       );

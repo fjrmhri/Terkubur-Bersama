@@ -26,30 +26,30 @@ const SUARA_BERTARUNG = 15;
 export const DATA_JENIS: Record<JenisSenjata, DataJenis> = {
   pedang: {
     nama: 'Pedang', peran: 'Penyerang jarak dekat', damage: 20, jeda: 0.6, stamina: 6, jangkauan: 2.5, sudut: 110, suara: SUARA_BERTARUNG,
-    jurus: { nama: 'Tangkis dan balas', keterangan: 'Menangkis serangan berikutnya, lalu membalas 50 damage', cooldown: 6, lama: 0.6 },
+    jurus: { nama: 'Tangkis dan Balas', keterangan: 'Menangkis serangan berikutnya, lalu membalas 50 damage', cooldown: 6, lama: 0.6 },
   },
   busur: {
     nama: 'Busur', peran: 'Penyerang jarak jauh', damage: 32, jeda: 1.2, stamina: 9, jangkauan: 40, lajuPeluru: 42, suara: SUARA_BERTARUNG,
-    jurus: { nama: 'Hujan panah', keterangan: 'Total 90 damage di area yang dibidik', cooldown: 14, lama: 0.35 },
+    jurus: { nama: 'Hujan Panah', keterangan: 'Total 90 damage di area yang dibidik', cooldown: 14, lama: 0.35 },
   },
   mage: {
     nama: 'Staff Mage', peran: 'Sihir serang', damage: 20, jeda: 0.9, stamina: 8, jangkauan: 20, lajuPeluru: 20, suara: SUARA_BERTARUNG,
-    jurus: { nama: 'Ledakan', keterangan: '75 damage dalam 4 meter; batal kalau terkena serangan', cooldown: 12, lama: 0.8 },
+    jurus: { nama: 'Ledakan', keterangan: '75 damage dalam 4 meter. Batal kalau kamu terkena serangan', cooldown: 12, lama: 0.8 },
   },
   scholar: {
     nama: 'Staff Scholar', peran: 'Sihir strategi', damage: 16, jeda: 0.9, stamina: 6, jangkauan: 20, lajuPeluru: 24, suara: SUARA_BERTARUNG,
-    jurus: { nama: 'Perisai sihir', keterangan: 'Menahan 40 damage untuk tim selama 8 detik', cooldown: 15, lama: 0.4 },
+    jurus: { nama: 'Perisai Sihir', keterangan: 'Menahan 40 damage untuk tim selama 8 detik', cooldown: 15, lama: 0.4 },
   },
   perisai: {
-    nama: 'Perisai dan palu', peran: 'Penahan', damage: 26, jeda: 1.2, stamina: 9, jangkauan: 2.5, sudut: 90, kecepatanGerak: 0.92, suara: SUARA_BERTARUNG,
+    nama: 'Perisai dan Palu', peran: 'Penahan', damage: 26, jeda: 1.2, stamina: 9, jangkauan: 2.5, sudut: 90, kecepatanGerak: 0.92, suara: SUARA_BERTARUNG,
     jurus: { nama: 'Pancingan', keterangan: 'Musuh dalam 10 meter menyerangmu selama 6 detik', cooldown: 14, lama: 0.3 },
   },
   buku: {
     nama: 'Buku', peran: 'Penyembuh', damage: 15, jeda: 0.9, stamina: 5, jangkauan: 20, lajuPeluru: 26, suara: SUARA_BERTARUNG,
-    jurus: { nama: 'Doa penyembuh', keterangan: 'Memulihkan 35 nyawa dalam 8 meter', cooldown: 10, lama: 0.5 },
+    jurus: { nama: 'Doa Penyembuh', keterangan: 'Memulihkan 35 nyawa dalam 8 meter', cooldown: 10, lama: 0.5 },
   },
   lonceng: {
-    nama: 'Bell tree', peran: 'Pemberi buff', damage: 14, jeda: 0.9, stamina: 5, jangkauan: 3, sudut: 360, suara: 18,
+    nama: 'Bell Tree', peran: 'Pemberi buff', damage: 14, jeda: 0.9, stamina: 5, jangkauan: 3, sudut: 360, suara: 18,
     jurus: { nama: 'Irama', keterangan: 'Serang, bertahan, atau lari selama 20 detik dalam 12 meter', cooldown: 4, lama: 0.25 },
   },
 };

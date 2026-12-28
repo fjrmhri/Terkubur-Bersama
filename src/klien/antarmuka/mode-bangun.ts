@@ -141,7 +141,7 @@ export class ModeBangun {
           daftar.length > BARIS && el('p', { class: 'letak-daftar' }, `Gulir untuk memilih, ${kini + 1} dari ${daftar.length}`)),
         el('div', { class: 'lembar-gambar' }, this.gambar, el('h3', {}, nama),
           el('p', {}, sudahAda ? 'Sudah berdiri. Menaruhnya di tempat lain akan memindahkannya.' : FUNGSI[jenis] ?? ''),
-          !sudahAda && el('ul', { class: 'biaya-potongan' }, ...BAHAN.filter((b) => harga[b]).map((b) => el('li', { class: m.bahan[b] < harga[b]! ? 'kurang' : '' }, el('b', {}, `${harga[b]} ${NAMA_BAHAN[b]}`), ` punya ${bilangan(m.bahan[b])}`)))),
+          !sudahAda && el('ul', { class: 'biaya-potongan' }, ...BAHAN.filter((b) => harga[b]).map((b) => el('li', { class: m.bahan[b] < harga[b]! ? 'kurang' : '' }, el('b', {}, `${harga[b]} ${NAMA_BAHAN[b]}`), ` (punya ${bilangan(m.bahan[b])})`)))),
         el('i', { class: 'ibu-jari', 'aria-hidden': 'true' })),
       el('p', { class: 'bantuan-bangun' },
         ...([['serang', 'taruh'], ['tahan', 'bongkar'], ['putar', 'putar'], ['hindar', `lantai ${this.lantai + 1}`], ['interaksi', 'tahan untuk mengisi bahan'], ['bangun', 'selesai']] as const).map(([n, teks]) => el('span', {}, t(n), teks))),

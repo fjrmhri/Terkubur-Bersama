@@ -3,6 +3,7 @@ import { BANGUNAN, TINGKAT_MAKS, type IdBangunan } from '../../data/markas';
 import type { Potretan } from '../dunia/juru-potret';
 import { biaya, daftarBahan } from './biaya';
 import type { Konteks } from './layar-markas';
+import { kalimat } from './uraian';
 import { el, tombol } from './unsur';
 
 /** Menggambar benda tiga dimensi ke kanvas di dalam layar. */
@@ -57,9 +58,10 @@ export class BarisTingkat {
   atur({ markas: m, lakukan }: Konteks): void {
     const kini = m.bangunan[this.id];
     const { tingkat } = BANGUNAN[this.id];
-    const guna = this.berguna && el('span', {}, tingkat[kini - 1] ?? '');
-    if (kini >= TINGKAT_MAKS) return isiUlang(this.unsur, guna, el('span', { class: 'redup' }, 'Sudah di tingkat tertinggi.'));
+    const guna = (judul: string, teks: string, redup = '') => this.berguna && el('p', { class: `guna-tingkat ${redup}` }, el('small', {}, judul), kalimat(teks));
+    const sekarang = guna('Tingkat ini', tingkat[kini - 1] ?? '');
+    if (kini >= TINGKAT_MAKS) return isiUlang(this.unsur, sekarang, el('span', { class: 'redup' }, 'Sudah di tingkat tertinggi.'));
     const harga = biayaTingkat(this.id, kini + 1);
-    isiUlang(this.unsur, guna, this.berguna && el('span', { class: 'redup' }, `Berikutnya: ${tingkat[kini]}`), tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id: this.id }), { kecil: true, bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga));
+    isiUlang(this.unsur, sekarang, guna('Tingkat berikutnya', tingkat[kini]!, 'redup'), tombol(`Naikkan ke tingkat ${kini + 1}`, () => lakukan({ a: 'tingkat', id: this.id }), { kecil: true, bisa: cukup(m, harga), id: 'naik-tingkat' }), biaya(m, harga));
   }
 }

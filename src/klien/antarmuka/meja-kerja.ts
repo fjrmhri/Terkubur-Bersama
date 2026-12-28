@@ -1,4 +1,4 @@
-import type { Bahan } from '../../data/bahan';
+import { NAMA_BAHAN, type Bahan } from '../../data/bahan';
 import { bisaBuat, cukup, kapasitas, type Markas } from '../../bersama/simpanan';
 import { dataBekal, ID_BEKAL, type IdBekal } from '../../data/bekal';
 import { BANGUNAN, IKAN_JADI_MAKANAN, MAKAN_BERSAMA } from '../../data/markas';
@@ -9,6 +9,7 @@ import { biaya } from './biaya';
 import { BarisTingkat, isiUlang, kurangiGerak, PapanNama, type Halaman } from './halaman';
 import { ikonBekal } from './ikon';
 import type { Konteks } from './layar-markas';
+import { kalimat } from './uraian';
 import { el, tombol } from './unsur';
 
 export type TempatResep = 'dapur' | 'alkimia' | 'bengkel';
@@ -64,9 +65,9 @@ export class MejaKerja implements Halaman {
     const punya = m.bekal[b] ?? 0;
     return el('li', { class: `kartu-resep ${buka ? '' : 'terkunci'}`, 'data-resep': b, style: `--urut:${i};--cairan:${warnaCss(WARNA_BEKAL[b])};--isi:${Math.min(1, punya / BOTOL_PENUH)}` },
       this.di === 'alkimia' ? el('span', { class: 'botol', 'aria-hidden': 'true' }, el('i', {})) : ikonBekal(b),
-      el('b', {}, d.nama, el('small', {}, `punya ${punya}`)),
-      el('p', {}, d.efek),
-      buka ? biaya(m, d.resep) : el('span', { class: 'syarat' }, `Butuh tingkat ${d.buat.tingkat}`),
+      el('b', {}, d.nama, el('small', {}, `Punya ${punya}`)),
+      el('p', {}, kalimat(d.efek)),
+      buka ? biaya(m, d.resep) : el('span', { class: 'syarat' }, `Butuh ${BANGUNAN[this.di].nama} tingkat ${d.buat.tingkat}.`),
       buka && el('div', { class: 'sebaris' }, ...[1, 5].map((n) => tombol(`Buat ${n}`, () => lakukan({ a: 'racik', id: b, banyak: n }), { kecil: true, bisa: cukup(m, d.resep, n) }))));
   }
 
@@ -96,6 +97,6 @@ export class MejaKerja implements Halaman {
         el('div', {}, el('h3', {}, 'Makan bersama'), el('p', {}, m.makan > 0 ? `Tim sudah kenyang. Nyawa +${Math.round(m.makan * 100)}% di ekspedisi berikutnya.` : `Nyawa seluruh tim +${Math.round(nyawa * 100)}% di ekspedisi berikutnya.`),
           el('div', { class: 'sebaris' }, tombol('Makan bersama', () => lakukan({ a: 'makan' }), { bisa: !sudah && cukup(m, MAKAN_BERSAMA.biaya) }), biaya(m, MAKAN_BERSAMA.biaya)))),
       el('section', { class: 'ikan' }, el('h3', {}, 'Ikan'), el('p', {}, m.ikan ? `Ada ${m.ikan} ikan dari kolam.` : 'Belum ada ikan. Memancinglah di kolam.'),
-        el('div', { class: 'sebaris' }, tombol('Masak satu ikan', () => lakukan({ a: 'masakIkan' }), { bisa: m.ikan > 0 && m.bahan.makanan + IKAN_JADI_MAKANAN <= kapasitas(m) }), el('span', {}, `Menjadi ${IKAN_JADI_MAKANAN} bahan makanan`))));
+        el('div', { class: 'sebaris' }, tombol('Masak satu ikan', () => lakukan({ a: 'masakIkan' }), { bisa: m.ikan > 0 && m.bahan.makanan + IKAN_JADI_MAKANAN <= kapasitas(m) }), el('span', {}, `Menjadi ${IKAN_JADI_MAKANAN} ${NAMA_BAHAN.makanan}`))));
   }
 }

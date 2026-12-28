@@ -321,7 +321,7 @@ export const MONSTER = {
     ],
   },
   salinanAbu: {
-    nama: 'Salinan abu', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 220, ...INDRA_BOS,
+    nama: 'Salinan Abu', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 220, ...INDRA_BOS,
     kecepatanPatroli: 1.6, kecepatanCuriga: 3, kecepatanKejar: 4.5,
     tinggiTelinga: 1.6, jariJari: 0.35, tinggi: 1.8,
     gerakan: [{ jenis: 'pukul', damage: 30, berat: true, dari: 0, sampai: 1.9, ancang: 0.65, lama: 0, laju: 0, pulih: 0.8, jeda: 2.4 }],
@@ -329,13 +329,13 @@ export const MONSTER = {
   },
   /** Akar yang mengikat satu pemain sampai dipotong. */
   akarIkat: {
-    nama: 'Akar pengikat', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 55, ...INDRA, buta: true, tetap: true,
+    nama: 'Akar Pengikat', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: 55, ...INDRA, buta: true, tetap: true,
     kecepatanPatroli: 0, kecepatanCuriga: 0, kecepatanKejar: 0,
     tinggiTelinga: 0.5, jariJari: 0.45, tinggi: 1.5, gerakan: [],
   },
   /** Sasaran latihan di Arena Latihan. */
   boneka: {
-    nama: 'Boneka jerami', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: DUEL.nyawaBoneka, ...INDRA,
+    nama: 'Boneka Jerami', wilayah: 0, kelas: 'sedang', poin: 0, nyawa: DUEL.nyawaBoneka, ...INDRA,
     kecepatanPatroli: 0, kecepatanCuriga: 0, kecepatanKejar: 0,
     tinggiTelinga: 1.6, jariJari: 0.35, tinggi: 1.9, gerakan: [],
   },

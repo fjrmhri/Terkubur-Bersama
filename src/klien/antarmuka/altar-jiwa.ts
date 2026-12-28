@@ -29,9 +29,9 @@ export class AltarJiwa implements Halaman {
       const kini = m.upgrade[u];
       const harga = hargaUpgrade(u, kini + 1);
       return el('li', { class: `lempeng ${kini >= maks ? 'penuh' : ''}`, 'data-upgrade': u },
-        el('h3', {}, nama), el('p', {}, `${efek} per tingkat`),
+        el('h3', {}, nama), el('p', {}, `${efek} per tingkat.`),
         el('span', { class: 'lilin-jiwa', role: 'img', 'aria-label': `Tingkat ${kini} dari ${maks}` }, ...Array.from({ length: maks }, (_, i) => el('i', { class: `${i < kini ? 'nyala' : ''} ${dulu && i >= dulu[u] && i < kini ? 'baru' : ''}` }))),
-        kini >= maks ? el('span', { class: 'syarat' }, 'Penuh') : kini >= batasUpgrade(m, u) ? el('span', { class: 'syarat' }, 'Butuh Altar Jiwa tingkat berikutnya') : tombol(`${bilangan(harga)} Jiwa`, () => lakukan({ a: 'upgrade', id: u }), { kecil: true, bisa: m.jiwa >= harga }));
+        kini >= maks ? el('span', { class: 'syarat' }, 'Sudah penuh.') : kini >= batasUpgrade(m, u) ? el('span', { class: 'syarat' }, `Butuh Altar Jiwa tingkat ${m.bangunan.altarJiwa + 1}.`) : el('div', { class: 'sebaris' }, tombol('Naikkan', () => lakukan({ a: 'upgrade', id: u }), { kecil: true, bisa: m.jiwa >= harga }), el('span', { class: 'biaya' }, el('span', { class: m.jiwa >= harga ? '' : 'kurang' }, `${bilangan(harga)} Jiwa`))));
     }));
     if (dulu && ID_UPGRADE.some((u) => m.upgrade[u] > dulu[u])) this.olah({ jenis: 'jiwa' });
     this.dulu = { ...m.upgrade };

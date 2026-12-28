@@ -8,7 +8,7 @@ export const NAMA_BAHAN: Record<Bahan, string> = {
   bijih: 'Bijih',
   kulit: 'Kulit',
   herbal: 'Herbal',
-  makanan: 'Bahan makanan',
+  makanan: 'Bahan Makanan',
   inti: 'Inti Monster',
   kristal: 'Kristal Kutukan',
   jantung: 'Jantung Bos',

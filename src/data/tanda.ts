@@ -124,7 +124,7 @@ export const PENGARUH_TANDA: Record<JenisSenjata, Partial<Record<Tanda, EfekTand
     gema: { efek: 'Ledakan merambat ke satu musuh lain dengan 40% damage', daya: { rambatLedakan: { damage: 0.4, jarak: 10 } } },
   },
   scholar: {
-    cahaya: { efek: 'Perisai sihir menerangi radius 5 meter', daya: { terangPerisai: 5 } },
+    cahaya: { efek: 'Perisai Sihir menerangi radius 5 meter', daya: { terangPerisai: 5 } },
     es: { efek: 'Musuh yang ditandai bergerak 15% lebih lambat', daya: { lambatTanda: 0.15 } },
     bayangan: { efek: 'Suara teman yang dilindungi perisai −25%', daya: { senyapPerisai: 0.25 } },
   },

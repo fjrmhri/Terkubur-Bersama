@@ -11,6 +11,7 @@ import { BarisTingkat, isiUlang, PapanNama, type Halaman } from './halaman';
 import { ikonBekal } from './ikon';
 import type { Konteks } from './layar-markas';
 import { gambarPeta, LETAK_WILAYAH } from './peta-kulit';
+import { kalimat } from './uraian';
 import { el, tombol } from './unsur';
 
 const SEMUA_WILAYAH = Object.keys(WILAYAH).map(Number) as NomorWilayah[];
@@ -118,8 +119,8 @@ export class MejaPeta implements Halaman {
     }
     isiUlang(this.regu, ...anggota.map((a) => {
       const lv = levelDariXp(m.anggota[tim.pemain[a.id]?.nama ?? '']?.xp ?? 0);
-      const siap = a.id === idHost ? 'host' : tim.siap.includes(a.id) ? 'siap' : 'belum siap';
-      return el('li', { style: `--warna:${WARNA_PEMAIN[a.tempat]}` }, el('span', { class: 'api' }), el('span', { class: 'nama' }, a.nama, el('small', { class: 'redup' }, `level ${lv.level}, ${lv.sisa}/${lv.butuh} XP`)), el('span', { class: siap === 'siap' ? 'tanda-siap' : 'redup' }, siap));
+      const siap = a.id === idHost ? 'Host' : tim.siap.includes(a.id) ? 'Siap' : 'Belum siap';
+      return el('li', { style: `--warna:${WARNA_PEMAIN[a.tempat]}` }, el('span', { class: 'api' }), el('span', { class: 'nama' }, a.nama, el('small', { class: 'redup' }, `Level ${lv.level} · ${lv.sisa}/${lv.butuh} XP`)), el('span', { class: siap === 'Siap' ? 'tanda-siap' : 'redup' }, siap));
     }));
   }
 
@@ -152,7 +153,7 @@ export class MejaPeta implements Halaman {
   }
 
   private jelaskan(b: IdBekal | null): void {
-    this.guna.replaceChildren(...(b ? [el('b', {}, dataBekal(b).nama), ` ${dataBekal(b).efek}`] : ['Klik bekal di rak untuk membawanya, atau klik isi tas untuk mengembalikannya. Isi tas hilang kalau seluruh tim gugur.']));
+    this.guna.replaceChildren(...(b ? [el('b', {}, dataBekal(b).nama), ` ${kalimat(dataBekal(b).efek)}`] : ['Klik bekal di rak untuk membawanya, atau klik isi tas untuk mengembalikannya. Isi tas hilang kalau seluruh tim gugur.']));
   }
 
   private aturCap(): void {

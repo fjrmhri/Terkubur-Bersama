@@ -156,12 +156,15 @@ input[type='checkbox'], input[type='radio'] { width: 1.15rem; height: 1.15rem; m
 /* Ikon, tombol papan ketik, dan kartu senjata */
 .ikon { width: 1.15em; height: 1.15em; flex: none; }
 kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.4rem; font: 700 1rem 'Alegreya Sans', sans-serif; color: var(--emas); border: 1px solid var(--besi); border-bottom-width: 3px; border-radius: 3px; background: #1b1612; }
-.kartu-senjata { display: grid; gap: 0.45rem; }
+.baris-mutu { display: flex; align-items: center; gap: 0.6rem; }
+.baris-mutu b { padding: 0 0.5rem 0.08rem; font-size: 0.95rem; color: #17100b; background: var(--rarity); }
+.uraian { display: grid; gap: 0.05rem; }
+.uraian h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0; font: 700 0.95rem/1.3 'Alegreya Sans', sans-serif; color: var(--tulang-redup); }
+.uraian h4 .ikon { width: 1.15rem; height: 1.15rem; }
+.uraian p { line-height: 1.3; }
+.uraian .mati { opacity: 0.55; }
+.kartu-senjata { display: grid; gap: 0.55rem; }
 .kartu-senjata h3 { margin: 0; font: 400 1.65rem/1.1 var(--judul); }
-.kartu-senjata .rarity { color: var(--rarity); font-weight: 700; }
-.kartu-senjata .kecil { font-size: 0.98rem; }
-.kartu-senjata .khas.mati { opacity: 0.55; }
-.kartu-senjata .khas { border-left: 3px solid var(--rarity); padding-left: 0.7rem; }
 .angka { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; margin: 0.2rem 0 0; }
 .angka dt { color: var(--tulang-redup); }
 .angka dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
@@ -300,7 +303,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .main:has(.tawaran:not([hidden])) .anomali { display: flex; }
 .main:has(.tawaran:not([hidden])) .anomali li > span { display: none; }
 .main:has(.anomali li) .tawaran { top: max(3.9rem, calc(50% - 19.5rem)); }
-.main:has(:is(.panel-tim, .peta-kini):not([hidden])) :is(.tawaran, .petunjuk-baru, .petunjuk, .kabar) { visibility: hidden; }
+.main:has(:is(.panel-tim, .peta-kini):not([hidden])) :is(.tawaran, .petunjuk-baru, .petunjuk, .kabar, .senjata, .bekal, .mik) { visibility: hidden; }
 .main:has(.pilihan-tim:not([hidden])) :is(.bidik, .tim, .tengah-bawah, .mik, .senjata, .tawaran, .petunjuk, .bekal, .anomali, .pengaruh) { visibility: hidden; }
 .babak { display: grid; gap: 1rem; width: min(74rem, 100%); }
 .babak header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1.5rem; }
@@ -320,7 +323,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .kartu .kaki b { color: var(--tulang); }
 .kartu.jenis-kutukan .efek { color: #f0a08c; }
 /* Bingkai rantai menandai kartu yang berlaku untuk seluruh tim. */
-.kartu.rantai { outline: 5px dotted var(--besi); outline-offset: 3px; }
+.kartu.rantai { outline: 1px solid var(--besi); outline-offset: 4px; }
 .kartu .sudah { position: absolute; inset: auto 0 38%; padding: 0.3rem; background: #0a0807; color: var(--emas); font-weight: 700; }
 .gambar-peta { position: relative; height: clamp(9rem, 25vh, 13rem); }
 .gambar-peta > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -360,24 +363,41 @@ button.cabang:hover, .cabang.dipilih { border-color: var(--emas); }
 .hilang { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
 .panel-tim, .peta-kini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(56rem, 94vw); max-height: 88vh; overflow: auto; }
 .peta-kini { width: min(66rem, 94vw); }
-.panel-tim section { display: grid; gap: 0.35rem; }
-.panel-tim h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font: 400 1.3rem var(--judul); }
-.panel-tim .api { background: var(--warna); }
-.para-pemain { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.1rem 2rem; }
-.para-pemain section { align-content: start; }
-.hitungan-tanda { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.9rem; }
-.hitungan-tanda li { display: flex; align-items: center; gap: 0.3rem; font-weight: 700; opacity: 0.6; }
-.hitungan-tanda li.aktif { opacity: 1; }
-.hitungan-tanda .ikon { width: 1.5rem; height: 1.5rem; }
+.panel-tim { width: min(66rem, 94vw); gap: 1rem; }
+.panel-tim > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 2rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--besi); }
+.panel-tim::before, .peta-kini::before { opacity: 1; }
+.panel-tim h2 { font-size: 1.75rem; }
+.panel-tim h2 small, .panel-tim h3 small { margin-left: 0.8rem; font: 400 1rem 'Alegreya Sans', sans-serif; color: var(--tulang-redup); }
+.terkumpul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 1.2rem; }
+.terkumpul li { display: flex; gap: 0.4rem; }
+.panel-tim section { display: grid; gap: 0.45rem; align-content: start; }
+.panel-tim h3 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font: 400 1.3rem/1.2 var(--judul); color: var(--emas); }
+.panel-tim .api { align-self: center; background: var(--warna); }
+.panel-tim .nama-panel { color: var(--tulang); }
+.panel-tim { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem 2rem; }
+.panel-tim > header { grid-column: 1 / -1; }
+.kolom-panel { display: grid; align-content: start; gap: 1rem; line-height: 1.3; }
+.kolom-panel + .kolom-panel { padding-left: 2rem; border-left: 1px solid var(--besi); }
+.daftar-teman { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.daftar-teman li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: 0.6rem; }
+.daftar-teman .api { align-self: start; margin-top: 0.15rem; }
+.daftar-teman small { margin-left: 0.6rem; color: var(--tulang-redup); }
+.perlengkapan { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1rem; margin: 0; line-height: 1.3; }
+.perlengkapan dt { color: var(--tulang-redup); }
+.perlengkapan dd { margin: 0; }
+.perlengkapan .baris-mutu { margin: 0.1rem 0 0.15rem; font-size: 0.98rem; }
+.hitungan-tanda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; }
+.hitungan-tanda li { display: flex; align-items: center; gap: 0.3rem; opacity: 0.7; }
+.hitungan-tanda li.aktif { opacity: 1; font-weight: 700; }
+.hitungan-tanda .ikon { width: 1.25rem; height: 1.25rem; }
 .pilih-angka { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
 .pilih-angka span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .pilih-angka .dipilih { color: var(--emas); font-weight: 700; }
-.daftar-gabungan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-.daftar-gabungan li { display: flex; align-items: center; gap: 0.6rem; }
-.daftar-gabungan b { white-space: nowrap; }
+.daftar-gabungan, .daftar-kartu { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; line-height: 1.3; }
+.daftar-gabungan li { display: flex; align-items: flex-start; gap: 0.6rem; }
 .daftar-gabungan .aktif b { color: var(--emas); }
-.daftar-kartu { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
-.daftar-kartu li { display: flex; align-items: center; gap: 0.5rem; }
+.daftar-kartu li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.6rem; }
+.daftar-kartu .ikon { width: 1.3rem; height: 1.3rem; }
 @media (prefers-reduced-motion: reduce) { .kartu, .kabar li { animation: none; } }
 
 /* Markas: layar bangunan, mode bangun, kedai, dan arena */
@@ -569,7 +589,6 @@ button.remi:disabled { opacity: 0.45; cursor: default; }
   box-shadow: inset 0 0 34px #160d07;
   filter: url(#hangus);
 }
-.gambar-peta::after { content: ''; position: absolute; inset: -0.35rem 0.05rem; z-index: -1; border: 2px dashed rgb(224 180 120 / 0.28); border-radius: 0.7rem; pointer-events: none; }
 .gambar-peta line { stroke: #9a7a55; }
 .gambar-peta .cap { color: #f3e6d2; text-shadow: 0 1px 3px #120a05, 0 0 5px #120a05; }
 .gambar-peta .cap:not(.terlewat, .gelap) { border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; box-shadow: inset 0 0 0 3px rgb(0 0 0 / 0.18), inset 2px 3px 5px rgb(255 235 205 / 0.28), 0 2px 5px rgb(0 0 0 / 0.6); }

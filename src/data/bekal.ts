@@ -22,11 +22,11 @@ export const BEKAL = {
   supTulang: { nama: 'Sup Tulang', efek: 'Batas stamina kembali penuh', golongan: 'makanan', resep: { makanan: 5, kulit: 1 }, buat: { di: 'dapur', tingkat: 2 } },
   kitReparasi: { nama: 'Kit Reparasi', efek: 'Memulihkan 20 durability armor', golongan: 'perkakas', resep: { kulit: 6, bijih: 5 }, buat: { di: 'bengkel', tingkat: 1 } },
   obor: { nama: 'Obor', efek: 'Jarak pandang 10 meter saat Gelap Total', golongan: 'penangkal', resep: { kayu: 4 }, buat: { di: 'bengkel', tingkat: 1 } },
-  masker: { nama: 'Masker herbal', efek: 'Kebal Kabut Racun', golongan: 'penangkal', resep: { herbal: 4, kulit: 2 }, buat: { di: 'bengkel', tingkat: 1 } },
-  sepatuBot: { nama: 'Sepatu bot', efek: 'Gerak normal dan tanpa jejak di Rawa Darah', golongan: 'penangkal', resep: { kulit: 6 }, buat: { di: 'bengkel', tingkat: 1 } },
-  loncengPengalih: { nama: 'Lonceng pengalih', efek: 'Voice terdengar normal di antara Dinding Bertelinga', golongan: 'penangkal', resep: { bijih: 8 }, buat: { di: 'bengkel', tingkat: 1 } },
-  minyakPelapis: { nama: 'Minyak pelapis', efek: 'Armor aus dengan kecepatan normal saat Karat', golongan: 'penangkal', resep: { herbal: 5, bijih: 3 }, buat: { di: 'bengkel', tingkat: 2 } },
-  jubahBulu: { nama: 'Jubah bulu', efek: 'Stamina pulih normal saat Beku', golongan: 'penangkal', resep: { kulit: 8 }, buat: { di: 'bengkel', tingkat: 2 } },
+  masker: { nama: 'Masker Herbal', efek: 'Kebal Kabut Racun', golongan: 'penangkal', resep: { herbal: 4, kulit: 2 }, buat: { di: 'bengkel', tingkat: 1 } },
+  sepatuBot: { nama: 'Sepatu Bot', efek: 'Gerak normal dan tanpa jejak di Rawa Darah', golongan: 'penangkal', resep: { kulit: 6 }, buat: { di: 'bengkel', tingkat: 1 } },
+  loncengPengalih: { nama: 'Lonceng Pengalih', efek: 'Voice terdengar normal di antara Dinding Bertelinga', golongan: 'penangkal', resep: { bijih: 8 }, buat: { di: 'bengkel', tingkat: 1 } },
+  minyakPelapis: { nama: 'Minyak Pelapis', efek: 'Armor aus dengan kecepatan normal saat Karat', golongan: 'penangkal', resep: { herbal: 5, bijih: 3 }, buat: { di: 'bengkel', tingkat: 2 } },
+  jubahBulu: { nama: 'Jubah Bulu', efek: 'Stamina pulih normal saat Beku', golongan: 'penangkal', resep: { kulit: 8 }, buat: { di: 'bengkel', tingkat: 2 } },
   jimat: { nama: 'Jimat', efek: 'Siluet palsu Cermin Terkutuk tembus pandang', golongan: 'penangkal', resep: { inti: 3 }, buat: { di: 'bengkel', tingkat: 3 } },
 } as const satisfies Record<string, DataBekal>;
 

@@ -19,27 +19,27 @@ export interface DataLokasi {
 
 export const LOKASI: Record<JenisLokasi, DataLokasi> = {
   tempur: {
-    nama: 'Dungeon tempur', risiko: 'Sedang', keterangan: 'Kalahkan penjaga ruangan untuk membuka petinya.',
+    nama: 'Dungeon Tempur', risiko: 'Sedang', keterangan: 'Kalahkan penjaga ruangan untuk membuka petinya.',
     hasil: { bijih: 30, kulit: 20, inti: 5 }, ruangan: [3, 5], bobot: 3, mulaiLapis: 1,
   },
   panen: {
-    nama: 'Area panen', risiko: 'Rendah', keterangan: 'Kumpulkan bahan. Gelombang monster datang setiap menit dan makin besar.',
+    nama: 'Area Panen', risiko: 'Rendah', keterangan: 'Kumpulkan bahan. Gelombang monster datang setiap menit dan makin besar.',
     hasil: { kayu: 120, batu: 80, herbal: 12, makanan: 15 }, ruangan: [3, 3], bobot: 3, mulaiLapis: 2,
   },
   zirah: {
-    nama: 'Gudang zirah', risiko: 'Sedang', keterangan: 'Armor pasti ada di meja, dan kulit terbanyak tersimpan di sini.',
+    nama: 'Gudang Zirah', risiko: 'Sedang', keterangan: 'Armor pasti ada di meja, dan kulit terbanyak tersimpan di sini.',
     hasil: { kulit: 30, inti: 4 }, ruangan: [3, 4], bobot: 2, mulaiLapis: 2,
   },
   elite: {
-    nama: 'Dungeon elite', risiko: 'Tinggi', keterangan: 'Senjata di meja satu tingkat rarity lebih tinggi. Ruangan terakhir terkunci sampai penjaganya mati.',
+    nama: 'Dungeon Elite', risiko: 'Tinggi', keterangan: 'Ruangan terakhir terkunci sampai penjaganya mati. Senjata di mejanya, kalau ada, satu rarity lebih tinggi.',
     hasil: { bijih: 20, inti: 8, kristal: 2 }, ruangan: [3, 4], bobot: 2, mulaiLapis: 3,
   },
   altar: {
-    nama: 'Altar kebangkitan', risiko: 'Rendah', keterangan: 'Altarnya memulihkan nyawa seluruh tim, sekali saja.',
+    nama: 'Altar Kebangkitan', risiko: 'Rendah', keterangan: 'Altarnya memulihkan nyawa seluruh tim, sekali saja.',
     hasil: {}, ruangan: [3, 3], bobot: 0, mulaiLapis: 2,
   },
   pedagang: {
-    nama: 'Pedagang', risiko: 'Tidak ada', keterangan: 'Semua jenis senjata bisa muncul di meja. Tidak ada monster.',
+    nama: 'Pedagang', risiko: 'Tidak ada', keterangan: 'Tukar bahan yang terkumpul dengan bekal. Tidak ada monster.',
     hasil: {}, ruangan: [1, 1], bobot: 1.5, mulaiLapis: 2,
   },
   bos: {

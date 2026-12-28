@@ -69,13 +69,13 @@ Setelah satu dungeon selesai, tim memilih satu dari dua atau tiga cabang. Peta s
 
 *Diagram: Isi setiap cabang terlihat sebelum tim memilih (contoh peta Hutan Bangkai · tiga lapis terakhir dan bos)*
 
-Dungeon tempur · Hasil: Kulit, Inti Monster · Senjata: pedang, busur · Anomali: Gelap Total\
-Area panen · Hasil: Kayu, Herbal · Senjata: buku, staff · Tanpa anomali\
-Gudang zirah · Hasil: armor pasti ada · Senjata: perisai + palu · Anomali: Kabut Racun\
-Altar kebangkitan · Hasil: hantu hidup kembali · Senjata: bell tree, buku · Tanpa anomali\
+Dungeon Tempur · Hasil: Kulit, Inti Monster · Senjata: pedang, busur · Anomali: Gelap Total\
+Area Panen · Hasil: Kayu, Herbal · Senjata: buku, staff · Tanpa anomali\
+Gudang Zirah · Hasil: armor pasti ada · Senjata: perisai + palu · Anomali: Kabut Racun\
+Altar Kebangkitan · Hasil: hantu hidup kembali · Senjata: bell tree, buku · Tanpa anomali\
 Pedagang · Hasil: tukar bahan, potion · Senjata: semua jenis · Tanpa anomali\
-Dungeon elite · Hasil: Kristal Kutukan, armor · Senjata: staff, pedang · Anomali: Gelap Total\
-Dungeon tempur · Hasil: Bijih, Inti Monster · Senjata: busur, bell tree · Tanpa anomali\
+Dungeon Elite · Hasil: Kristal Kutukan, armor · Senjata: staff, pedang · Anomali: Gelap Total\
+Dungeon Tempur · Hasil: Bijih, Inti Monster · Senjata: busur, bell tree · Tanpa anomali\
 Bos: Ibu Akar · Hasil: Jantung Bos
 
 Informasi yang tampil di setiap cabang:
@@ -89,11 +89,11 @@ Informasi yang tampil di setiap cabang:
 
 | Jenis lokasi | Isi | Risiko |
 | --- | --- | --- |
-| Dungeon tempur | Kulit, Bijih, Inti Monster | Sedang |
-| Area panen | Kayu, Batu, Herbal, bahan makanan | Rendah, tetapi monster datang makin banyak |
-| Gudang zirah | Armor pasti ada | Sedang |
-| Dungeon elite | Kristal Kutukan, armor, senjata satu tingkat rarity lebih tinggi | Tinggi |
-| Altar kebangkitan | Menghidupkan pemain yang menjadi hantu | Rendah |
+| Dungeon Tempur | Kulit, Bijih, Inti Monster | Sedang |
+| Area Panen | Kayu, Batu, Herbal, bahan makanan | Rendah, tetapi monster datang makin banyak |
+| Gudang Zirah | Armor pasti ada | Sedang |
+| Dungeon Elite | Kristal Kutukan, armor, senjata satu tingkat rarity lebih tinggi | Tinggi |
+| Altar Kebangkitan | Menghidupkan pemain yang menjadi hantu | Rendah |
 | Pedagang | Menukar bahan dengan potion, penangkal, atau Kit Reparasi di gerobaknya. Tekan E untuk melihat dagangannya | Tidak ada |
 | Bos | Jantung Bos dan pembuka wilayah berikutnya | Sangat tinggi |
 
@@ -108,12 +108,12 @@ Senjata menentukan peran pemain, jadi peran bisa berubah setiap dua dungeon. Sem
 | Senjata | Peran | Serangan dasar | Jurus | Kelemahan |
 | --- | --- | --- | --- | --- |
 | Pedang | Penyerang jarak dekat | Tiga tebasan beruntun | Menangkis lalu membalas | Harus berdiri dekat musuh |
-| Busur | Penyerang jarak jauh | Tahan untuk membidik titik lemah | Hujan panah di satu area | Lemah saat dikepung |
+| Busur | Penyerang jarak jauh | Tahan untuk membidik titik lemah | Hujan Panah di satu area | Lemah saat dikepung |
 | Staff: Mage | Sihir serang | Bola api kecil | Ledakan area | Terputus kalau terkena serangan |
-| Staff: Scholar | Sihir strategi | Tanda yang membuat musuh menerima +15% damage | Perisai sihir untuk tim | Damage sendiri rendah |
+| Staff: Scholar | Sihir strategi | Tanda yang membuat musuh menerima +15% damage | Perisai Sihir untuk tim | Damage sendiri rendah |
 | Perisai + palu | Penahan | Hantaman yang membuat musuh oleng | Memancing semua musuh ke dirinya | Gerak lambat |
 | Buku | Priest atau healer | Cahaya yang melukai monster | Penyembuhan area | Damage rendah |
-| Bell tree | Buffer | Dentang yang melukai musuh dekat | Tiga irama: serang, bertahan, lari | Bunyinya memancing monster |
+| Bell Tree | Buffer | Dentang yang melukai musuh dekat | Tiga irama: serang, bertahan, lari | Bunyinya memancing monster |
 
 Irama serang memberi +15% damage, irama bertahan mengurangi 15% damage yang diterima, dan irama lari memberi +15% kecepatan. Hanya satu irama aktif dalam satu waktu.
 
@@ -155,16 +155,16 @@ Jumlah baris stat mengikuti rarity: Biasa 1, Langka 2, Epik 3, Legendaris 4.
 | Staff: Mage | Tongkat Bara | Api tertinggal di lantai selama 2 detik |
 | Staff: Mage | Tongkat Badai | Petir menyambar ke dua musuh lain |
 | Staff: Scholar | Tongkat Naskah | Tanda menyebar ke satu musuh terdekat |
-| Staff: Scholar | Tongkat Perjanjian | Perisai sihir memantulkan 10% damage |
+| Staff: Scholar | Tongkat Perjanjian | Perisai Sihir memantulkan 10% damage |
 | Perisai + palu | Gerbang Besi | Menahan serangan juga melindungi teman di belakang |
 | Perisai + palu | Penyesalan | Hantaman penuh merobohkan musuh besar |
 | Perisai + palu | Dinding Duri | Memantulkan 15% damage saat menahan |
 | Buku | Kitab Luka | Penyembuhan +25% untuk teman dengan nyawa di bawah 30% |
 | Buku | Kitab Lilin | Cahaya dari penyembuhan area bertahan 30 detik |
 | Buku | Kitab Ratapan | Penyembuhan area menghapus satu debuff |
-| Bell tree | Pohon Duka | Irama serang menjadi +20% damage |
-| Bell tree | Pohon Fajar | Irama bertahan memulihkan 2 nyawa per detik |
-| Bell tree | Pohon Bisu | Bunyinya terdengar setengah jarak biasa |
+| Bell Tree | Pohon Duka | Irama serang menjadi +20% damage |
+| Bell Tree | Pohon Fajar | Irama bertahan memulihkan 2 nyawa per detik |
+| Bell Tree | Pohon Bisu | Bunyinya terdengar setengah jarak biasa |
 
 ## Arsip Perlengkapan
 
@@ -176,7 +176,7 @@ Aturan arsip (ASUMSI):
 
 - Arsip dimiliki bersama oleh satu tim.
 - Perlengkapan yang sudah di-upgrade muncul dua kali lebih sering, supaya bahan tidak terbuang percuma.
-- Dungeon elite bisa menaikkan rarity satu tingkat, tetapi hanya untuk ekspedisi itu.
+- Dungeon Elite bisa menaikkan rarity satu tingkat, tetapi hanya untuk ekspedisi itu.
 - Stat acak dan tanda tetap berubah setiap kali senjata muncul.
 
 ### Upgrade senjata
@@ -228,10 +228,10 @@ Pengurangan damage dihitung dari DEF ÷ (DEF + 50), jadi DEF tinggi tetap bergun
 | Zirah Algojo | Sedang | Pedang | Tebasan ketiga +20% damage |
 | Jubah Pemburu Malam | Ringan | Busur | Damage titik lemah +20% |
 | Jubah Abu | Ringan | Staff: Mage | Cooldown jurus −15% |
-| Toga Penyingkap | Ringan | Staff: Scholar | Perisai sihir 20% lebih tebal |
+| Toga Penyingkap | Ringan | Staff: Scholar | Perisai Sihir 20% lebih tebal |
 | Zirah Benteng | Berat | Perisai + palu | Biaya stamina menahan −20% |
 | Jubah Peziarah | Ringan | Buku | Penyembuhan +15% |
-| Selendang Lonceng | Sedang | Bell tree | Irama bertahan 20% lebih lama |
+| Selendang Lonceng | Sedang | Bell Tree | Irama bertahan 20% lebih lama |
 | Kulit Serigala | Sedang | Semua senjata | Stamina pulih 10% lebih cepat |
 | Mantel Pengelana | Ringan | Semua senjata | Suara langkah −25% |
 | Zirah Tulang | Berat | Semua senjata | DEF +6, tetapi penyembuhan yang diterima −15% |
@@ -314,7 +314,7 @@ Tanda mengubah cara sebuah peran bekerja, bukan mengganti perannya. Buku tetap f
 | Staff: Mage | Api | Radius ledakan +20% |
 | Staff: Mage | Es | Ledakan memperlambat musuh 20% selama 3 detik |
 | Staff: Mage | Gema | Ledakan merambat ke satu musuh lain dengan 40% damage |
-| Staff: Scholar | Cahaya | Perisai sihir menerangi radius 5 meter |
+| Staff: Scholar | Cahaya | Perisai Sihir menerangi radius 5 meter |
 | Staff: Scholar | Es | Musuh yang ditandai bergerak 15% lebih lambat |
 | Staff: Scholar | Bayangan | Suara teman yang dilindungi perisai −25% |
 | Perisai + palu | Es | Musuh yang memukul perisai melambat 15% selama 2 detik |
@@ -323,9 +323,9 @@ Tanda mengubah cara sebuah peran bekerja, bukan mengganti perannya. Buku tetap f
 | Buku | Cahaya | Penyembuhan area menerangi radius 8 meter selama 5 detik |
 | Buku | Darah | Penyembuhan +20%, tetapi healer kehilangan 5 nyawa setiap jurus |
 | Buku | Gema | Jarak penyembuhan +50%, tetapi bunyinya terdengar monster sampai 15 meter |
-| Bell tree | Es | Irama bertahan mengurangi 20% damage, bukan 15% |
-| Bell tree | Gema | Jarak irama +25% |
-| Bell tree | Bayangan | Suara langkah tim −15% selama irama aktif |
+| Bell Tree | Es | Irama bertahan mengurangi 20% damage, bukan 15% |
+| Bell Tree | Gema | Jarak irama +25% |
+| Bell Tree | Bayangan | Suara langkah tim −15% selama irama aktif |
 
 Armor khusus satu senjata mengikuti tiga tanda senjata itu, sedangkan armor untuk semua senjata bisa mendapat tanda apa pun.
 
@@ -391,11 +391,11 @@ Anomali adalah aturan khusus satu dungeon yang terlihat di peta sebelum dipilih.
 | Anomali | Efek | Penangkal dan hasilnya | Mulai muncul |
 | --- | --- | --- | --- |
 | Gelap Total | Jarak pandang tinggal 3 meter | Obor: jarak pandang menjadi 10 meter | Wilayah 1 |
-| Kabut Racun | Kehilangan 1 nyawa setiap 3 detik di luar ruangan aman | Masker herbal: kebal racun kabut | Wilayah 1 |
-| Rawa Darah | Gerak −20%, dan jejak pemain diikuti monster selama 30 detik | Sepatu bot: gerak normal dan tanpa jejak | Wilayah 2 |
-| Dinding Bertelinga | Monster mendengar voice dua kali lebih jauh | Lonceng pengalih: voice pemakainya terdengar normal | Wilayah 2 |
-| Karat | Durability armor berkurang dua kali lebih cepat | Minyak pelapis: berkurang normal | Wilayah 3 |
-| Beku | Stamina pulih setengah kecepatan biasa | Jubah bulu: pulih normal | Wilayah 3 |
+| Kabut Racun | Kehilangan 1 nyawa setiap 3 detik di luar ruangan aman | Masker Herbal: kebal racun kabut | Wilayah 1 |
+| Rawa Darah | Gerak −20%, dan jejak pemain diikuti monster selama 30 detik | Sepatu Bot: gerak normal dan tanpa jejak | Wilayah 2 |
+| Dinding Bertelinga | Monster mendengar voice dua kali lebih jauh | Lonceng Pengalih: voice pemakainya terdengar normal | Wilayah 2 |
+| Karat | Durability armor berkurang dua kali lebih cepat | Minyak Pelapis: berkurang normal | Wilayah 3 |
+| Beku | Stamina pulih setengah kecepatan biasa | Jubah Bulu: pulih normal | Wilayah 3 |
 | Cermin Terkutuk | Dua siluet palsu menyerupai teman berkeliaran | Jimat: siluet palsu terlihat tembus pandang | Wilayah 4 |
 | Bulan Darah | Nyawa dan damage monster +20%; senjata di dungeon berikutnya berpeluang 50% naik satu tingkat rarity | Tidak ada | Wilayah 4 |
 
@@ -575,10 +575,10 @@ Markas juga menjadi tempat berkumpul di sela ekspedisi. Semua kegiatan ini opsio
 | Tempat | Kegiatan | Hadiah |
 | --- | --- | --- |
 | Arena Latihan | Duel satu lawan satu atau dua lawan dua dengan senjata dan armor dari arsip | Kostum |
-| Api unggun | Duduk bersama dan mengobrol | Tidak ada |
+| Api Unggun | Duduk bersama dan mengobrol | Tidak ada |
 | Bangku, dipan, tikar, peti, dan perahu | Duduk dengan E, dan berdiri dengan bergerak | Tidak ada |
 | Kedai | Permainan kartu dan dadu | Dekorasi |
-| Papan lempar kapak | Lomba mengenai sasaran | Dekorasi, kostum |
+| Papan Lempar Kapak | Lomba mengenai sasaran | Dekorasi, kostum |
 | Kolam | Memancing; ikannya bisa dimasak di dapur | Ikan, dekorasi |
 
 - Tempat santai dibangun sendiri seperti bangunan lain, tetapi tidak punya tingkat.
@@ -591,13 +591,13 @@ Markas juga menjadi tempat berkumpul di sela ekspedisi. Semua kegiatan ini opsio
 
 | Bahan | Sumber | Dipakai untuk |
 | --- | --- | --- |
-| Kayu, Batu | Area panen | Bangunan |
-| Bijih | Dungeon tempur | Level senjata, bangunan tingkat 2 dan 3 |
+| Kayu, Batu | Area Panen | Bangunan |
+| Bijih | Dungeon Tempur | Level senjata, bangunan tingkat 2 dan 3 |
 | Kulit | Monster, kandang | Level armor, penangkal, Kit Reparasi |
-| Herbal | Area panen, kebun | Potion, penawar, masker |
-| Bahan makanan | Area panen, kebun, kandang, memancing | Makanan |
+| Herbal | Area Panen, kebun | Potion, penawar, masker |
+| Bahan Makanan | Area Panen, kebun, kandang, memancing | Makanan |
 | Inti Monster | Semua monster | Level senjata dan armor |
-| Kristal Kutukan | Dungeon elite, anomali | Rarity senjata dan armor |
+| Kristal Kutukan | Dungeon Elite, anomali | Rarity senjata dan armor |
 | Jantung Bos | Bos, atau gabungan lima Serpihan Jantung | Rarity Epik dan Legendaris |
 | Jiwa | Semua monster dan bos | Upgrade permanen di Altar Jiwa |
 
@@ -623,12 +623,12 @@ Angka ini sudah dihitung dengan simulasi sederhana: bos memakan 3–6 menit, pem
 | Senjata | Damage dasar | Jeda serangan | Biaya stamina | Jurus |
 | --- | --- | --- | --- | --- |
 | Pedang | 20 | 0,6 detik | 6 | Serangan balasan 50 damage, cooldown 6 detik |
-| Busur | 32 | 1,2 detik | 9 | Hujan panah total 90 damage, cooldown 14 detik |
+| Busur | 32 | 1,2 detik | 9 | Hujan Panah total 90 damage, cooldown 14 detik |
 | Staff: Mage | 20 | 0,9 detik | 8 | Ledakan 75 damage, radius 4 meter, cooldown 12 detik |
 | Staff: Scholar | 16 | 0,9 detik | 6 | Perisai 40 nyawa selama 8 detik, cooldown 15 detik |
 | Perisai + palu | 26 | 1,2 detik | 9 | Memancing musuh dalam 10 meter selama 6 detik, cooldown 14 detik |
 | Buku | 15 | 0,9 detik | 5 | Menyembuhkan 35 nyawa dalam 8 meter, cooldown 10 detik |
-| Bell tree | 14 | 0,9 detik | 5 | Irama 20 detik dalam 12 meter, ganti irama setiap 4 detik |
+| Bell Tree | 14 | 0,9 detik | 5 | Irama 20 detik dalam 12 meter, ganti irama setiap 4 detik |
 
 - Peluang critical dasar 5% dengan damage 1,5 kali. Titik lemah juga 1,5 kali.
 - Kecepatan: jongkok 1,8, jalan 3,5, dan lari 6 meter per detik.
@@ -685,10 +685,10 @@ Naik dari level n ke n + 1 membutuhkan 100 + 40 × (n − 1) XP, dan semua pemai
 
 | Lokasi | Hasil untuk seluruh tim |
 | --- | --- |
-| Dungeon tempur | 30 Bijih, 20 Kulit, 5 Inti Monster |
-| Area panen | 120 Kayu, 80 Batu, 12 Herbal, 15 bahan makanan |
-| Gudang zirah | 30 Kulit, 4 Inti Monster |
-| Dungeon elite | 20 Bijih, 8 Inti Monster, 2 Kristal Kutukan |
+| Dungeon Tempur | 30 Bijih, 20 Kulit, 5 Inti Monster |
+| Area Panen | 120 Kayu, 80 Batu, 12 Herbal, 15 bahan makanan |
+| Gudang Zirah | 30 Kulit, 4 Inti Monster |
+| Dungeon Elite | 20 Bijih, 8 Inti Monster, 2 Kristal Kutukan |
 | Dungeon beranomali | Tambahan 1 Kristal Kutukan |
 | Bos | 10 Inti Monster, 1 Jantung Bos |
 
@@ -706,11 +706,11 @@ XP, Jiwa, Bijih, Kulit, dan Inti Monster dikalikan 1; 1,8; 2,8; dan 3,9 untuk wi
 | Sup Tulang | 5 bahan makanan, 1 Kulit |
 | Kit Reparasi | 6 Kulit, 5 Bijih |
 | Obor | 4 Kayu |
-| Masker herbal | 4 Herbal, 2 Kulit |
-| Sepatu bot | 6 Kulit |
-| Lonceng pengalih | 8 Bijih |
-| Minyak pelapis | 5 Herbal, 3 Bijih |
-| Jubah bulu | 8 Kulit |
+| Masker Herbal | 4 Herbal, 2 Kulit |
+| Sepatu Bot | 6 Kulit |
+| Lonceng Pengalih | 8 Bijih |
+| Minyak Pelapis | 5 Herbal, 3 Bijih |
+| Jubah Bulu | 8 Kulit |
 | Jimat | 3 Inti Monster |
 
 Harga di Pedagang dua kali biaya resep. Tim baru memulai dengan 80 Kayu, 40 Batu, 4 Potion Nyawa, 4 Roti Asap, dan 4 Obor.
@@ -760,7 +760,7 @@ Suara adalah mekanik utama: tim butuh berbicara untuk bekerja sama, tetapi setia
 | Bicara normal | 10 meter |
 | Berlari | 12 meter |
 | Bertarung | 15 meter |
-| Bell tree | 18 meter |
+| Bell Tree | 18 meter |
 | Berteriak | 24 meter |
 
 - Teman mendengar voice sampai 20 meter, makin jauh makin pelan.

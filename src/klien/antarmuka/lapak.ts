@@ -7,6 +7,7 @@ import { bilangan } from './biaya';
 import { isiUlang, type Halaman } from './halaman';
 import { ikonBekal } from './ikon';
 import type { Konteks } from './layar-markas';
+import { kalimat } from './uraian';
 import { el } from './unsur';
 
 const warnaCss = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
@@ -57,7 +58,7 @@ export class Lapak implements Halaman {
         type: 'button', class: `dagangan ${cukup ? 'cukup' : ''}`, disabled: !cukup || penuh, style: `--cairan:${warnaCss(WARNA_BEKAL[b])};--urut:${i}`, 'data-bekal': b,
         click: () => lakukan({ a: 'beli', id: b }),
       },
-        ikonBekal(b), el('b', {}, d.nama), el('small', {}, d.efek),
+        ikonBekal(b), el('b', {}, d.nama), el('small', {}, kalimat(d.efek)),
         el('span', { class: 'harga' }, ...bahan.map((n) => el('i', { class: punya(n) >= harga[n]! ? '' : 'kurang' }, `${bilangan(harga[n]!)} ${NAMA_BAHAN[n]}`))));
     };
     isiUlang(this.rak, ...(Object.keys(GOLONGAN) as Golongan[]).map((g) => el('section', { class: `golongan ${g}` }, el('h3', {}, GOLONGAN[g]), el('div', {}, ...ID_BEKAL.filter((b) => dataBekal(b).golongan === g).map(kartu)))));

@@ -3,11 +3,11 @@ import type { Hasil } from './bahan';
 export const BANGUNAN = {
   mejaPeta: { nama: 'Meja Peta', fungsi: 'Memilih wilayah dan berangkat', biaya: { kayu: 60, batu: 40 }, tingkat: ['Melihat 1 lapis cabang', 'Melihat 2 lapis cabang', 'Melihat 3 lapis cabang'], awal: true },
   arsip: { nama: 'Arsip Perlengkapan', fungsi: 'Histori dan upgrade senjata serta armor', biaya: { kayu: 60, batu: 40 }, tingkat: ['Upgrade sampai level 4', 'Upgrade sampai level 7', 'Upgrade sampai level 10'], awal: true },
-  dapur: { nama: 'Dapur', fungsi: 'Memasak dan makan bersama', biaya: { kayu: 60, batu: 40 }, tingkat: ['Roti Asap; makan bersama +5% nyawa', 'Sup Tulang; makan bersama +8% nyawa', 'Makan bersama +10% nyawa'], awal: true },
-  alkimia: { nama: 'Meja Alkimia', fungsi: 'Meracik potion dan penawar', biaya: { kayu: 60, batu: 30 }, tingkat: ['Potion Nyawa dan Penawar', 'Potion Senyap', 'Potion Amarah'], awal: false },
-  bengkel: { nama: 'Bengkel Perkakas', fungsi: 'Membuat penangkal anomali dan Kit Reparasi', biaya: { kayu: 60, batu: 40 }, tingkat: ['Kit Reparasi, penangkal wilayah 1 dan 2', 'Penangkal wilayah 3', 'Penangkal wilayah 4'], awal: false },
-  kebun: { nama: 'Kebun', fungsi: 'Herbal dan bahan makanan setiap ekspedisi selesai', biaya: { kayu: 50, batu: 20 }, tingkat: ['8 Herbal dan 10 bahan makanan', '14 Herbal dan 16 bahan makanan', '20 Herbal dan 24 bahan makanan'], awal: false },
-  kandang: { nama: 'Kandang', fungsi: 'Kulit dan bahan makanan setiap ekspedisi selesai', biaya: { kayu: 80, batu: 20 }, tingkat: ['10 Kulit dan 10 bahan makanan', '18 Kulit dan 16 bahan makanan', '28 Kulit dan 24 bahan makanan'], awal: false },
+  dapur: { nama: 'Dapur', fungsi: 'Memasak dan makan bersama', biaya: { kayu: 60, batu: 40 }, tingkat: ['Membuka Roti Asap. Makan bersama +5%', 'Membuka Sup Tulang. Makan bersama +8%', 'Makan bersama +10%'], awal: true },
+  alkimia: { nama: 'Meja Alkimia', fungsi: 'Meracik potion dan penawar', biaya: { kayu: 60, batu: 30 }, tingkat: ['Membuka Potion Nyawa dan Penawar', 'Membuka Potion Senyap', 'Membuka Potion Amarah'], awal: false },
+  bengkel: { nama: 'Bengkel Perkakas', fungsi: 'Membuat penangkal anomali dan Kit Reparasi', biaya: { kayu: 60, batu: 40 }, tingkat: ['Membuka Kit Reparasi, dan penangkal wilayah 1 dan 2', 'Membuka penangkal wilayah 3', 'Membuka penangkal wilayah 4'], awal: false },
+  kebun: { nama: 'Kebun', fungsi: 'Herbal dan bahan makanan setiap ekspedisi selesai', biaya: { kayu: 50, batu: 20 }, tingkat: ['8 Herbal dan 10 Bahan Makanan', '14 Herbal dan 16 Bahan Makanan', '20 Herbal dan 24 Bahan Makanan'], awal: false },
+  kandang: { nama: 'Kandang', fungsi: 'Kulit dan bahan makanan setiap ekspedisi selesai', biaya: { kayu: 80, batu: 20 }, tingkat: ['10 Kulit dan 10 Bahan Makanan', '18 Kulit dan 16 Bahan Makanan', '28 Kulit dan 24 Bahan Makanan'], awal: false },
   gudang: { nama: 'Gudang', fungsi: 'Menambah kapasitas setiap bahan', biaya: { kayu: 80, batu: 40 }, tingkat: ['Kapasitas 400', 'Kapasitas 900', 'Kapasitas 2.000'], awal: false },
   altarJiwa: { nama: 'Altar Jiwa', fungsi: 'Upgrade permanen untuk seluruh tim', biaya: { kayu: 40, batu: 80 }, tingkat: ['Upgrade sampai tingkat 2', 'Upgrade sampai tingkat 4', 'Upgrade sampai tingkat 5'], awal: false },
 } as const satisfies Record<string, DataBangunan>;
@@ -44,10 +44,10 @@ export const LEVEL_ARSIP = [0, 4, 7, 10] as const;
 export const BATAS_ALTAR = [0, 2, 4, 5] as const;
 
 export const SANTAI = {
-  apiUnggun: { nama: 'Api unggun', fungsi: 'Duduk bersama', biaya: { kayu: 60, batu: 20 }, awal: true },
+  apiUnggun: { nama: 'Api Unggun', fungsi: 'Duduk bersama', biaya: { kayu: 60, batu: 20 }, awal: true },
   arena: { nama: 'Arena Latihan', fungsi: 'Duel dan mencoba susunan perlengkapan', biaya: { kayu: 60, batu: 20 }, awal: false },
   kedai: { nama: 'Kedai', fungsi: 'Permainan kartu dan dadu', biaya: { kayu: 60, batu: 20 }, awal: false },
-  papanKapak: { nama: 'Papan lempar kapak', fungsi: 'Lomba mengenai sasaran', biaya: { kayu: 60, batu: 20 }, awal: false },
+  papanKapak: { nama: 'Papan Lempar Kapak', fungsi: 'Lomba mengenai sasaran', biaya: { kayu: 60, batu: 20 }, awal: false },
   kolam: { nama: 'Kolam', fungsi: 'Memancing', biaya: { kayu: 60, batu: 20 }, awal: false },
 } as const satisfies Record<string, { nama: string; fungsi: string; biaya: Hasil; awal: boolean }>;
 export type IdSantai = keyof typeof SANTAI;
@@ -78,21 +78,21 @@ export interface DataHiasan {
 /** Hiasan bisa ditaruh bebas tanpa kisi. */
 export const HIASAN = {
   bangku: { nama: 'Bangku', biaya: { kayu: 1 }, padat: [1.3, 0.45, 0.4] },
-  meja: { nama: 'Meja kecil', biaya: { kayu: 2 }, padat: [1.1, 0.75, 0.7] },
+  meja: { nama: 'Meja Kecil', biaya: { kayu: 2 }, padat: [1.1, 0.75, 0.7] },
   tong: { nama: 'Tong', biaya: { kayu: 1 }, padat: [0.7, 0.95, 0.7] },
-  peti: { nama: 'Peti kayu', biaya: { kayu: 1 }, padat: [0.8, 0.6, 0.6] },
-  obor: { nama: 'Obor tiang', biaya: { kayu: 1 }, padat: [0.2, 1.7, 0.2] },
+  peti: { nama: 'Peti Kayu', biaya: { kayu: 1 }, padat: [0.8, 0.6, 0.6] },
+  obor: { nama: 'Obor Tiang', biaya: { kayu: 1 }, padat: [0.2, 1.7, 0.2] },
   lilin: { nama: 'Lilin', biaya: { kayu: 1 } },
   tikar: { nama: 'Tikar', biaya: { kayu: 1 } },
-  rak: { nama: 'Rak buku', biaya: { kayu: 2 }, padat: [1.2, 2, 0.4] },
+  rak: { nama: 'Rak Buku', biaya: { kayu: 2 }, padat: [1.2, 2, 0.4] },
   dipan: { nama: 'Dipan', biaya: { kayu: 2 }, padat: [1, 0.5, 2] },
-  jemuran: { nama: 'Jemuran herbal', biaya: { kayu: 1 }, padat: [1.8, 2, 0.2] },
-  panji: { nama: 'Panji raja', biaya: { kayu: 1 }, hadiah: 'kedai', padat: [0.2, 2.6, 0.2] },
-  catur: { nama: 'Papan catur tulang', biaya: { kayu: 1 }, hadiah: 'kedai', padat: [0.8, 0.7, 0.8] },
-  tengkorakRusa: { nama: 'Tengkorak rusa', biaya: { kayu: 1 }, hadiah: 'papanKapak', padat: [0.3, 1.8, 0.3] },
-  rakKapak: { nama: 'Rak kapak', biaya: { kayu: 1 }, hadiah: 'papanKapak', padat: [1.4, 1.4, 0.4] },
-  ikanAwetan: { nama: 'Ikan awetan', biaya: { kayu: 1 }, hadiah: 'kolam', padat: [1.2, 1.5, 0.3] },
-  perahu: { nama: 'Perahu tua', biaya: { kayu: 1 }, hadiah: 'kolam', padat: [1.1, 0.6, 2.8] },
+  jemuran: { nama: 'Jemuran Herbal', biaya: { kayu: 1 }, padat: [1.8, 2, 0.2] },
+  panji: { nama: 'Panji Raja', biaya: { kayu: 1 }, hadiah: 'kedai', padat: [0.2, 2.6, 0.2] },
+  catur: { nama: 'Papan Catur Tulang', biaya: { kayu: 1 }, hadiah: 'kedai', padat: [0.8, 0.7, 0.8] },
+  tengkorakRusa: { nama: 'Tengkorak Rusa', biaya: { kayu: 1 }, hadiah: 'papanKapak', padat: [0.3, 1.8, 0.3] },
+  rakKapak: { nama: 'Rak Kapak', biaya: { kayu: 1 }, hadiah: 'papanKapak', padat: [1.4, 1.4, 0.4] },
+  ikanAwetan: { nama: 'Ikan Awetan', biaya: { kayu: 1 }, hadiah: 'kolam', padat: [1.2, 1.5, 0.3] },
+  perahu: { nama: 'Perahu Tua', biaya: { kayu: 1 }, hadiah: 'kolam', padat: [1.1, 0.6, 2.8] },
 } as const satisfies Record<string, DataHiasan>;
 export type IdHiasan = keyof typeof HIASAN;
 export const ID_HIASAN = Object.keys(HIASAN) as IdHiasan[];

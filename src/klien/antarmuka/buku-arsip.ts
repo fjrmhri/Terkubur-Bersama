@@ -1,15 +1,18 @@
 import { teksEfekArmor } from '../../bersama/armor';
-import { adalahIdArmor, batasLevelArsip, biayaLevel, cukup, ID_PERLENGKAPAN, type IdPerlengkapan } from '../../bersama/simpanan';
+import { adalahIdArmor, batasLevelArsip, biayaLevel, cukup, ID_PERLENGKAPAN, type CatatanArsip, type IdPerlengkapan } from '../../bersama/simpanan';
 import { dataArmor, KELAS_ARMOR } from '../../data/armor';
 import { dataKostum, ID_KOSTUM, type IdKostum } from '../../data/hadiah';
 import { UPGRADE_ARSIP } from '../../data/markas';
-import { DATA_JENIS, dataSenjata, RARITY, type Rarity } from '../../data/senjata';
+import { DATA_JENIS, dataSenjata, RARITY, type IdSenjata, type Rarity } from '../../data/senjata';
 import type { Potretan } from '../dunia/juru-potret';
 import { WARNA_PEMAIN } from '../dunia/rupa-pemain';
 import { namaPerlengkapan } from '../jaringan/markas';
 import { bilangan, biaya } from './biaya';
 import { BarisTingkat, isiUlang, kurangiGerak, PapanNama, type Halaman, type Pemotret } from './halaman';
 import type { Konteks } from './layar-markas';
+import { angkaArmor } from './kartu-armor';
+import { angkaSenjata, daftarAngka } from './kartu-senjata';
+import { barisMutu, uraian } from './uraian';
 import { el, tombol } from './unsur';
 
 const PITA = { senjata: 'Senjata', armor: 'Armor', kostum: 'Kostum' } as const;
@@ -130,7 +133,7 @@ export class BukuArsip implements Halaman {
       semua.length > 0 && el('ul', { class: 'daftar-buku' }, ...semua.slice(this.lembar * BARIS, (this.lembar + 1) * BARIS).map((i) => {
         const c = this.bab === 'kostum' ? null : m.arsip[i as IdPerlengkapan]!;
         return el('li', {}, el('button', { type: 'button', class: `entri ${i === terpilih ? 'dipilih' : ''}`, 'aria-pressed': String(i === terpilih), 'data-catatan': String(i), style: `--rarity:${c ? RARITY[c.rarity].warna : '#6b4a26'}`, click: () => this.buka(i) },
-          this.gambarKecil(i), el('span', {}, this.nama(i)), el('small', {}, c ? `level ${c.level}` : i === this.dipakai() ? 'dipakai' : '')));
+          this.gambarKecil(i), el('span', {}, this.nama(i)), el('small', {}, c ? `Level ${c.level}` : i === this.dipakai() ? 'Dipakai' : '')));
       })),
       !semua.length && el('p', { class: 'kosong' }, this.bab === 'kostum' ? 'Menangkan kostum di Arena Latihan atau papan lempar kapak. Kostum hanya mengubah tampilan.' : 'Belum ada catatan. Bawa perlengkapan masuk ke dungeon, dan namanya akan ditulis di sini.'),
       lembar > 1 && el('div', { class: 'nomor-halaman' }, tombol('Sebelumnya', geser(-1), { kecil: true, bisa: this.lembar > 0 }), el('span', {}, `${this.lembar + 1} / ${lembar}`), tombol('Berikutnya', geser(1), { kecil: true, bisa: this.lembar < lembar - 1 })));
@@ -164,23 +167,30 @@ export class BukuArsip implements Halaman {
     const id = i as IdPerlengkapan;
     const c = m.arsip[id]!;
     const r = RARITY[c.rarity];
-    const [jenis, efek] = adalahIdArmor(id) ? [`Armor ${KELAS_ARMOR[dataArmor(id).kelas].nama.toLowerCase()}`, teksEfekArmor(id, c.rarity)] : [DATA_JENIS[dataSenjata(id).jenis].nama, dataSenjata(id).efek];
+    const [jenis, efek] = adalahIdArmor(id) ? [`Armor ${KELAS_ARMOR[dataArmor(id).kelas].nama}`, teksEfekArmor(id, c.rarity)] : [DATA_JENIS[dataSenjata(id).jenis].nama, dataSenjata(id).efek];
     const batas = batasLevelArsip(m);
     const harga = biayaLevel(id, c.level);
     const berikut = UPGRADE_ARSIP.rarity[c.rarity + 1];
     this.kanan.style.setProperty('--rarity', r.warna);
     isiUlang(this.kanan, this.gambar,
       el('h3', {}, namaPerlengkapan(id)),
-      el('p', { class: 'silsilah' }, el('b', {}, r.nama), `, level ${c.level}. ${jenis}. Dipakai ${bilangan(c.dipakai)} kali.`),
-      el('p', { class: 'efek' }, efek),
+      barisMutu(c.rarity, c.level, jenis),
+      el('div', { class: 'isi-catatan' }, daftarAngka([...this.angka(id, c), ['Dipakai', `${bilangan(c.dipakai)} kali`]]), uraian('Efek khas', efek)),
       el('div', { class: 'para-cap' },
         c.level < UPGRADE_ARSIP.levelMaks && el('div', { class: 'cap-buku' },
-          tombol(`Level ${c.level + 1}`, () => lakukan({ a: 'arsip', id, naik: 'level' }), { bisa: c.level < batas && cukup(m, harga) }),
-          c.level < batas ? biaya(m, harga) : el('span', { class: 'syarat' }, 'Butuh Arsip tingkat berikutnya')),
+          tombol(`Naikkan ke level ${c.level + 1}`, () => lakukan({ a: 'arsip', id, naik: 'level' }), { bisa: c.level < batas && cukup(m, harga) }),
+          c.level < batas ? biaya(m, harga) : el('span', { class: 'syarat' }, `Butuh Arsip Perlengkapan tingkat ${m.bangunan.arsip + 1}.`)),
         berikut && el('div', { class: 'cap-buku' },
-          tombol(RARITY[(c.rarity + 1) as Rarity].nama, () => lakukan({ a: 'arsip', id, naik: 'rarity' }), { bisa: c.level >= berikut.level && cukup(m, berikut.biaya) }),
-          c.level >= berikut.level ? biaya(m, berikut.biaya) : el('span', { class: 'syarat' }, `Butuh level ${berikut.level}`))));
+          tombol(`Naikkan ke ${RARITY[(c.rarity + 1) as Rarity].nama}`, () => lakukan({ a: 'arsip', id, naik: 'rarity' }), { bisa: c.level >= berikut.level && cukup(m, berikut.biaya) }),
+          c.level >= berikut.level ? biaya(m, berikut.biaya) : el('span', { class: 'syarat' }, `Butuh level ${berikut.level}.`))));
     this.tekanCap(id, `${c.rarity}:${c.level}`, `Level ${c.level}`);
+  }
+
+  /** Angka pada level ini, dan angkanya setelah naik satu level. */
+  private angka(id: IdPerlengkapan, { level, rarity }: CatatanArsip): [string, Node | string][] {
+    const pada = (l: number) => (adalahIdArmor(id) ? angkaArmor({ n: 0, id, level: l, rarity, tanda: 'api', sisa: 1 }) : angkaSenjata(id as IdSenjata, l, rarity));
+    const naik = level < UPGRADE_ARSIP.levelMaks ? pada(level + 1) : [];
+    return pada(level).map(([nama, kini], i) => [nama, naik[i] && naik[i][1] !== kini ? el('span', {}, kini, el('small', {}, ` jadi ${naik[i][1]}`)) : kini]);
   }
 
   private susunKostum(i: IdKostum | null): void {

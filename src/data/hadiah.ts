@@ -9,12 +9,12 @@ export interface DataKostum {
 
 /** Kostum hanya mengubah tampilan. */
 export const KOSTUM = {
-  algojo: { nama: 'Jubah algojo', dari: 'arena', kain: 0x2c1412, pinggir: 0x7a3428 },
-  rajaPalsu: { nama: 'Raja palsu', dari: 'arena', kain: 0x33264a, pinggir: 0xb08a3a, hiasan: 'mahkota' },
-  pertapa: { nama: 'Pertapa putih', dari: 'arena', kain: 0x7d7668, pinggir: 0xc9bfa8, hiasan: 'rantai' },
-  pemburu: { nama: 'Pemburu rusa', dari: 'papanKapak', kain: 0x3c3320, pinggir: 0x7a6238, hiasan: 'tanduk' },
-  petani: { nama: 'Petani makam', dari: 'papanKapak', kain: 0x4a4a2c, pinggir: 0x8a7b48, hiasan: 'topi' },
-  gagak: { nama: 'Bulu gagak', dari: 'papanKapak', kain: 0x14161c, pinggir: 0x39424f, hiasan: 'bulu' },
+  algojo: { nama: 'Jubah Algojo', dari: 'arena', kain: 0x2c1412, pinggir: 0x7a3428 },
+  rajaPalsu: { nama: 'Raja Palsu', dari: 'arena', kain: 0x33264a, pinggir: 0xb08a3a, hiasan: 'mahkota' },
+  pertapa: { nama: 'Pertapa Putih', dari: 'arena', kain: 0x7d7668, pinggir: 0xc9bfa8, hiasan: 'rantai' },
+  pemburu: { nama: 'Pemburu Rusa', dari: 'papanKapak', kain: 0x3c3320, pinggir: 0x7a6238, hiasan: 'tanduk' },
+  petani: { nama: 'Petani Makam', dari: 'papanKapak', kain: 0x4a4a2c, pinggir: 0x8a7b48, hiasan: 'topi' },
+  gagak: { nama: 'Bulu Gagak', dari: 'papanKapak', kain: 0x14161c, pinggir: 0x39424f, hiasan: 'bulu' },
 } as const satisfies Record<string, DataKostum>;
 export type IdKostum = keyof typeof KOSTUM;
 export const ID_KOSTUM = Object.keys(KOSTUM) as IdKostum[];
