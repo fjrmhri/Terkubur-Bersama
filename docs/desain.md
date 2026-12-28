@@ -851,7 +851,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Meja Peta | Kamera naik ke atas mejanya. Kelima wilayah tergambar di satu lembar kulit, dan yang terkunci masih berupa sketsa pudar. Setiap pemain punya bidak yang maju saat ia siap, bekal berada di tas kulit, dan Berangkat adalah cap lilin |
 | Peta cabang | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
 | Meja senjata | Senjata dan armor melayang di atas meja bersama dan berputar pelan, dengan tiang cahaya sewarna rarity-nya. Yang dilihat maju, menghadap pemain, lalu menampilkan level, rarity, stat, dan tanda |
-| Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai rantai untuk kartu tim |
+| Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai ganda untuk kartu tim |
 | Arsip Perlengkapan | Kamera mendekat ke buku besar di mimbar. Pita pembatas untuk senjata, armor, dan kostum. Halaman kiri berisi daftar, dan halaman kanan berisi benda tiga dimensi yang berputar, histori, serta cap upgrade |
 | Dapur | Kuali bersama. Kartu resep tergantung di tali. Membuat bekal menjatuhkan bahannya ke kuali, kuahnya berganti warna, dan hasilnya terbang ke kartunya. Setiap pemain punya mangkuk yang terisi setelah makan bersama |
 | Meja Alkimia dan Bengkel | Botol yang terisi menurut persediaannya, dan papan perkakas dengan palu yang memukul landasan |
@@ -859,6 +859,14 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Gudang, Kebun, dan Kandang | Tiga papan kayu bergantung, satu untuk setiap tingkat. Yang berlaku sekarang menyala |
 | Mode bangun | Buku rancangan di tangan kiri sebagai ganti lentera: daftar potongan, gambarnya, biaya, dan persediaan. Titik bidik tetap bebas |
 | Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |
+
+### Penulisan
+
+- Nama benda, bahan, bekal, lokasi, dan jurus memakai huruf besar di setiap kata, kecuali "dan" serta "yang".
+- Deskripsi selalu kalimat yang ditutup titik. Judul kecil dan angka tidak bertitik.
+- Mutu ditulis sama di semua layar: rarity di dalam kotak berwarna, lalu "Level 1 · Staff Mage".
+- Tombol memakai kata kerja, misalnya "Naikkan ke level 2", dan biayanya ditulis di sampingnya. Bahan yang kurang berwarna merah beserta jumlah yang dimiliki.
+- Bingkai panel tidak memakai garis putus-putus. Garis putus hanya untuk jalur di peta.
 
 ### Kontrol
 
@@ -877,7 +885,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | V | Tekan untuk bicara, jika mode ini dipakai |
 | T | Chat |
 | G | Roda isyarat tangan |
-| Tab | Tim, tanda, dan kartu |
+| Tab | Perlengkapanmu beserta gunanya, isi tas, ringkasan teman, gabungan, anomali, dan ciri wilayah |
 | M | Peta cabang |
 | B dan R | Mode bangun dan memutar potongan, hanya di markas |
 | Esc | Melepas kursor dan membuka menu |

@@ -506,3 +506,14 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Data ekspedisi diperiksa terpisah di server. Kalau rusak, hanya ekspedisinya yang dibuang, dan markasnya tetap tersimpan.
 - Bentuk simpanan naik ke 4 dan dikonversi sendiri. Setelah tahap ini terpasang, Worker versi lama tidak bisa membaca simpanan yang baru, jadi jangan memasang cabang sebelum Tahap 12 lagi.
 - "Lupakan" hanya menghapus tim dari daftar di browser itu. Isinya tetap ada di server dan bisa dibuka dengan kodenya.
+
+## Perbaikan cahaya, lengan, dan antarmuka
+
+- Batangan bercahaya di dungeon berasal dari penghalus tepi. Di sisi benda yang terlihat menyamping, kartu grafis menghitung jarak di luar bendanya, sehingga jaraknya bisa negatif dan terangnya menjadi tak hingga. Efek pendar lalu menyebarkannya. Sekarang jaraknya diambil dari dalam benda (`centroid`), dan nilai yang rusak diganti gelap sebelum ditulis. Letaknya di `src/klien/dunia/shader-aman.ts`.
+- Teks shader three.js diubah saat memuat. Kalau versi three.js diganti, `shader-aman.test.ts` memeriksa apakah perubahannya masih berlaku.
+- Lengan sendiri dulu berakhir di siku, dan ujungnya terlihat di sudut pandang yang lebar. Sekarang ada lengan atas sampai bahu yang diam di badan. Sikunya selalu di bawah tangan, supaya ayunan senjata tidak memutar lengan ke atas (ASUMSI).
+- Gagang di balik perisai sekarang dipegang tangan. Lentera juga kembali ke tangan setelah perisai dilepas; sebelumnya tidak muncul lagi.
+- Panel Tab memakai dua kolom: perlengkapan sendiri dan isi tas di kiri, lalu teman, gabungan, kartu tim, anomali, dan ciri wilayah di kanan. Teman hanya diringkas, supaya empat pemain muat tanpa mengecilkan huruf (ASUMSI).
+- Guna bekal ditulis di panel Tab, karena HUD hanya menampilkan ikonnya.
+- Arsip menampilkan angka pada level sekarang dan setelah naik satu level.
+- Garis putus-putus dihapus dari tas dan rak bekal, slot tas di lapak, bingkai peta cabang, dan kartu tim. Panel tas sekarang berbingkai sama dengan panel Dapur.
