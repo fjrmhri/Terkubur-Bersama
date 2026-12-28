@@ -208,6 +208,12 @@ export function lenganBawah(dari: Vector3, ke: Vector3, acuan: readonly [number,
   return g;
 }
 
+/** Lengan atas berlengan baju longgar, dari siku di titik nol ke bahu di (0, 0, 1). Panjangnya diatur lewat skala z. */
+export function lenganAtas(): BufferGeometry[] {
+  const kerut = (i: number, s: number) => 1 + Math.sin(s * 3 + i * 1.7) * 0.045;
+  return [halus(selongsong([[0, 0, -0.16, 0.034], [0, 0, -0.1, 0.058], [0, 0, 0, 0.069], [0, 0, 0.16, 0.066], [0, 0, 0.36, 0.075], [0, 0, 0.66, 0.079], [0, 0, 1, 0.092]], { sisi: 9, tutup: 'awal', lipat: kerut }), { warna: WARNA_TUBUH.baju })];
+}
+
 /** Kepala dan leher, menghadap -z, dengan pangkal leher di titik nol. */
 export function wajah(tingkat: Rinci): BufferGeometry[] {
   const { kulit } = WARNA_TUBUH;
