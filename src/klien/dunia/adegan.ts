@@ -22,6 +22,7 @@ import {
   type Group,
   type Light,
   type Mesh,
+  type Object3D,
 } from 'three';
 import type { Potongan } from '../../bersama/bangun';
 import type { Titik3 } from '../../bersama/suara';
@@ -54,8 +55,10 @@ import { ARAH_BULAN } from './sinar';
 import { RupaCermin } from './rupa-cermin';
 import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { HujanAbu } from './hujan-abu';
-import { EFEK_LAYAR, GRAFIK, KETAJAMAN, MENDEKAT, UDARA_API, LAMPU_DUNIA, LAMPU_TETAP, PILIH_OTOMATIS, type Mutu, type PilihanGrafik } from '../../data/tampilan';
+import { EFEK_LAYAR, GRAFIK, KETAJAMAN, MENDEKAT, UDARA_API, LAMPU_DUNIA, LAMPU_TETAP, PERSIAPAN, PILIH_OTOMATIS, type Mutu, type PilihanGrafik } from '../../data/tampilan';
 import { BayanganKaki, type JejakKaki } from './bayangan-kaki';
+import { tunggu } from '../tunggu';
+import { etalase } from './etalase';
 import { JalurGambar, sebelumNada } from './jalur-gambar';
 import { Ketajaman } from './ketajaman';
 import { KumpulanLampu } from './lampu';
@@ -194,6 +197,10 @@ export class Adegan {
   /** Ratu sedang menjadi abu: pandangan menyempit dan semua lentera teman padam. */
   private abu: { umur: number; ancang: number; lama: number } | null = null;
   private lentera = 1;
+  /** Nomor persiapan terakhir. Yang lebih lama dibatalkan. */
+  private persiapan = 0;
+  /** Dunia sedang disiapkan di balik layar gelap, jadi belum digambar. */
+  private menyiapkan = false;
   private idSaya = 0;
 
   constructor(private readonly kanvas: HTMLCanvasElement, private ruangan: Ruangan) {
@@ -220,6 +227,7 @@ export class Adegan {
     }
     this.debu = this.buatDebu();
     this.kamera.add(this.tangan.grup, this.cahayaSaya);
+    this.adegan.add(etalase());
     this.cahayaSaya.position.set(-0.3, 0.05, -0.35);
     this.adegan.add(this.lampu.grup, this.efek.grup, this.meja.grup, this.langitMalam.mesh, this.kamera, this.debu, this.hujan.titik, this.kaki.mesh, this.bulan, this.bulan.target, this.langit);
     // Jumlah lampu harus sama saat siluet digambar, supaya shader tidak diperiksa ulang setiap bingkai.
@@ -246,6 +254,7 @@ export class Adegan {
 
   private aturGrafik(g: PilihanGrafik): void {
     this.grafik = g;
+    this.jalur.lepasShader();
     this.jalur.atur(g);
     this.bulan.castShadow = g.bayangan > 0;
     if (g.bayangan && this.bulan.shadow.mapSize.x !== g.bayangan) {
@@ -315,6 +324,8 @@ export class Adegan {
 
   /** Mengganti seluruh isi dunia dengan tempat baru. */
   pasang(ruangan: Ruangan): void {
+    this.persiapan++;
+    this.menyiapkan = false;
     this.dekatiBangunan(null, true);
     this.rupaRuangan?.lepas();
     this.rupaObjek?.lepas();
@@ -858,6 +869,38 @@ export class Adegan {
     }
   }
 
+  /**
+   * Menyiapkan tempat yang baru dipasang selama layarnya masih gelap: semua shader disusun, lalu semua bentuk digambar sekali supaya sudah ada di kartu grafis.
+   * Tanpa ini, permainan tersendat setiap kali benda baru pertama kali terlihat.
+   */
+  async siapkan(): Promise<void> {
+    const ke = ++this.persiapan;
+    this.menyiapkan = true;
+    await tunggu(PERSIAPAN.tungguMonster);
+    if (ke === this.persiapan) await Promise.race([this.jalur.susunShader(this.adegan, this.kamera), tunggu(PERSIAPAN.maks)]);
+    if (ke !== this.persiapan) return;
+    this.menyiapkan = false;
+    this.gambarSemua();
+  }
+
+  /** Menggambar satu kali tanpa melewatkan yang tersembunyi atau di luar pandangan. */
+  private gambarSemua(): void {
+    const tersembunyi: Object3D[] = [];
+    const terpotong: Object3D[] = [];
+    this.adegan.traverse((o) => {
+      // Jumlah lampu ikut menentukan shader, jadi lampu yang padam dibiarkan padam.
+      if ((o as Light).isLight) return;
+      if (!o.visible) tersembunyi.push(o);
+      if (o.frustumCulled) terpotong.push(o);
+    });
+    for (const o of tersembunyi) o.visible = true;
+    for (const o of terpotong) o.frustumCulled = false;
+    this.penggambar.shadowMap.needsUpdate = true;
+    this.jalur.gambar(this.adegan, this.kamera, this.lampu.cahaya, this.waktu, null);
+    for (const o of tersembunyi) o.visible = false;
+    for (const o of terpotong) o.frustumCulled = true;
+  }
+
   private gambar(dt: number): void {
     const { x, z } = this.kamera.position;
     this.aturPadam(dt);
@@ -881,6 +924,7 @@ export class Adegan {
     if (this.kaki.mesh.visible) this.kaki.atur(this.jejakKaki());
     // Bayangan bulan bergerak pelan, jadi petanya cukup dihitung setiap dua bingkai.
     this.penggambar.shadowMap.needsUpdate = this.bingkaiKe++ % (this.grafik.bayangan >= BAYANG_HALUS ? 1 : 2) === 0;
+    if (this.menyiapkan) return;
     if (this.aturan.panelFps) this.gpu.mulai();
     this.jalur.gambar(this.adegan, this.kamera, this.lampu.cahaya, this.waktu, this.hantu && this.monster.size ? () => this.gambarSiluet() : null);
     this.gpu.selesai();

@@ -15,7 +15,7 @@ import { TEKS_ISYARAT } from '../data/isyarat';
 import { LOKASI } from '../data/lokasi';
 import { dataMonster } from '../data/monster';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
-import { GRAFIK, IRAMA_BINGKAI, KAMERA_LAPAK, MENDEKAT, MUTU, NAMA_MUTU } from '../data/tampilan';
+import { GRAFIK, IRAMA_BINGKAI, KAMERA_LAPAK, MENDEKAT, MUTU, NAMA_MUTU, PERSIAPAN } from '../data/tampilan';
 import { dataSenjata } from '../data/senjata';
 import { Kendali } from './antarmuka/kendali';
 import { LayarAdegan } from './antarmuka/layar-adegan';
@@ -42,6 +42,7 @@ import { Sesi } from './jaringan/sesi';
 import { EFEK, type Potret } from './jaringan/simulasi';
 import { KendaliMarkas } from './kendali-markas';
 import { bacaSetelan, simpanSetelan } from './simpanan';
+import { tunggu } from './tunggu';
 import { catatTim, lupakanTim, ringkasTim } from './tim-tersimpan';
 import { konteksAudio, Mikrofon, type ModeBicara } from './suara/mikrofon';
 import { TataSuara, type Pendengar } from './suara/tata-suara';
@@ -258,15 +259,18 @@ function pindahTempat(): void {
   // Satu bingkai dulu supaya layar gelapnya sempat tampil sebelum bangunan dihitung.
   requestAnimationFrame(() => setTimeout(() => {
     if (sesi !== s || tempatKini === s.ruangan) return;
-    tempatKini = s.ruangan;
+    const tempat = (tempatKini = s.ruangan);
     ringankan();
-    adegan.pasang(s.ruangan);
+    adegan.pasang(tempat);
     if (s.bangunan) adegan.markas?.atur({ semua: [...s.bangunan.semua.values()] });
     kendali.putar = s.ruangan.arahMuncul;
     kendali.angguk = 0;
     s.onTim();
-    setTimeout(() => tirai.classList.add('terbuka'), 700);
-    setTimeout(() => (tirai.hidden = tirai.classList.contains('terbuka')), 1_600);
+    void Promise.all([adegan.siapkan(), tunggu(PERSIAPAN.gelapMin)]).then(() => {
+      if (sesi !== s || tempatKini !== tempat) return;
+      tirai.classList.add('terbuka');
+      setTimeout(() => (tirai.hidden = tirai.classList.contains('terbuka')), 900);
+    });
   }, 30));
 }
 

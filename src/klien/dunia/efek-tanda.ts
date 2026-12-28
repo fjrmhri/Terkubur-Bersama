@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, NormalBlending, ShaderMaterial, Vector3, type Object3D } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, NormalBlending, ShaderMaterial, Vector3, Vector4, type Object3D } from 'three';
 import type { JenisSenjata } from '../../data/senjata';
 import { WARNA_TANDA, type Tanda } from '../../data/tanda';
 import type { KumpulanPendar } from './pendar';
@@ -62,21 +62,26 @@ function kulit(tanda: Tanda, jenis: JenisSenjata): ShaderMaterial {
   const k = KULIT[tanda];
   const { a, b } = JALUR[jenis];
   const bawah = Math.min(a[1], b[1]);
+  const menutupi = MENUTUPI.has(tanda);
+  // Angkanya dikirim sebagai uniform, jadi semua tanda dan senjata cukup memakai satu shader.
   const m = new ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    blending: MENUTUPI.has(tanda) ? NormalBlending : AdditiveBlending,
-    uniforms: { waktu: WAKTU, warna: { value: new Color(k.warna) } },
+    blending: menutupi ? NormalBlending : AdditiveBlending,
+    uniforms: {
+      waktu: WAKTU, warna: { value: new Color(k.warna).multiplyScalar(menutupi ? 1 : k.kuat) }, pekat: { value: menutupi ? k.kuat : 1 },
+      aliran: { value: new Vector4(k.rapat, k.laju * k.rapat, k.tajam, k.denyut * Math.PI * 2) }, bawah: { value: bawah },
+    },
     vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 vP; uniform float waktu; uniform vec3 warna;
+    fragmentShader: `varying vec3 vP; uniform float waktu, pekat, bawah; uniform vec3 warna; uniform vec4 aliran;
 float h(vec3 p) { p = fract(p * 0.3183099 + 0.1) * 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void main() {
-  vec3 p = vP * ${k.rapat.toFixed(2)} * vec3(1.6, 1.0, 1.6) - vec3(0.0, waktu * ${(k.laju * k.rapat).toFixed(3)}, 0.0);
-  float urat = pow(max(0.0, 1.0 - abs(2.0 * n(p) - 1.0)), ${k.tajam.toFixed(1)}) + 0.5 * pow(max(0.0, 1.0 - abs(2.0 * n(p * 2.3 + 7.0) - 1.0)), ${(k.tajam * 1.3).toFixed(1)});
-  float naik = smoothstep(${(bawah - 0.12).toFixed(3)}, ${(bawah + 0.18).toFixed(3)}, vP.y);
-  float denyut = 0.72 + 0.28 * sin(waktu * ${(k.denyut * 6.2832).toFixed(3)} - vP.y * 5.0);
-  gl_FragColor = vec4(warna * ${MENUTUPI.has(tanda) ? '1.0' : k.kuat.toFixed(2)}, clamp(urat * naik * denyut${MENUTUPI.has(tanda) ? ` * ${k.kuat.toFixed(2)}` : ''}, 0.0, 1.0));
+  vec3 p = vP * aliran.x * vec3(1.6, 1.0, 1.6) - vec3(0.0, waktu * aliran.y, 0.0);
+  float urat = pow(max(0.0, 1.0 - abs(2.0 * n(p) - 1.0)), aliran.z) + 0.5 * pow(max(0.0, 1.0 - abs(2.0 * n(p * 2.3 + 7.0) - 1.0)), aliran.z * 1.3);
+  float naik = smoothstep(bawah - 0.12, bawah + 0.18, vP.y);
+  float denyut = 0.72 + 0.28 * sin(waktu * aliran.w - vP.y * 5.0);
+  gl_FragColor = vec4(warna, clamp(urat * naik * denyut * pekat, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BufferGeometry, DepthTexture, Float32BufferAttribute, HalfFloatType, Matrix4, Mesh, NoBlending, NoToneMapping, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,
-  type Color, type IUniform, type PerspectiveCamera, type PointLight, type WebGLRenderer,
+  type Color, type IUniform, type PerspectiveCamera, type PointLight, type WebGLProgram, type WebGLRenderer,
 } from 'three';
 import './shader-aman';
 import type { Tema } from './tema';
@@ -118,6 +118,7 @@ export class JalurGambar {
   private readonly sudut = bahan(SUDUT, { kedalaman: this.bersama.kedalaman!, balik: this.bersama.balik!, proyeksi: { value: new Matrix4() } });
   private readonly akhir: ShaderMaterial;
   private utama: WebGLRenderTarget | null = null;
+  private readonly shader = new Set<WebGLProgram>();
   private petaSudut: WebGLRenderTarget | null = null;
   private pijar: WebGLRenderTarget[] = [];
   private pilihan: Pick<PilihanGrafik, 'tepi' | 'efekLayar'> = { tepi: 0, efekLayar: false };
@@ -135,6 +136,46 @@ export class JalurGambar {
     this.lepas();
   }
 
+  /** Menyusun semua shader di latar belakang. Selesai setelah kartu grafis siap memakainya. */
+  async susunShader(adegan: Scene, kamera: PerspectiveCamera): Promise<void> {
+    const { penggambar: p, pilihan } = this;
+    if (pilihan.tepi || pilihan.efekLayar) this.siapkan();
+    const nada = p.toneMapping;
+    if (pilihan.efekLayar) p.toneMapping = NoToneMapping;
+    // Shader menyesuaikan tempat gambarnya, jadi tujuannya harus sama seperti saat bermain.
+    p.setRenderTarget(this.utama);
+    // Tanpa dukungan ini, shadernya langsung ditunggu di gambar pertama.
+    const siap = p.getContext().getExtension('KHR_parallel_shader_compile') ? p.compileAsync(adegan, kamera) : p.compile(adegan, kamera);
+    p.setRenderTarget(null);
+    p.toneMapping = nada;
+    await siap;
+  }
+
+  /**
+   * three.js membuang shader yang sedang tidak dipakai, misalnya setelah monster terakhir mati, lalu menyusunnya lagi nanti.
+   * Penyusunannya menghentikan permainan sesaat, jadi semua shader dipertahankan.
+   */
+  private pertahankanShader(): void {
+    const { programs } = this.penggambar.info;
+    if (!programs || programs.length === this.shader.size) return;
+    for (const s of programs) {
+      if (this.shader.has(s)) continue;
+      s.usedTimes++;
+      this.shader.add(s);
+    }
+  }
+
+  /** Dipanggil saat pilihan grafik berganti, karena shader lamanya tidak akan dipakai lagi. */
+  lepasShader(): void {
+    const { programs } = this.penggambar.info;
+    for (const s of this.shader) {
+      if (--s.usedTimes || !programs) continue;
+      programs.splice(programs.indexOf(s), 1);
+      s.destroy();
+    }
+    this.shader.clear();
+  }
+
   /** Gradasi warna wilayah, dan kuat butir filmnya. */
   aturNada(nada: Tema['nada'], butir: number): void {
     const u = this.akhir.uniforms;
@@ -146,6 +187,7 @@ export class JalurGambar {
   /** `lampu` menyebarkan cahayanya di kabut. `lanjutan` menggambar di atas dunia sebelum efek layar. */
   gambar(adegan: Scene, kamera: PerspectiveCamera, lampu: readonly PointLight[], waktu: number, lanjutan: (() => void) | null): void {
     const { penggambar: p, pilihan } = this;
+    this.pertahankanShader();
     if (!pilihan.tepi && !pilihan.efekLayar) {
       p.setRenderTarget(null);
       p.render(adegan, kamera);

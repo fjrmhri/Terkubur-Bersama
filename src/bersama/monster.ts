@@ -16,7 +16,8 @@ export interface Sasaran extends Titik3 {
 
 export interface LingkunganMonster {
   terhalang(dari: Titik3, ke: Titik3): boolean;
-  cariJalur(m: Monster, ke: Titik): Titik[];
+  /** Null berarti jatah langkah ini habis, jadi dicoba lagi di langkah berikutnya. */
+  cariJalur(m: Monster, ke: Titik): Titik[] | null;
   bebas(m: Monster, p: Titik): boolean;
   acak(): number;
 }
@@ -453,10 +454,7 @@ export class Monster {
     if (!this.pura || this.sisaRapal > 0) return;
     const { ke, laju } = this.pura;
     if (Math.hypot(ke.x - this.x, ke.z - this.z) < 0.3) return;
-    if (this.umurJalur > 0.4) {
-      this.jalur = dunia.cariJalur(this, ke);
-      this.umurJalur = 0;
-    }
+    this.perbaruiJalur(ke, dunia);
     this.telusuri(dt, laju * (1 - this.lambat));
   }
 
@@ -473,10 +471,7 @@ export class Monster {
       if (this.keadaan === 'mengejar') this.hadap(Math.atan2(this.x - this.tujuan.x, this.z - this.tujuan.z), dt);
       return;
     }
-    if (this.umurJalur > 0.4) {
-      this.jalur = dunia.cariJalur(this, this.tujuan);
-      this.umurJalur = 0;
-    }
+    this.perbaruiJalur(this.tujuan, dunia);
     const kecepatan =
       (this.keadaan === 'mengejar'
         ? this.data.kecepatanKejar
@@ -485,6 +480,14 @@ export class Monster {
           : this.data.kecepatanPatroli) *
       this.cepat * (1 - this.lambat) * (1 + (this.penguat?.cepat ?? 0));
     this.telusuri(dt, kecepatan);
+  }
+
+  private perbaruiJalur(ke: Titik, dunia: LingkunganMonster): void {
+    if (this.umurJalur <= 0.4) return;
+    const jalur = dunia.cariJalur(this, ke);
+    if (!jalur) return;
+    this.jalur = jalur;
+    this.umurJalur = 0;
   }
 
   private telusuri(dt: number, kecepatan: number): void {

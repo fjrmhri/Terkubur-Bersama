@@ -108,6 +108,15 @@ export const IRAMA_BINGKAI = {
   contoh: 90,
 } as const;
 
+/** Menyiapkan shader dan bentuk selama layar masih gelap, dalam milidetik. */
+export const PERSIAPAN = {
+  gelapMin: 700,
+  /** Monster dan teman baru ada setelah potret pertama dari host. */
+  tungguMonster: 300,
+  /** Komputer yang lambat tidak ditahan lebih lama dari ini. */
+  maks: 6_000,
+} as const;
+
 /** Memilih mutu saat permainan pertama kali dibuka, dari lama menggambar latar judul. */
 export const PILIH_OTOMATIS = {
   /** Ukuran gambar percobaan. */

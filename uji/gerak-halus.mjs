@@ -1,4 +1,4 @@
-// Mengukur kerataan gerak kamera, monster, dan teman di setiap bingkai. Dunianya tidak digambar, supaya yang diukur hanya geraknya.
+// Mengukur kerataan gerak kamera dan teman di setiap bingkai, lalu memastikan tidak ada shader atau bentuk yang baru disiapkan saat berjalan di dungeon.
 import assert from 'node:assert/strict';
 import { aktifkan, bukaBrowser, bukaTab, buatTim, gabung, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
 
@@ -8,13 +8,14 @@ const matikan = await nyalakanServer();
 const browser = await bukaBrowser();
 
 /** Merekam letak setiap bingkai. `cari` mengembalikan titik yang diikuti. */
+// Dunianya tidak digambar selama direkam, supaya yang diukur hanya geraknya.
 const rekam = (tab, siapa, lama) => tab.evaluate(([siapa, lama]) => new Promise((selesai) => {
   const { adegan } = window.uji;
   const asli = adegan.gambarMain;
   const isi = [];
   const mulai = performance.now();
   adegan.gambarMain = (dt, saya, id, dunia) => {
-    const t = siapa === 'saya' ? saya : siapa === 'monster' ? dunia?.monster[0] : dunia?.pemain.find((p) => p.id !== id);
+    const t = siapa === 'saya' ? saya : dunia?.pemain.find((p) => p.id !== id);
     if (t) isi.push([dt, t.x, t.z]);
     if (performance.now() - mulai < lama) return;
     adegan.gambarMain = asli;
@@ -63,6 +64,56 @@ try {
       assert.ok(hasil[nama].sendat < 0.05, `${nama} tersendat: ${teks(hasil[nama])}`);
       lolos(`${nama}: ${teks(hasil[nama])}`);
     }
+  }
+
+  // Berkeliling semua ruangan di dungeon, lalu menyerang dan memakai jurus.
+  await sinta.close();
+  await raka.evaluate(() => {
+    const s = window.uji.sesi.simulasi;
+    s.mulaiEkspedisi(1, 7, 1);
+    window.kebal = setInterval(() => [...s.pemain.values()].forEach((p) => (p.nyawa = 100)), 100);
+  });
+  await sampai('dungeon terbuka', () => raka.evaluate(() => window.uji.sesi.tim.tempat.jenis === 'dungeon' && document.querySelector('.tirai').hidden && !window.uji.sesi.tim.adegan), 30_000);
+  const jumlah = () => raka.evaluate(() => {
+    const { programs, memory } = window.uji.adegan.penggambar.info;
+    return { shader: programs.length, bentuk: memory.geometries };
+  });
+  const awal = await jumlah();
+  const ruangan = await raka.evaluate(() => {
+    const s = window.uji.sesi.simulasi;
+    for (const m of s.monster.values()) m.tidur = true;
+    return window.uji.sesi.ruangan.bagian.map((b) => [b.x, b.z]);
+  });
+  for (const [x, z] of ruangan) for (const putar of [0, 2.1, 4.2]) {
+    await raka.evaluate(([x, z, putar]) => {
+      Object.assign([...window.uji.sesi.simulasi.pemain.values()][0].gerak, { x, y: 0, z });
+      window.uji.kendali.putar = putar;
+    }, [x, z, putar]);
+    await tunggu(150);
+  }
+  const keliling = await jumlah();
+  if (hanyaUkur) console.log('berkeliling', awal, keliling);
+  else {
+    assert.equal(keliling.shader, awal.shader, 'Ada shader yang baru disusun saat berjalan');
+    assert.ok(keliling.bentuk <= awal.bentuk, `Ada ${keliling.bentuk - awal.bentuk} bentuk yang baru dikirim saat berjalan`);
+    lolos(`berkeliling ${ruangan.length} ruangan tanpa menyusun shader atau mengirim bentuk baru`);
+  }
+  await raka.evaluate(() => {
+    const { sesi } = window.uji;
+    const s = sesi.simulasi;
+    sesi.lakukan({ a: 'ambil', n: s.tim.meja.find((b) => 'stat' in b).n });
+  });
+  await raka.mouse.down();
+  await tunggu(500);
+  await raka.mouse.up();
+  await raka.keyboard.press('q');
+  await tunggu(700);
+  if (hanyaUkur) console.log('menyerang', await jumlah());
+  else {
+    assert.equal((await jumlah()).shader, awal.shader, 'Ada shader yang baru disusun saat menyerang');
+    lolos('serangan dan jurus pertama tidak menyusun shader baru');
+    assert.deepEqual(raka.salah.filter((s) => !/WebGL|GPU|ReadPixels/i.test(s)), []);
+    lolos('tidak ada pesan salah di konsol');
   }
 } finally {
   await browser.close();

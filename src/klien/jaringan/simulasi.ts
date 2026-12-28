@@ -156,6 +156,8 @@ export interface PemainSimulasi {
 }
 
 const DT_MASUKAN = 1 / JARINGAN.masukanPerDetik;
+/** Pencarian jalur paling banyak dalam satu langkah. Sisanya menunggu langkah berikutnya, supaya gerombolan tidak membuat satu langkah menjadi berat. */
+const JATAH_JALUR = 5;
 const JARAK_MEJA = 3.8;
 const JARAK_PAKAI = 3.2;
 /** Tombol boleh terlambat sebentar sebelum pekerjaan dianggap dilepas. */
@@ -193,7 +195,7 @@ export class Simulasi {
     this.acak = buatAcak(awal ? ruangan.seed ^ Math.round(awal.potret?.waktu ?? 0) : ruangan.seed);
     this.lingkungan = {
       terhalang: (dari, ke) => this.fisika.terhalang(dari, ke),
-      cariJalur: (m, ke) => this.kisiUntuk(m).cari(m, ke),
+      cariJalur: (m, ke) => (this.jatahJalur-- > 0 ? this.kisiUntuk(m).cari(m, ke) : null),
       bebas: (m, p) => this.kisiUntuk(m).bebas(p),
       acak: this.acak,
     };
@@ -234,6 +236,8 @@ export class Simulasi {
     this.kisi.clear();
     this.bersihkanMonster();
     this.isiPenghuni();
+    // Kisinya mahal dibuat, jadi disiapkan sekarang selama layarnya gelap, bukan saat monster pertama bergerak.
+    for (const m of this.monster.values()) this.kisiUntuk(m).siapkan();
     let i = 0;
     for (const p of this.pemain.values()) {
       const t = ruangan.munculPemain[i++ % ruangan.munculPemain.length]!;
@@ -431,6 +435,7 @@ export class Simulasi {
 
   langkah(): void {
     this.waktu += this.dt * 1000;
+    this.jatahJalur = JATAH_JALUR;
     for (const p of this.pemain.values()) this.gerakkan(p);
     if (this.adegan.berjalan) return this.adegan.langkah();
     this.tempur.langkah(this.dt);
@@ -749,6 +754,8 @@ export class Simulasi {
   cariJalan(dari: Titik, ke: Titik): Titik[] {
     return this.kisiUkuran(BADAN.jariJari + 0.05, BADAN.tinggiBerdiri).cari(dari, ke);
   }
+
+  private jatahJalur = JATAH_JALUR;
 
   private kisiUntuk(m: Monster): Kisi {
     return this.kisiUkuran(m.data.jariJari, m.data.tinggi);

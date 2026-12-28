@@ -37,6 +37,7 @@ export class Kisi {
   private readonly pintu: { id: number; sel: number[] }[] = [];
   /** Nomor daerah setiap sel. Dua sel terhubung hanya kalau nomornya sama. */
   private readonly daerah: Int32Array;
+  private readonly antre: Int32Array;
   private daerahBasi = true;
 
   constructor(ruangan: Ruangan, jariJari: number, tinggi: number) {
@@ -49,6 +50,7 @@ export class Kisi {
     this.sentuh = new Uint32Array(n);
     this.tutup = new Uint32Array(n);
     this.daerah = new Int32Array(n);
+    this.antre = new Int32Array(n);
     for (const b of ruangan.benda) {
       const dasar = b.dasar ?? 0;
       if (dasar >= tinggi || dasar + b.tinggi <= LANGKAH_RENDAH) continue;
@@ -67,7 +69,9 @@ export class Kisi {
       if (o.jenis !== 'pintu') continue;
       const rintang: Benda = { jenis: 'dinding', x: o.x, z: o.z, lebar: o.lebar!, dalam: 0.4, tinggi: 4, putar: o.putar };
       const sel: number[] = [];
-      for (let i = 0; i < n; i++) {
+      const [x0, x1, z0, z1] = [o.x - 3, o.x + 3, o.z - 3, o.z + 3].map((v) => Math.min(this.sisi - 1, Math.max(0, Math.round((v - this.asal) / SEL)))) as [number, number, number, number];
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const i = x + z * this.sisi;
         const p = this.pusat(i);
         if (!this.buntu[i] && Math.abs(p.x - o.x) < 3 && Math.abs(p.z - o.z) < 3 && jarakKeBenda(rintang, p.x, p.z) < jariJari) sel.push(i);
       }
@@ -80,24 +84,36 @@ export class Kisi {
     this.daerahBasi = true;
   }
 
+  /** Menghitung daerahnya lebih awal, supaya pencarian pertama tidak menanggungnya. */
+  siapkan(): void {
+    if (this.daerahBasi) this.tandaiDaerah();
+  }
+
   private tandaiDaerah(): void {
     this.daerahBasi = false;
     const { daerah, buntu, sisi: n } = this;
     daerah.fill(0);
-    const antre: number[] = [];
+    const { antre } = this;
+    const banyak = daerah.length;
     let nomor = 0;
-    for (let awal = 0; awal < daerah.length; awal++) {
+    let isi = 0;
+    // Dijalankan setiap ada pintu yang terbuka, jadi tanpa larik sementara.
+    const masuk = (j: number) => {
+      if (daerah[j] || buntu[j]) return;
+      daerah[j] = nomor;
+      antre[isi++] = j;
+    };
+    for (let awal = 0; awal < banyak; awal++) {
       if (daerah[awal] || buntu[awal]) continue;
-      daerah[awal] = ++nomor;
-      antre.push(awal);
-      while (antre.length) {
-        const i = antre.pop()!;
+      nomor++;
+      masuk(awal);
+      while (isi) {
+        const i = antre[--isi]!;
         const x = i % n;
-        for (const j of [x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) {
-          if (j < 0 || j >= daerah.length || daerah[j] || buntu[j]) continue;
-          daerah[j] = nomor;
-          antre.push(j);
-        }
+        if (x > 0) masuk(i - 1);
+        if (x < n - 1) masuk(i + 1);
+        if (i >= n) masuk(i - n);
+        if (i + n < banyak) masuk(i + n);
       }
     }
   }
