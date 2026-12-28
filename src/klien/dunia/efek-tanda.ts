@@ -73,7 +73,7 @@ float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void main() {
   vec3 p = vP * ${k.rapat.toFixed(2)} * vec3(1.6, 1.0, 1.6) - vec3(0.0, waktu * ${(k.laju * k.rapat).toFixed(3)}, 0.0);
-  float urat = pow(1.0 - abs(2.0 * n(p) - 1.0), ${k.tajam.toFixed(1)}) + 0.5 * pow(1.0 - abs(2.0 * n(p * 2.3 + 7.0) - 1.0), ${(k.tajam * 1.3).toFixed(1)});
+  float urat = pow(max(0.0, 1.0 - abs(2.0 * n(p) - 1.0)), ${k.tajam.toFixed(1)}) + 0.5 * pow(max(0.0, 1.0 - abs(2.0 * n(p * 2.3 + 7.0) - 1.0)), ${(k.tajam * 1.3).toFixed(1)});
   float naik = smoothstep(${(bawah - 0.12).toFixed(3)}, ${(bawah + 0.18).toFixed(3)}, vP.y);
   float denyut = 0.72 + 0.28 * sin(waktu * ${(k.denyut * 6.2832).toFixed(3)} - vP.y * 5.0);
   gl_FragColor = vec4(warna * ${MENUTUPI.has(tanda) ? '1.0' : k.kuat.toFixed(2)}, clamp(urat * naik * denyut${MENUTUPI.has(tanda) ? ` * ${k.kuat.toFixed(2)}` : ''}, 0.0, 1.0));

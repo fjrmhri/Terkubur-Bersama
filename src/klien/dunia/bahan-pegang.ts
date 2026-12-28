@@ -1,5 +1,6 @@
 import { Color, ShaderMaterial, Vector3, type HemisphereLight, type IUniform, type PerspectiveCamera, type PointLight } from 'three';
 import { teksturUntuk } from './permukaan';
+import './shader-aman';
 
 /** Api lentera sendiri, sebaran cahayanya dari depan, lalu lampu dunia yang paling terang di dekat pemain. */
 const BANYAK_LAMPU = 4;
@@ -68,7 +69,7 @@ void main() {
   vec3 sekitar = mix(tanah, langit, smoothstep(-0.3, 0.6, naik)) * (0.7 + 1.6 * exp(-naik * naik * 26.0)) + warna[0] * 0.35 * pow(max(dot(r, normalize(letak[0] - vP)), 0.0), 7.0) + warna[2] * 0.12 * pow(max(dot(r, normalize(letak[2] - vP)), 0.0), 9.0);
   c += sekitar * kilau * (logam * (0.75 + 0.5 * gores) + 0.6 * miring);
   c += dasar * max(vWarna.a - 1.0, 0.0);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(bersihkan(c), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

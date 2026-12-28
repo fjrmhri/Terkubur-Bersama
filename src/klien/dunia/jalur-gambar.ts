@@ -2,6 +2,7 @@ import {
   AdditiveBlending, BufferGeometry, DepthTexture, Float32BufferAttribute, HalfFloatType, Matrix4, Mesh, NoBlending, NoToneMapping, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,
   type Color, type IUniform, type PerspectiveCamera, type PointLight, type WebGLRenderer,
 } from 'three';
+import './shader-aman';
 import type { Tema } from './tema';
 import { EFEK_LAYAR, LAMPU_DUNIA, type PilihanGrafik } from '../../data/tampilan';
 
@@ -9,8 +10,9 @@ const TITIK = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(posi
 const SALIN = 'varying vec2 vUv; uniform sampler2D warna; void main() { gl_FragColor = vec4(texture2D(warna, vUv).rgb, 1.0); }';
 
 /** Mengecilkan dengan 13 cuplikan supaya titik terang tidak berkedip. Langkah pertama hanya mengambil yang terang. */
-const KECILKAN = `varying vec2 vUv; uniform sampler2D warna; uniform vec2 titik; uniform float ambang;
-vec3 ambil(vec2 g) { return min(texture2D(warna, vUv + g * titik).rgb, vec3(12.0)); }
+const KECILKAN = `#include <common>
+varying vec2 vUv; uniform sampler2D warna; uniform vec2 titik; uniform float ambang;
+vec3 ambil(vec2 g) { return min(bersihkan(texture2D(warna, vUv + g * titik).rgb), vec3(12.0)); }
 void main() {
   vec3 dalam = ambil(vec2(-1.0, -1.0)) + ambil(vec2(1.0, -1.0)) + ambil(vec2(-1.0, 1.0)) + ambil(vec2(1.0, 1.0));
   vec3 luar = ambil(vec2(-2.0, -2.0)) + ambil(vec2(2.0, -2.0)) + ambil(vec2(-2.0, 2.0)) + ambil(vec2(2.0, 2.0));
@@ -54,7 +56,7 @@ ${LETAK}
 #include <common>
 #include <tonemapping_pars_fragment>
 void main() {
-  vec3 c = texture2D(warna, vUv).rgb;
+  vec3 c = bersihkan(texture2D(warna, vUv).rgb);
   float gelap = 0.0;
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) gelap += texture2D(sudut, vUv + vec2(x, y) * titik * 1.7).r;
   c *= mix(1.0, gelap / 9.0, float(${EFEK_LAYAR.sudut.kuat}));

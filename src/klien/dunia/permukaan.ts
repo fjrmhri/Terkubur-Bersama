@@ -1,5 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, ShaderChunk, type MeshLambertMaterial } from 'three';
 import { buatAcak } from '../../bersama/acak';
+import './shader-aman';
 
 /** Derau halus yang menyambung di tepinya. */
 function derau(acak: () => number, petak: number, tegak = petak): (x: number, y: number) => number {
@@ -136,7 +137,7 @@ const TEKSTUR = `
   // Yang menyala sendiri, misalnya kaca berisi cairan, permukaannya licin.
   float kasar = KASAR * (1.0 - clamp(vColor.a - 1.0, 0.0, 1.0));
   float isi = mix(mix(0.46, t.r, kasar), t.g * 0.92 + 0.06, kayu);
-  float jauh = exp(-vViewPosition.z * 0.045);
+  float jauh = exp(-max(vViewPosition.z, 0.0) * 0.045);
   logamPermukaan = max(0.0, 1.0 - vColor.a);`;
 
 /** Bagian yang hanya ada di tingkat 2 ke atas. */
@@ -159,13 +160,13 @@ const TEPI = `
   isi = mix(isi, 0.36 + 0.3 * t.a, logamPermukaan);`;
 
 const RINCI = `
-  float dekat = exp(-vViewPosition.z * 0.32);
+  float dekat = exp(-max(vViewPosition.z, 0.0) * 0.32);
   vec4 halus = texture2D(petaPermukaan, uv * 4.3 + 0.37);
   isi *= 1.0 + (mix(halus.r, halus.g, kayu) - 0.45) * 0.55 * dekat * (1.0 - logamPermukaan) * kasar;
   // Kemiringan relief sudah dihitung di tekstur kedua, jadi tetap halus saat dilihat dari dekat.
   vec4 m1 = texture2D(petaMiring, uv) * 2.0 - 1.0, m2 = texture2D(petaMiring, uv * 4.3 + 0.37) * 2.0 - 1.0;
   vec2 miring = mix(m1.xy, m1.zw, kayu) * (SKALA * ${(0.02 * CURAM_MAKS).toFixed(3)}) + mix(m2.xy, m2.zw, kayu) * (SKALA * ${(0.0138 * CURAM_MAKS).toFixed(3)}) * dekat * (1.0 - kayu * 0.5);
-  miringPermukaan = miring * exp(-vViewPosition.z * 0.11) * (1.0 - logamPermukaan * 0.995) * kasar;
+  miringPermukaan = miring * exp(-max(vViewPosition.z, 0.0) * 0.11) * (1.0 - logamPermukaan * 0.995) * kasar;
   uvPermukaan = uv;`;
 
 /** Membelokkan arah hadap menurut kemiringan di bidang permukaannya. */
@@ -224,12 +225,12 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
   if (vTepi.z > 0.0 && min(dalam.x, dalam.y) < lebarTepi) {
     vec2 arah = step(vTepi.zw * 0.5, vTepi.xy) * 2.0 - 1.0;
     vec2 k = 1.0 - clamp(dalam / lebarTepi, 0.0, 1.0);
-    normal = belokkan(normal, vTepi.xy, -arah * k * k * 0.95 * exp(-vViewPosition.z * 0.05));
+    normal = belokkan(normal, vTepi.xy, -arah * k * k * 0.95 * exp(-max(vViewPosition.z, 0.0) * 0.05));
   }
   ${rinci ? 'normal = belokkan(normal, uvPermukaan, miringPermukaan);' : `vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
   float det = dot(sx, r1);
-  vec2 beda = vec2(dFdx(tinggiPermukaan), dFdy(tinggiPermukaan)) * 0.03 * exp(-vViewPosition.z * 0.16) * (1.0 - logamPermukaan);
+  vec2 beda = vec2(dFdx(tinggiPermukaan), dFdy(tinggiPermukaan)) * 0.03 * exp(-max(vViewPosition.z, 0.0) * 0.16) * (1.0 - logamPermukaan);
   normal = normalize(abs(det) * normal - sign(det) * (beda.x * r1 + beda.y * r2));`}
 }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
