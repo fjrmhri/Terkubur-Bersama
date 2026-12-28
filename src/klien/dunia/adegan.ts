@@ -201,6 +201,8 @@ export class Adegan {
   private persiapan = 0;
   /** Dunia sedang disiapkan di balik layar gelap, jadi belum digambar. */
   private menyiapkan = false;
+  /** Monster dan Peniru yang boleh dibentuk di bingkai ini. Gerombolan yang datang bersamaan dibentuk bergantian, supaya tidak ada bingkai yang tersendat. */
+  private jatahRupa = 0;
   private idSaya = 0;
 
   constructor(private readonly kanvas: HTMLCanvasElement, private ruangan: Ruangan) {
@@ -637,6 +639,7 @@ export class Adegan {
       t = undefined;
     }
     if (!t) {
+      if (this.jatahRupa-- <= 0) return;
       const a = anggota.find((b) => b.id === m.terkait);
       const rupa = new RupaPemain(WARNA_PEMAIN[(a?.tempat ?? 0) % WARNA_PEMAIN.length]!, a?.nama ?? '', null);
       this.tiruan.set(m.id, (t = { rupa, ditiru: m.terkait, perlengkapan: '-', m }));
@@ -689,6 +692,7 @@ export class Adegan {
 
   private gerakMonster(dt: number, dunia: Potret | null, anggota: readonly Anggota[], batas: number): void {
     if (!dunia) return;
+    this.jatahRupa = this.menyiapkan ? Infinity : 1;
     for (const m of dunia.monster) {
       if (m.efek & EFEK_MONSTER.menyamar) {
         this.gerakTiruan(m, dt, dunia, anggota, batas);
@@ -697,6 +701,7 @@ export class Adegan {
       this.buangTiruan(m.id);
       let r = this.monster.get(m.id);
       if (!r) {
+        if (this.jatahRupa-- <= 0) continue;
         this.monster.set(m.id, (r = buatRupaMonster(m.jenis)));
         r.grup.traverse((o) => (o as Mesh).isMesh && o.layers.enable(LAPIS_MONSTER));
         this.adegan.add(r.grup);

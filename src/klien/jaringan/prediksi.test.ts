@@ -48,6 +48,42 @@ describe('prediksi pemain', () => {
   });
 });
 
+describe('kerataan gerak di layar', () => {
+  /** Menjalankan satu detik lebih seperti di `Sesi`: masukan 30, simulasi 20, dan potret 15 kali per detik, dengan bingkai 60 kali per detik. */
+  const rekam = (siapa: 'sendiri' | 'teman') => {
+    const ruangan = { ...RUANGAN_UJI, penghuni: [] };
+    const fisika = new Fisika(ruangan);
+    const sim = new Simulasi(ruangan, fisika);
+    const awal = { x: 0, y: 0, z: 14 };
+    sim.tambah(1, awal);
+    const [pred, penyangga] = [new Prediksi(fisika, awal), new Penyangga()];
+    const letak: number[] = [];
+    let sisaPotret = 0;
+    for (let b = 1; b <= 150; b++) {
+      const kini = (b * 1000) / 60;
+      if (b % 2 === 0) sim.terima(1, pred.langkah({ ...MASUKAN_DIAM, nomor: b / 2, maju: 1 }));
+      sisaPotret += 1000 / 60;
+      if (b % 3 === 0) {
+        sim.langkah();
+        if (sisaPotret >= 1000 / 15) {
+          sisaPotret %= 1000 / 15;
+          const potret = sim.potret();
+          penyangga.tambah(potret, kini);
+          pred.cocokkan(potret.pemain[0]!);
+        }
+      }
+      letak.push(siapa === 'sendiri' ? pred.posisi((b % 2) / 2, 1 / 60).z : (penyangga.ambil(kini)?.pemain[0]!.z ?? awal.z));
+    }
+    // Setelah lajunya tetap, setiap bingkai harus menempuh jarak yang sama.
+    const jarak = letak.slice(1).map((z, i) => letak[i]! - z).slice(40);
+    const rata = jarak.reduce((a, b) => a + b, 0) / jarak.length;
+    return Math.max(...jarak.map((j) => Math.abs(j / rata - 1)));
+  };
+
+  it('kamera sendiri tidak meloncat saat hasil host datang', () => expect(rekam('sendiri')).toBeLessThan(0.02));
+  it('teman bergerak rata walau satu langkah simulasi memakai satu atau dua masukan', () => expect(rekam('teman')).toBeLessThan(0.1));
+});
+
 describe('penyangga potret', () => {
   const potret = (waktu: number, x: number) => ({
     waktu,
