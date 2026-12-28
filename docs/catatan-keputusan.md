@@ -517,3 +517,21 @@ Setiap layar dipotret di 1280 × 600, 1366 × 650, dan 1920 × 950, juga dengan 
 - Guna bekal ditulis di panel Tab, karena HUD hanya menampilkan ikonnya.
 - Arsip menampilkan angka pada level sekarang dan setelah naik satu level.
 - Garis putus-putus dihapus dari tas dan rak bekal, slot tas di lapak, bingkai peta cabang, dan kartu tim. Panel tas sekarang berbingkai sama dengan panel Dapur.
+
+## Perbaikan sendatan saat bergerak
+
+Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyebabnya bukan kartu grafis. Hasil ukurnya di 60 FPS:
+
+| Yang bergerak | Bingkai tersendat, sebelum | Sesudah |
+| --- | --- | --- |
+| Pemain sendiri sebagai host, termasuk bermain sendirian | 58,5% | 0% |
+| Pemain sendiri, bukan host | 15,4% | 0% |
+| Teman yang terlihat | 45 sampai 48% | di bawah 1% |
+
+- Langkah gerak dulu dijalankan pewaktu Web Worker setiap 16 milidetik, yang tidak seirama dengan layar. Kamera berhenti sebentar di ujung setiap langkah, lalu meloncat.
+- Setiap potret host datang, langkah yang sedang ditampilkan dihitung ulang, sehingga kamera meloncat ke ujungnya 15 kali per detik.
+- Potret sekarang diambil tepat setelah simulasi melangkah. Rata-ratanya tetap 15 kali per detik.
+- Shader dan bentuk dulu baru disiapkan saat bendanya pertama kali terlihat. Shader yang sedang tidak dipakai juga dibuang lalu disusun lagi. Sekarang semuanya siap sebelum layar terbuka, dan shadernya dipertahankan sampai pilihan grafik diganti.
+- Kisi jalan monster dibuat saat pindah tempat, bukan saat monster pertama bergerak. Langkah host terberat turun dari 43 menjadi 6 milidetik di mesin uji. Pencarian jalur dibatasi lima monster per langkah (ASUMSI).
+- Monster yang datang bersamaan dibentuk satu per bingkai.
+- `uji/gerak-halus.mjs` mengukur semuanya dan gagal kalau sendatannya kembali.

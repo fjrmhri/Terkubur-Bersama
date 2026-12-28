@@ -26,6 +26,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 11 | Pintu terkunci, meja setiap dua dungeon, duduk, pedagang, senjata, dungeon, dan cutscene | `tahap-11-dungeon-dan-senjata` | Selesai |
 | 12 | Ekspedisi bisa dilanjutkan, daftar tim tersimpan, dan tanda tersimpan | `tahap-12-simpan-kemajuan` | Selesai |
 | 12b | Batangan bercahaya, lengan, panel Tab, dan keseragaman antarmuka | `perbaikan-cahaya-lengan-panel` | Selesai |
+| 12c | Sendatan saat bergerak | `perbaikan-sendatan-gerak` | Selesai |
 
 ## Catatan lanjutan
 

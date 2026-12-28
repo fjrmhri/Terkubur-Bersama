@@ -11,7 +11,7 @@ git fetch
 ```
 
 ```bat
-git switch perbaikan-cahaya-lengan-panel
+git switch perbaikan-sendatan-gerak
 ```
 
 ```bat
@@ -35,6 +35,7 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 - [ ] FPS di laptop paling lemah, di markas dan di setiap wilayah. Sebelumnya 30 sampai 40. Nyalakan "Tampilkan FPS" di Pengaturan, lalu catat angkanya untuk mutu Rendah dan Sedang dengan laptop dicas. Targetnya 60 di mutu Rendah.
 - [ ] Mutu yang dipilih otomatis saat pertama kali dibuka terasa cocok untuk komputernya.
 - [ ] Mutu Ultra di laptop pemilik setelah Tahap 11. Sebelumnya 60 FPS stabil dengan kunci 60. Lepas kuncinya sebentar, nyalakan "Tampilkan FPS", lalu catat angkanya di markas dan di setiap wilayah.
+- [ ] Berjalan dan berlari terasa mulus di markas dan di dungeon, di mutu Rendah dan di mutu yang biasa dipakai.
 - [ ] Tidak ada lagi batangan bercahaya di dungeon, terutama di mutu Tinggi dan Ultra. Di cloud kerusakannya hanya bisa ditiru.
 - [ ] Berdua menutup permainan di tengah dungeon, membukanya lagi di hari lain, lalu melanjutkan ekspedisinya.
 - [ ] Pintu yang terkunci sampai monsternya habis terasa pas, dan tidak pernah ada ruangan yang buntu.
@@ -61,9 +62,9 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 
 ## 4. Menggabungkan PR
 
-PR #2 sampai #25 bertumpuk, dan PR #25 memuat semuanya.
+PR #2 sampai #26 bertumpuk, dan PR #26 memuat semuanya.
 
-1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #25, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
+1. Setelah uji di bagian 1 dan 2 berhasil, buka PR #26, tekan "Ready for review", lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
 
 Kalau lebih suka memeriksa per tahap, gabungkan berurutan dari PR #2 dengan pilihan yang sama.

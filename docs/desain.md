@@ -1013,6 +1013,14 @@ Satu pemain menjadi host yang menjalankan monster dan menghitung hasil pertarung
 | Perkiraan data gerak | Di bawah 10 KB per detik untuk setiap pemain |
 | Voice | Opus 32 kbps, langsung antar pemain |
 
+### Kemulusan gerak
+
+- Langkah gerak dihitung di setiap bingkai layar, memakai waktu bingkai itu. Pewaktu di Web Worker hanya menggantikannya saat tab tidak terlihat.
+- Hasil host tidak boleh menggeser langkah yang sedang ditampilkan. Selisihnya dihapus perlahan.
+- Letak teman dibaca menurut jam masukannya sendiri, karena satu langkah simulasi memakai satu atau dua masukan.
+- Selama layar gelap, semua shader disusun dan semua bentuk dikirim ke kartu grafis. Layar gelap ditahan paling lama 6 detik (ASUMSI).
+- Berjalan lurus dengan laju tetap, kurang dari 5 persen bingkai boleh menyimpang lebih dari seperempat lajunya.
+
 ### Aturan room
 
 - Satu tim hanya punya satu room aktif, supaya markas tidak tersimpan dari dua tempat.
