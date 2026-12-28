@@ -90,7 +90,7 @@ Informasi yang tampil di setiap cabang:
 | Jenis lokasi | Isi | Risiko |
 | --- | --- | --- |
 | Dungeon Tempur | Kulit, Bijih, Inti Monster | Sedang |
-| Area Panen | Kayu, Batu, Herbal, bahan makanan | Rendah, tetapi monster datang makin banyak |
+| Area Panen | Kayu, Batu, Herbal, Bahan Makanan | Rendah, tetapi monster datang makin banyak |
 | Gudang Zirah | Armor pasti ada | Sedang |
 | Dungeon Elite | Kristal Kutukan, armor, senjata satu tingkat rarity lebih tinggi | Tinggi |
 | Altar Kebangkitan | Menghidupkan pemain yang menjadi hantu | Rendah |
@@ -686,7 +686,7 @@ Naik dari level n ke n + 1 membutuhkan 100 + 40 × (n − 1) XP, dan semua pemai
 | Lokasi | Hasil untuk seluruh tim |
 | --- | --- |
 | Dungeon Tempur | 30 Bijih, 20 Kulit, 5 Inti Monster |
-| Area Panen | 120 Kayu, 80 Batu, 12 Herbal, 15 bahan makanan |
+| Area Panen | 120 Kayu, 80 Batu, 12 Herbal, 15 Bahan Makanan |
 | Gudang Zirah | 30 Kulit, 4 Inti Monster |
 | Dungeon Elite | 20 Bijih, 8 Inti Monster, 2 Kristal Kutukan |
 | Dungeon beranomali | Tambahan 1 Kristal Kutukan |

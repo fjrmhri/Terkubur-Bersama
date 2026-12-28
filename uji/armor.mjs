@@ -63,7 +63,7 @@ try {
   await sinta.keyboard.down('Tab');
   await sinta.locator('.panel-tim .daftar-gabungan .aktif', { hasText: 'Darah + Gema' }).waitFor();
   const panel = await sinta.locator('.panel-tim').innerText();
-  for (const kata of ['Raka', 'Sinta', 'Tanda Darah, efek kecil', 'Tanda Gema, efek kecil', 'Gabungan tim', 'Hutan Bangkai']) assert.ok(panel.includes(kata), kata);
+  for (const kata of ['Raka', 'Sinta', 'Efek kecil Darah', 'Efek kecil Gema', 'Gabungan tim', 'Hutan Bangkai']) assert.ok(panel.includes(kata), kata);
   await sinta.screenshot({ path: `${FOLDER_GAMBAR}/panel-tim.png` });
   await sinta.keyboard.up('Tab');
   await sinta.locator('.panel-tim').waitFor({ state: 'hidden' });
