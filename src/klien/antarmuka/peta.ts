@@ -62,6 +62,15 @@ export function gambarPeta(tim: KeadaanTim): HTMLElement {
   return el('div', { class: 'gambar-peta' }, garis as unknown as Node, ...titik);
 }
 
+/** Tempat yang dilewati selama ekspedisi. Tempat terakhir ditandai kalau tim gugur di sana. */
+export function jejakPeta(tim: KeadaanTim, gugur: boolean): HTMLElement {
+  const e = tim.ekspedisi!;
+  const lewat = petaTim(tim)!.lapis.slice(0, e.lapis).map((l, i) => l[e.jalur[i] ?? 0]!);
+  return el('ol', { class: 'jejak', 'aria-label': 'Tempat yang dilewati' }, ...lewat.map((s, i) => el('li', { class: gugur && i === lewat.length - 1 ? 'gugur-di-sini' : '' }, ikonLokasi(s.jenis), el('small', {}, LOKASI[s.jenis].nama))));
+}
+
+const nilai = (ada: boolean, teks: string) => el('dd', { class: ada ? '' : 'kosong' }, teks);
+
 /** Semua isi satu cabang. Yang tertulis di sini dipakai langsung untuk membangun dungeonnya. */
 export function isiCabang(s: Simpul): HTMLElement {
   const data = LOKASI[s.jenis];
@@ -70,14 +79,14 @@ export function isiCabang(s: Simpul): HTMLElement {
   return el('div', { class: 'isi-cabang' },
     el('h3', {}, ikonLokasi(s.jenis), bos ? bos.nama : data.nama),
     bos && el('p', { class: 'redup' }, bos.julukan),
-    el('p', { class: 'redup' }, `Level ${s.level} · Risiko ${data.risiko.toLowerCase()}`),
+    el('p', { class: 'redup' }, `Level ${s.level} · `, el('span', { class: `risiko-${data.risiko.toLowerCase().replaceAll(' ', '-')}` }, `Risiko ${data.risiko.toLowerCase()}`)),
     el('p', { class: 'kecil' }, bos ? bos.petunjuk : data.keterangan),
     el('dl', { class: 'rincian' },
-      el('dt', {}, 'Hasil'), el('dd', {}, bahan.length ? bahan.map((b) => `${s.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') : 'Tidak ada bahan'),
-      el('dt', {}, 'Senjata'), el('dd', {}, !s.senjata.length ? 'Tetap yang dipegang' : s.senjata.length === Object.keys(DATA_JENIS).length ? 'Semua jenis' : s.senjata.map((j) => DATA_JENIS[j].nama).join(', ')),
-      el('dt', {}, 'Armor'), el('dd', {}, s.armor ? 'Ada' : 'Tidak ada'),
-      el('dt', {}, 'Anomali'), el('dd', {}, s.anomali.length ? s.anomali.map((a) => dataAnomali(a).nama).join(', ') : 'Tidak ada'),
-      el('dt', {}, 'Altar'), el('dd', {}, s.jenis === 'altar' ? 'Ada' : 'Tidak ada'),
+      el('dt', {}, 'Hasil'), nilai(bahan.length > 0, bahan.length ? bahan.map((b) => `${s.hasil[b]} ${NAMA_BAHAN[b]}`).join(', ') : 'Tidak ada bahan'),
+      el('dt', {}, 'Senjata'), nilai(s.senjata.length > 0, !s.senjata.length ? 'Tetap yang dipegang' : s.senjata.length === Object.keys(DATA_JENIS).length ? 'Semua jenis' : s.senjata.map((j) => DATA_JENIS[j].nama).join(', ')),
+      el('dt', {}, 'Armor'), nilai(s.armor, s.armor ? 'Ada' : 'Tidak ada'),
+      el('dt', {}, 'Anomali'), nilai(s.anomali.length > 0, s.anomali.length ? s.anomali.map((a) => dataAnomali(a).nama).join(', ') : 'Tidak ada'),
+      el('dt', {}, 'Altar'), nilai(s.jenis === 'altar', s.jenis === 'altar' ? 'Ada' : 'Tidak ada'),
     ),
     ...s.anomali.map((a) => {
       const { efek, penangkal } = dataAnomali(a);

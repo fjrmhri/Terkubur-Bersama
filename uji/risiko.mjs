@@ -106,6 +106,7 @@ try {
   for (const isi of ['Hilang', '12 Bijih', '4 Kulit', 'Raka', 'Sinta', 'Aman', 'Arsip Perlengkapan']) assert.ok(teks.includes(isi), `"${isi}" tidak ada di: ${teks}`);
   assert.equal((await tim(sinta)).markas.bahan.bijih ?? 0, 0);
   await raka.screenshot({ path: `${FOLDER_GAMBAR}/semua-gugur.png` });
+  assert.ok(await raka.locator('.pilihan-tim:not([hidden])').evaluate((u) => u.scrollHeight <= u.clientHeight), 'layar hasil harus utuh');
   await sinta.click('#ulang');
   await sampai('kembali ke markas', async () => (await tim(raka)).tempat.jenis === 'markas');
   lolos('semua gugur: layar menulis yang hilang dan yang aman, lalu tim kembali ke markas');

@@ -136,6 +136,9 @@ try {
   await tab.locator('.lapak .dagangan').first().waitFor();
   await tunggu(700);
   await tab.screenshot({ path: `${FOLDER_GAMBAR}/lapak.png` });
+  const kotak = (s) => tab.locator(s).boundingBox();
+  const [ucapan, kabar] = [await kotak('.ucapan'), await kotak('.kabar')];
+  assert.ok(!kabar || kabar.y + kabar.height <= ucapan.y, 'kabar menutupi ucapan pedagang');
   assert.ok(await tab.locator('[data-bekal=jimat]').isDisabled(), 'bahannya kurang');
   await tab.locator('[data-bekal=penawar]').click();
   await sampai('bekal masuk tas', () => tab.evaluate(() => Object.values(window.uji.sesi.tim.pemain)[0].bekal.includes('penawar') && window.uji.sesi.tim.ekspedisi.hasil.herbal === 1));

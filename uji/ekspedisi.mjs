@@ -109,6 +109,9 @@ try {
   await tunggu(400);
   await raka.screenshot({ path: `${FOLDER_GAMBAR}/hasil-ekspedisi.png` });
   assert.equal((await tim(sinta)).ekspedisi.akhir, 'pulang');
+  assert.equal(await raka.locator('.jejak li').count(), 2, 'jejak memuat kedua dungeon');
+  assert.ok(await raka.locator('.pilihan-tim:not([hidden])').evaluate((u) => u.scrollHeight <= u.clientHeight), 'layar hasil harus utuh');
+  assert.match(await raka.locator('.kemajuan').innerText(), /evel \d+\s+\d+\/\d+ XP/);
   assert.equal(await sinta.locator('#ulang').count(), 0);
   await raka.click('#ulang');
   await sampai('kembali ke markas', async () => { const t = await tim(sinta); return t.tempat.jenis === 'markas' && !t.ekspedisi; });
