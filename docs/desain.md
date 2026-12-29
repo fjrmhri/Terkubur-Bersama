@@ -549,6 +549,25 @@ Setiap dungeon disusun dari potongan ruangan siap pakai berdasarkan satu angka a
 
 - Kalau ada beberapa suara, monster memilih yang paling keras di tempatnya.
 - Dinding memotong jarak terdengar 40%, dan jongkok memotong jarak pandang monster setengahnya.
+- **Menyimak.** Monster yang tenang berdiri diam 1,1 detik dan menoleh ke arah suara pertama, baru mendatanginya. Itu kesempatan pemain untuk diam.
+- **Memanggil kawan.** Monster yang pertama menemukan pemain memanggil kawan seruangan dalam 9 meter setelah 0,7 detik. Kawannya datang memeriksa, belum menyerang. Panggilan batal kalau pemanggilnya dibunuh, dibekukan, atau dibuat oleng lebih dulu.
+- **Mengepung.** Paling banyak dua monster kecil atau sedang menyerang satu pemain bersamaan. Sisanya menyebar mengelilingi pemain sejauh 3,4 meter sambil menunggu giliran. Elite, bos, dan yang punya cara menyerang sendiri tidak menunggu.
+- **Mencegat.** Setelah kehilangan jejak, monster mencari sampai 5 meter di depan arah lari pemain, bukan di titik terakhirnya.
+
+### Kejadian ganjil
+
+Selama dungeon tenang, setiap 24 sampai 46 detik ada satu kejadian yang mengganggu satu pemain. Jedanya memendek 7% di setiap lapis. Tenang berarti lima detik tanpa monster yang waspada, dan bosnya belum bangun. Pemain yang jauh dari temannya lebih sering diganggu. Tidak ada yang melukai, dan tidak ada yang meniru bunyi monster, supaya bunyi monster tetap bisa dipercaya.
+
+| Kejadian | Yang dialami |
+| --- | --- |
+| Langkah | Langkah mengikuti dari belakang dan berhenti saat pemain menoleh. Hanya terdengar oleh korbannya |
+| Bisikan | Bisikan di satu telinga. Hanya terdengar oleh korbannya |
+| Sunyi | Bunyi latar dan musik hilang 6 detik, tinggal detak jantung |
+| Lentera | Semua api meredup lalu pulih. Jarak pandang tidak berubah |
+| Ketukan | Tiga ketukan dari pintu yang sudah terbuka atau dari balik gelap |
+| Sosok | Siluet bertudung berdiri 9 sampai 13 meter di depan, lalu larut kalau didekati atau ditatap |
+
+Lentera juga gemetar kalau ada monster yang waspada dalam 9 meter. Monster yang sedang menyamar tidak membuatnya gemetar.
 
 ## Markas
 
@@ -976,6 +995,7 @@ Setiap monster punya bunyi sendiri, jadi pemain yang mendengarkan dengan teliti 
 
 ### Efek suara lain
 
+- **Sergapan.** Satu bunyi pendek terdengar saat monster mulai mengejar, paling sering sekali dalam 6 detik. Bunyi ini ikut pengaturan suara mengejutkan.
 - **Langkah** berbeda di tanah, air, es, dan abu, sesuai jarak terdengarnya oleh monster.
 - **Senjata** punya bunyi dasar menurut jenisnya, ditambah lapisan bunyi menurut tandanya.
 - **Kondisi tubuh** terdengar: detak jantung saat nyawa rendah, napas berat saat stamina habis, dan retakan saat armor hampir hancur.

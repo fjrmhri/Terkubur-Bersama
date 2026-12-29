@@ -1,5 +1,5 @@
 import { EFEK_MONSTER } from '../data/efek';
-import { dataMonster, PERILAKU, type DataKuat, type DataMonster, type GerakanMonster, type IdMonster } from '../data/monster';
+import { dataMonster, KAWANAN, PERILAKU, type DataKuat, type DataMonster, type GerakanMonster, type IdMonster } from '../data/monster';
 import type { Titik } from './ruangan';
 import { suaraTerkeras, type SumberSuara, type Titik3 } from './suara';
 
@@ -97,6 +97,10 @@ export class Monster {
   tidur = false;
   /** Sisa waktu merapal mekanik. Selama itu ia diam. */
   sisaRapal = 0;
+  /** Boleh mulai menyerang. Gerombolan bergiliran, diatur `PengaturKawanan`. */
+  giliran = true;
+  /** Tempat menunggu giliran di sekeliling pemain, atau null untuk langsung mendekat. */
+  tempatKepung: Titik | null = null;
 
   /** Pemain yang jejaknya sedang hilang, beserta sisa waktunya. */
   private readonly lupa = new Map<number, number>();
@@ -120,6 +124,11 @@ export class Monster {
   private sejakDengar = Infinity;
   private dengarBeruntun = 0;
   private lamaLihat = 0;
+  /** Sisa waktu berdiri diam menyimak suara pertama. */
+  private sisaSimak = 0;
+  /** Arah lari sasaran terakhir, dalam meter per detik. */
+  private lariX = 0;
+  private lariZ = 0;
 
   constructor(
     readonly id: number,
@@ -257,7 +266,7 @@ export class Monster {
 
   /** Mengurangi sisa waktu semua efek yang menempel. */
   redakan(dt: number): void {
-    for (const k of ['sisaLambat', 'sisaBeku', 'sisaOleng', 'sisaTanda', 'kebalOleng', 'sisaPancing', 'sisaPulih', 'jedaDengar', 'sisaRapal'] as const) {
+    for (const k of ['sisaLambat', 'sisaBeku', 'sisaOleng', 'sisaTanda', 'kebalOleng', 'sisaPancing', 'sisaPulih', 'jedaDengar', 'sisaRapal', 'sisaSimak'] as const) {
       this[k] = Math.max(0, this[k] - dt);
     }
     if (this.sisaLambat <= 0) this.lambat = 0;
@@ -301,16 +310,19 @@ export class Monster {
     const petunjuk = terdengar ?? terlihat;
     if (this.keadaan === 'mengejar') {
       if (petunjuk) {
+        this.ingatArah(dt, petunjuk);
         this.hilang = 0;
         this.sasaranId = petunjuk.id;
         this.tujuan = { x: petunjuk.x, z: petunjuk.z };
       } else {
         this.hilang += dt;
-        if (this.hilang >= PERILAKU.lamaHilang) this.mulaiMencari(this.tujuan);
+        if (this.hilang >= PERILAKU.lamaHilang) this.mulaiMencari(this.dugaan(dunia));
       }
     } else if (petunjuk && (pasti || this.lamaLihat >= PERILAKU.lamaSekilas || (suaraBaru && this.dengarBeruntun >= 2))) {
       this.kejar(petunjuk);
     } else if (petunjuk && (suaraBaru || terlihat)) {
+      // Yang tenang membeku dulu dan menoleh ke arah suara, baru mendatanginya.
+      if (!terlihat && (this.keadaan === 'patroli' || this.keadaan === 'kembali')) this.sisaSimak = PERILAKU.lamaSimak;
       this.keadaan = 'curiga';
       this.sisa = PERILAKU.lamaCuriga;
       this.arahkan(petunjuk);
@@ -323,7 +335,31 @@ export class Monster {
     this.keadaan = 'mengejar';
     this.hilang = 0;
     this.sasaranId = t.id;
+    this.lariX = this.lariZ = 0;
     this.arahkan(t);
+  }
+
+  private ingatArah(dt: number, t: Titik & { id: number }): void {
+    if (t.id !== this.sasaranId || this.hilang > 0) {
+      this.lariX = this.lariZ = 0;
+      return;
+    }
+    const campur = Math.min(1, dt * 4);
+    this.lariX += ((t.x - this.tujuan.x) / dt - this.lariX) * campur;
+    this.lariZ += ((t.z - this.tujuan.z) / dt - this.lariZ) * campur;
+  }
+
+  /** Titik di depan arah lari pemain saat jejaknya hilang, sejauh masih lapang. */
+  private dugaan(dunia: LingkunganMonster): Titik {
+    const laju = Math.hypot(this.lariX, this.lariZ);
+    let sampai = this.tujuan;
+    if (laju < 1) return sampai;
+    for (let d = 1; d <= PERILAKU.jarakCegat; d++) {
+      const t = { x: this.tujuan.x + (this.lariX / laju) * d, z: this.tujuan.z + (this.lariZ / laju) * d };
+      if (!dunia.bebas(this, t)) break;
+      sampai = t;
+    }
+    return sampai;
   }
 
   private lanjutTanpaPetunjuk(dt: number, dunia: LingkunganMonster): void {
@@ -399,7 +435,7 @@ export class Monster {
       this.sisaPulih = g.pulih;
       return this.kenai(sasaran, g, g.sampai * 1.25);
     }
-    if (this.keadaan !== 'mengejar' || this.hilang > 0 || this.sisaPulih > 0 || !korban) return [];
+    if (this.keadaan !== 'mengejar' || this.hilang > 0 || this.sisaPulih > 0 || !korban || !this.giliran) return [];
     const pilih = this.data.gerakan.findIndex((g, i) => this.jeda[i]! <= 0 && (g.fase ?? 1) <= this.fase && jarak >= g.dari && jarak <= g.sampai);
     if (pilih >= 0) {
       const g = this.data.gerakan[pilih]!;
@@ -465,6 +501,8 @@ export class Monster {
 
   private jalan(dt: number, dunia: LingkunganMonster): void {
     this.umurJalur += dt;
+    if (this.keadaan === 'curiga' && this.sisaSimak > 0) return this.toleh(this.tujuan, dt);
+    if (this.keadaan === 'mengejar' && this.hilang <= 0 && this.tempatKepung) return this.mengepung(dt, this.tempatKepung, dunia);
     const jarakTujuan = Math.hypot(this.tujuan.x - this.x, this.tujuan.z - this.z);
     const jangkauan = Math.min(...this.data.gerakan.filter((g) => g.jenis === 'pukul').map((g) => g.sampai));
     if (jarakTujuan < (this.keadaan === 'mengejar' ? jangkauan * 0.6 : 0.3)) {
@@ -482,6 +520,16 @@ export class Monster {
     this.telusuri(dt, kecepatan);
   }
 
+  /** Mengitari pemain sambil terus menatapnya, sampai gilirannya menyerang. */
+  private mengepung(dt: number, ke: Titik, dunia: LingkunganMonster): void {
+    const jarak = Math.hypot(ke.x - this.x, ke.z - this.z);
+    if (jarak < 0.3) return this.toleh(this.tujuan, dt);
+    this.perbaruiJalur(ke, dunia);
+    const dekat = jarak < KAWANAN.jarakPelan;
+    const kecepatan = (dekat ? this.data.kecepatanCuriga : this.data.kecepatanKejar) * this.cepat * (1 - this.lambat) * (1 + (this.penguat?.cepat ?? 0));
+    this.telusuri(dt, kecepatan, dekat ? this.tujuan : undefined);
+  }
+
   private perbaruiJalur(ke: Titik, dunia: LingkunganMonster): void {
     if (this.umurJalur <= 0.4) return;
     const jalur = dunia.cariJalur(this, ke);
@@ -490,14 +538,16 @@ export class Monster {
     this.umurJalur = 0;
   }
 
-  private telusuri(dt: number, kecepatan: number): void {
+  /** `tatap` adalah titik yang dipandang selama berjalan. Tanpa itu ia menghadap ke arah jalannya. */
+  private telusuri(dt: number, kecepatan: number, tatap?: Titik): void {
+    if (tatap) this.toleh(tatap, dt);
     let sisa = kecepatan * dt;
     while (sisa > 0 && this.jalur.length) {
       const t = this.jalur[0]!;
       const dx = t.x - this.x;
       const dz = t.z - this.z;
       const d = Math.hypot(dx, dz);
-      if (d > 0.01) this.hadap(Math.atan2(-dx, -dz), dt);
+      if (d > 0.01 && !tatap) this.hadap(Math.atan2(-dx, -dz), dt);
       const maju = Math.min(d, sisa);
       if (d > 0.01) {
         this.x += (dx / d) * maju;

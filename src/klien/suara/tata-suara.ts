@@ -13,6 +13,7 @@ import { JEDA_SESEKALI, RUANG_JUDUL, RUANG_MARKAS, RUANG_WILAYAH, type RuangSuar
 import { dataSenjata } from '../../data/senjata';
 import { VOLUME } from '../../data/suara';
 import type { Tanda } from '../../data/tanda';
+import { RUPA_TEROR } from '../../data/teror';
 import type { JenisArea, JenisBahaya, JenisPeluru, Kejadian, TandaBos } from '../jaringan/kejadian';
 import { EFEK, type Potret } from '../jaringan/simulasi';
 import { Bengkel } from './bengkel';
@@ -77,6 +78,7 @@ interface JejakMonster {
   gerakan: number;
   waspada: boolean;
   jedaCuriga: number;
+  memburu: boolean;
 }
 
 interface JejakPemain {
@@ -125,6 +127,11 @@ export class TataSuara {
   /** Musik berhenti selama semua lilin padam. */
   private sisaPadam = 0;
   private sesekali = 12;
+  private jedaSergap = 0;
+  /** Sisa waktu semua bunyi latar dan musik hilang. */
+  private sisaSunyi = 0;
+  /** Langkah yang mengikuti dari belakang, sampai pemainnya menoleh. */
+  private pengikut: { sisa: number; jeda: number; putar: number } | null = null;
   private sisaTarung = 0;
   private sisaWaspada = 0;
   private jedaJantung = 0;
@@ -292,9 +299,50 @@ export class TataSuara {
       case 'pecah': return this.bunyikan(BUNYI_PECAH[k.jenis], { di: { x: k.x, y: 2, z: k.z } });
       case 'runtuh': return k.lama ? this.bunyikan('atapRuntuh', { tunda: k.lama }) : undefined;
       case 'kembar': return this.bunyikan('peluit', { laju: k.lama ? 0.7 : 1.15 });
+      case 'teror': return this.teror(k, saya);
       case 'kabar': return k.bunyi && this.bunyikan(k.bunyi);
       default: return;
     }
+  }
+
+  /** Langkah dan bisikan hanya terdengar oleh korbannya, jadi temannya bisa tidak percaya. */
+  private teror(k: Extract<Kejadian, { j: 'teror' }>, saya: boolean): void {
+    const t = this.telinga;
+    if (!t) return;
+    const di = { x: k.x, y: 1.4, z: k.z };
+    switch (k.jenis) {
+      case 'langkah':
+        if (saya) this.pengikut = { sisa: RUPA_TEROR.langkah.banyak, jeda: 0, putar: t.putar };
+        return;
+      case 'bisikan': {
+        const sisi = Math.random() < 0.5 ? -0.6 : 0.6;
+        return saya ? this.bunyikan('bisikTelinga', { di: { x: t.x + Math.cos(t.putar) * sisi, y: t.y, z: t.z - Math.sin(t.putar) * sisi } }) : undefined;
+      }
+      case 'sunyi':
+        this.sisaSunyi = k.lama;
+        this.bunyikan('sunyiMendadak');
+        for (const tunda of [2.4, 3.5, 4.6]) this.bunyikan('jantung', { tunda, kuat: 0.55, senyapTeks: true });
+        return;
+      case 'lentera': return this.bunyikan('apiMeredup');
+      case 'ketukan': return this.bunyikan('ketukanJauh', { di });
+      case 'sosok': return this.bunyikan('nadaSosok', { di });
+    }
+  }
+
+  private ikuti(dt: number, t: Pendengar): void {
+    const p = this.pengikut;
+    if (!p) return;
+    const menoleh = Math.abs(Math.atan2(Math.sin(t.putar - p.putar), Math.cos(t.putar - p.putar))) > 1.2;
+    if (menoleh || p.sisa <= 0) {
+      this.pengikut = null;
+      return;
+    }
+    if ((p.jeda -= dt) > 0) return;
+    const { jarak, jeda } = RUPA_TEROR.langkah;
+    p.jeda = jeda * acak(0.9, 1.1);
+    p.sisa--;
+    const d = jarak * (0.55 + 0.12 * p.sisa);
+    this.bunyikan('langkahIkut', { di: { x: t.x + Math.sin(t.putar) * d, y: 0.1, z: t.z + Math.cos(t.putar) * d } });
   }
 
   private letakPemain(id: number): Titik3 | null {
@@ -345,16 +393,21 @@ export class TataSuara {
   gerak(k: KeadaanSuara): void {
     this.waktu += k.dt;
     this.sisaPadam = Math.max(0, this.sisaPadam - k.dt);
+    this.sisaSunyi = Math.max(0, this.sisaSunyi - k.dt);
+    this.jedaSergap -= k.dt;
     this.telinga = k.telinga;
     this.idSaya = k.idSaya;
     this.melayang = adalahHantu(k.tim?.pemain[k.idSaya]);
     const cutscene = k.tim?.adegan;
     if (k.telinga) {
       this.langkahPemain(k);
+      this.ikuti(k.dt, k.telinga);
       if (!cutscene) this.gerakMonster(k);
       this.tubuh(k);
     } else {
       this.monster.clear();
+      this.pengikut = null;
+      this.sisaSunyi = 0;
       this.pemain.clear();
       this.timLalu = this.tim = null;
     }
@@ -383,7 +436,7 @@ export class TataSuara {
       }
       const b = BUNYI_MONSTER[m.jenis];
       let j = this.monster.get(m.id);
-      if (!j) this.monster.set(m.id, (j = { jenis: m.jenis, x: m.x, z: m.z, tempuh: 0, khas: acak(0.3, 2), gerakan: 0, waspada: false, jedaCuriga: 0 }));
+      if (!j) this.monster.set(m.id, (j = { jenis: m.jenis, x: m.x, z: m.z, tempuh: 0, khas: acak(0.3, 2), gerakan: 0, waspada: false, jedaCuriga: 0, memburu: false }));
       const maju = Math.hypot(m.x - j.x, m.z - j.z);
       Object.assign(j, { x: m.x, z: m.z });
       if (!b || m.efek & EFEK.tidur) continue;
@@ -391,6 +444,13 @@ export class TataSuara {
       const d = jarak(di, t);
       const siaga = m.keadaan === 'curiga' || m.keadaan === 'mencari' || m.keadaan === 'mengejar';
       j.jedaCuriga -= k.dt;
+      const memburu = m.keadaan === 'mengejar';
+      if (memburu && !j.memburu && this.jedaSergap <= 0 && !adalahBos(m.jenis) && dataMonster(m.jenis).kecepatanKejar) {
+        this.jedaSergap = ATURAN_BUNYI.jedaSergap;
+        j.jedaCuriga = 10;
+        this.bunyikan('sergap', { di, laju: b.laju });
+      }
+      j.memburu = memburu;
       if (siaga && !j.waspada && j.jedaCuriga <= 0 && dataMonster(m.jenis).kecepatanKejar) {
         j.jedaCuriga = 10;
         if (!adalahBos(m.jenis)) this.bunyikan('curiga', { di });
@@ -487,10 +547,10 @@ export class TataSuara {
     j.efek.gain.setTargetAtTime(this.aturan.efek, kini, 0.1);
     if (this.latar) {
       const dekat = this.latar.jenis !== 'apiUnggun' ? 1 : k.api && k.telinga ? Math.max(0.12, 1 - Math.hypot(k.api.x - k.telinga.x, k.api.z - k.telinga.z) / 18) : 0.12;
-      this.latar.penguat.gain.setTargetAtTime(0.32 * dekat * dekat, kini, 0.3);
+      this.latar.penguat.gain.setTargetAtTime(this.sisaSunyi > 0 ? 0 : 0.32 * dekat * dekat, kini, 0.3);
     }
     if (!k.telinga || k.tim?.adegan) return;
-    this.sesekali -= k.dt;
+    if (this.sisaSunyi <= 0) this.sesekali -= k.dt;
     if (this.sesekali > 0) return;
     this.sesekali = acak(...JEDA_SESEKALI);
     const sudut = Math.random() * Math.PI * 2;
@@ -534,7 +594,7 @@ export class TataSuara {
       ? { tenang: 0, waspada: 0, bertarung: 0, bos: 0.7 }
       : { tenang: this.sisaTarung > 0 ? 0.3 : 1, waspada: this.sisaTarung > 0 ? 0 : this.sisaWaspada > 0 ? 0.8 : 0, bertarung: this.sisaTarung > 0 ? 0.6 : 0, bos: 0 });
     // Voice selalu paling utama.
-    const hening = this.hening || this.sisaPadam > 0;
+    const hening = this.hening || this.sisaPadam > 0 || this.sisaSunyi > 0;
     const bicara = k.bicara >= VOLUME.ambang || dunia?.pemain.some((p) => p.id !== k.idSaya && p.volume >= VOLUME.ambang);
     j.musik.gain.setTargetAtTime(this.aturan.musik * (hening ? 0 : bicara ? ATURAN_BUNYI.musikSaatBicara : 1), konteksAudio().currentTime, bicara || hening ? 0.12 : 0.9);
   }

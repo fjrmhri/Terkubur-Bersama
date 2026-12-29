@@ -72,6 +72,7 @@ export const BUNYI = {
   langkahTelinga: { jauh: 14, kuat: 0.3 },
   serangTelinga: { jauh: 24, kuat: 0.65, teks: 'Si Telinga menerkam', kejut: true },
   curiga: { jauh: 20, kuat: 0.4, teks: 'Sesuatu mendengarmu' },
+  sergap: { jauh: 26, kuat: 0.6, teks: 'Monster menemukan mangsanya', kejut: true },
   matiKecil: { jauh: 20, kuat: 0.45 },
   matiBesar: { jauh: 32, kuat: 0.65 },
   // Bos
@@ -134,6 +135,13 @@ export const BUNYI = {
   langkahRaja: { jauh: 34, kuat: 0.55 },
   sekopAyun: { jauh: 34, kuat: 0.7, teks: 'Sekop diangkat' },
   dindingGeser: { jauh: 80, kuat: 0.8, teks: 'Dinding bergeser. Ruangannya berubah' },
+  // Kejadian ganjil saat sepi
+  langkahIkut: { jauh: 12, kuat: 0.5, teks: 'Langkah di belakangmu' },
+  bisikTelinga: { jauh: 6, kuat: 0.5, teks: 'Sesuatu berbisik di telingamu' },
+  sunyiMendadak: { kuat: 0.35, teks: 'Semuanya mendadak sunyi' },
+  apiMeredup: { kuat: 0.4, teks: 'Semua api meredup' },
+  ketukanJauh: { jauh: 26, kuat: 0.6, teks: 'Ada yang mengetuk dari sebelah sana' },
+  nadaSosok: { jauh: 30, kuat: 0.3 },
   // Suasana sesekali
   detakRaja: { jauh: 60, kuat: 0.3 },
   genderangJauh: { jauh: 60, kuat: 0.22 },
@@ -201,6 +209,8 @@ export const BUNYI_MONSTER: Partial<Record<IdMonster, BunyiMonster>> = {
 export const ATURAN_BUNYI = {
   /** Bunyi terbanyak pada saat yang sama. */
   serentak: 26,
+  /** Bunyi sergapan paling sering sekali dalam sekian detik, supaya gerombolan tidak bersahutan. */
+  jedaSergap: 6,
   /** Pengali bunyi mendadak kalau suara mengejutkan dimatikan. */
   kejutLembut: 0.3,
   /** Volume musik selama ada yang berbicara. */

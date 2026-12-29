@@ -6,6 +6,7 @@ import { RESEP_BIARA } from './resep-biara';
 import { RESEP_KOTA } from './resep-kota';
 import { RESEP_TAKHTA } from './resep-takhta';
 import { RESEP_TAMBANG } from './resep-tambang';
+import { RESEP_TEROR } from './resep-teror';
 import {
   amplop, buat, campur, denting, derak, derau, gergaji, goyah, jenuh, LAJU, nada, petik, pudar, rapikan, rongga, saring, sinus, ulangi, type Gelombang,
 } from './sintesis';
@@ -99,6 +100,7 @@ export const RESEP: Record<IdBunyi, () => Gelombang> = {
   ...RESEP_TAMBANG,
   ...RESEP_KOTA,
   ...RESEP_TAKHTA,
+  ...RESEP_TEROR,
 };
 
 export type IdLatar = NonNullable<RuangSuara['latar']>;

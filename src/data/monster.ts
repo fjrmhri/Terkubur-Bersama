@@ -365,6 +365,25 @@ export const PERILAKU = {
   jedaPatroli: 1.5,
   jedaPeriksa: 2,
   radiusPeriksa: 3.5,
+  /** Berdiri diam menyimak suara pertama sebelum mendatanginya. */
+  lamaSimak: 1.1,
+  /** Sejauh ini monster menebak ke mana pemain lari setelah jejaknya hilang, dalam meter. */
+  jarakCegat: 5,
+};
+
+/** Kerja sama monster kecil dan sedang. Elite dan bos tidak pernah menunggu giliran. */
+export const KAWANAN = {
+  /** Penyerang bersamaan terhadap satu pemain. Sisanya mengepung sambil menunggu. */
+  penyerang: 2,
+  /** Jarak menunggu dari pemain, dan jarak mulai ikut mengepung. */
+  jarak: 3.4,
+  mulai: 12,
+  /** Tempat menunggu selalu digeser sejauh ini dari sudutnya sekarang, dalam radian, jadi mereka terus beringsut memutar. */
+  putar: 0.3,
+  /** Sedekat ini dari tempatnya, ia melangkah pelan sambil menatap pemain. */
+  jarakPelan: 2.2,
+  /** Yang pertama melihat pemain memanggil kawan seruangan sejauh ini, setelah `ancang` detik. */
+  panggil: { r: 9, ancang: 0.7, jeda: 12 },
 };
 
 /** Memanggil monster lain. `banyak` menurut jumlah pemain yang berdiri. */

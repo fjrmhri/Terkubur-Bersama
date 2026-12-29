@@ -38,6 +38,7 @@ import type { IdKostum } from '../../data/hadiah';
 import { dataMonster } from '../../data/monster';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { VOLUME } from '../../data/suara';
+import { RUPA_TEROR } from '../../data/teror';
 import type { KeadaanGambar } from '../antarmuka/panel-fps';
 import type { Kejadian } from '../jaringan/kejadian';
 import { EFEK as EFEK_MONSTER, type Potret, type PotretMonster } from '../jaringan/simulasi';
@@ -68,6 +69,7 @@ import { RupaMeja } from './rupa-meja';
 import { aturDarah, majukanTanda } from './efek-tanda';
 import { RupaSemuaObjek } from './rupa-objek';
 import { BAHAN_API, RupaRuangan, type SumberCahaya } from './rupa-ruangan';
+import { RupaSosok } from './rupa-sosok';
 import { RupaTangan, type KeadaanTangan } from './rupa-tangan';
 import { SUASANA, type Tema } from './tema';
 import { PENGATURAN_AWAL, type Pengaturan } from '../../data/pengaturan';
@@ -194,6 +196,12 @@ export class Adegan {
   /** Sisa waktu semua nyala api padam, dan seberapa redup dunia saat ini. */
   private sisaPadam = 0;
   private redup = 1;
+  /** Semua api meredup sebentar saat dungeon terasa sepi. */
+  private kedip: { umur: number; lama: number } | null = null;
+  /** Seberapa gemetar lentera sendiri karena monster yang waspada di dekatnya, 0 sampai 1. */
+  private gentar = 0;
+  /** Hanya ada di dungeon. */
+  private sosok: RupaSosok | null = null;
   /** Ratu sedang menjadi abu: pandangan menyempit dan semua lentera teman padam. */
   private abu: { umur: number; ancang: number; lama: number } | null = null;
   private lentera = 1;
@@ -336,6 +344,10 @@ export class Adegan {
     this.bersihkan();
     this.lampu.kosongkan();
     this.sisaPadam = 0;
+    this.kedip = null;
+    this.sosok?.lepas();
+    this.sosok = ruangan.bagian.length && !ruangan.markas ? new RupaSosok() : null;
+    if (this.sosok) this.adegan.add(this.sosok.grup);
     this.ketajaman.tunda();
     this.bingkaiKe = 0;
     this.ruangan = ruangan;
@@ -379,6 +391,10 @@ export class Adegan {
     else if (k.j === 'salin') {
       if (!k.lama) this.abu = null;
       else if (k.ancang) this.abu = { umur: 0, ancang: k.ancang, lama: k.lama };
+    }
+    if (k.j === 'teror') {
+      if (k.jenis === 'lentera') this.kedip = { umur: 0, lama: k.lama };
+      else if (k.jenis === 'sosok') this.sosok?.muncul(k.x, k.z, k.lama, this.kabut.color);
     }
     if (k.j === 'kena') {
       this.monster.get(k.m)?.kena();
@@ -583,7 +599,9 @@ export class Adegan {
     for (const p of teman) this.gerakTeman(p, dt, batas);
     this.markas?.gerak(this.waktu, dunia?.pemain ?? [], this.kamera.position);
     this.gerakMonster(dt, dunia, anggota, batas);
+    this.aturGentar(dt, saya, dunia);
     this.gerakKamera(dt, saya, milik?.terang ?? 0);
+    this.sosok?.gerak(dt, this.waktu, this.kamera.position, saya.putar);
     this.majukanKamera(dt);
     if (this.rupaRuangan.tema.hiasan === 'tambang') this.embunkanNapas(dt, saya, teman, dunia);
     this.meja.gerak(dt, this.waktu, this.dilihat, this.kamera.position, this.efek.pendar);
@@ -814,7 +832,18 @@ export class Adegan {
     this.hantu = p.hantu;
     this.cahayaSaya.color.set(p.hantu ? CAHAYA_HANTU : CAHAYA_LENTERA);
     this.tangan.gerak(dt, this.waktu, this.fase, ayun, p.angguk, p, p.putar);
-    this.cahayaSaya.intensity = (terang ? 22 : 10) * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19));
+    this.cahayaSaya.intensity = (terang ? 22 : 10) * (0.92 + 0.05 * Math.sin(this.waktu * 7.9) + 0.03 * Math.sin(this.waktu * 19)) * (1 - this.gentar * RUPA_TEROR.gentar.kuat * this.aturan.kilatan * (0.5 + 0.3 * Math.sin(this.waktu * 11) + 0.2 * Math.sin(this.waktu * 17)));
+  }
+
+  /** Penyamar tidak ikut dihitung, supaya lentera tidak membocorkannya. */
+  private aturGentar(dt: number, saya: PandanganSaya, dunia: Potret | null): void {
+    const { jarak } = RUPA_TEROR.gentar;
+    let kuat = 0;
+    for (const m of dunia?.monster ?? []) {
+      if (m.keadaan === 'patroli' || m.keadaan === 'kembali' || m.efek & (EFEK_MONSTER.tidur | EFEK_MONSTER.menyamar)) continue;
+      kuat = Math.max(kuat, 1 - Math.hypot(m.x - saya.x, m.z - saya.z) / jarak);
+    }
+    this.gentar += (kuat - this.gentar) * Math.min(1, dt * 3);
   }
 
   private selaraskan(id: number[], anggota: readonly Anggota[]): void {
@@ -851,10 +880,19 @@ export class Adegan {
 
   /** Saat Kepala Biara memadamkan lilin, semua cahaya nyaris hilang sampai lilinnya menyala lagi. */
   private aturPadam(dt: number): void {
+    const { redupLentera, kedip } = RUPA_TEROR;
+    let api = 1;
+    if (this.kedip) {
+      this.kedip.umur += dt;
+      const u = this.kedip.umur / this.kedip.lama;
+      if (u >= 1) this.kedip = null;
+      // Tanpa kilatan cahaya, apinya hanya meredup pelan.
+      else api = 1 - (1 - redupLentera) * Math.sin(Math.PI * u) * (0.6 + 0.4 * this.aturan.kilatan * Math.sin(this.kedip.umur * Math.PI * 2 * kedip));
+    }
     this.sisaPadam = Math.max(0, this.sisaPadam - dt);
     const padam = this.sisaPadam > 0;
     this.rupaRuangan.padam = padam;
-    this.redup += ((padam ? REDUP_PADAM : 1) - this.redup) * Math.min(1, dt * (padam ? 7 : 2.5));
+    this.redup += ((padam ? REDUP_PADAM : api) - this.redup) * Math.min(1, dt * (padam || api < 1 ? 7 : 2.5));
     this.cahayaSaya.intensity *= this.redup;
     BAHAN_API.color.setScalar(this.redup);
     this.langit.intensity = this.terangLangit * (0.35 + 0.65 * this.redup);

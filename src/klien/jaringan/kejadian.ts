@@ -4,6 +4,7 @@ import type { Debuff } from '../../data/debuff';
 import type { Isyarat } from '../../data/isyarat';
 import type { LapisMonster } from '../../data/monster';
 import type { JenisSenjata } from '../../data/senjata';
+import type { JenisTeror } from '../../data/teror';
 
 export type JenisPeluru = 'panah' | 'bola' | 'tanda' | 'cahaya' | 'kapak';
 export type JenisArea = 'api' | 'panah' | 'cahaya' | 'ledakan' | 'doa' | 'irama' | 'pancingan' | 'perisai' | 'uap' | 'jeritan' | 'umpan' | 'tunjuk' | 'racun' | 'asap';
@@ -55,4 +56,6 @@ export type Kejadian =
   | { j: 'terbongkar'; m: number; x: number; z: number }
   /** Lapisan pelindung monster pecah. */
   | { j: 'pecah'; m: number; jenis: LapisMonster['jenis']; x: number; z: number }
+  /** Kejadian ganjil saat sepi. `id` adalah pemain yang diganggu. */
+  | { j: 'teror'; jenis: JenisTeror; id: number; x: number; z: number; lama: number }
   | { j: 'petir'; dari: [number, number, number]; ke: [number, number, number] };
