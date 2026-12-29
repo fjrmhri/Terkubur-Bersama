@@ -31,17 +31,16 @@ jobs:
       - run: npm run uji
       - run: npm run bangun
 
-  # Hanya uji yang stabil tanpa kartu grafis. Uji lain di skrip uji:browser dijalankan di laptop.
+  # Hanya uji yang stabil di mesin GitHub. Uji lain di skrip uji:browser dijalankan sendiri sebelum commit.
   browser:
-    name: Browser (${{ matrix.uji }}, ${{ matrix.putaran }})
+    name: Browser (${{ matrix.uji }})
     needs: dasar
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        uji: [kode-tim, sambung-ulang, empat-tab, markas, ekspedisi, armor, menu, ruangan, rilis]
-        putaran: [1, 2, 3, 4, 5]
+        uji: [kode-tim, sambung-ulang, armor, menu, ruangan, rilis]
     env:
       CHROME_PATH: /usr/bin/google-chrome
     steps:
@@ -58,7 +57,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: gambar-${{ matrix.uji }}-${{ matrix.putaran }}
+          name: gambar-${{ matrix.uji }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7

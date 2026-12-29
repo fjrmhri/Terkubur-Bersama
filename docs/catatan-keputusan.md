@@ -538,7 +538,9 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 
 ## Pemeriksaan otomatis di GitHub
 
-- `.github/workflows/pemeriksaan.yml` berjalan di setiap pull request: `periksa`, `uji`, `bangun`, lalu semua uji browser. Tidak ada pemasangan ke Cloudflare dan tidak ada rahasia.
-- Setiap uji browser memakai mesin sendiri, supaya uji yang mengukur waktu tidak berebut CPU. Daftarnya dibaca dari skrip `uji:browser` di `package.json`, jadi uji baru cukup ditambahkan di sana.
-- Kalau uji browser gagal, screenshot-nya disimpan 7 hari sebagai artifact.
+- `.github/workflows/pemeriksaan.yml` berjalan di setiap pull request: `periksa`, `uji`, `bangun`, lalu enam uji browser. Tidak ada pemasangan ke Cloudflare dan tidak ada rahasia.
+- Uji browser yang ikut: `kode-tim`, `sambung-ulang`, `armor`, `menu`, `ruangan`, dan `rilis`. Semuanya lolos enam kali dari enam kali jalan di mesin GitHub.
+- Sepuluh uji lain tidak ikut, karena mesin GitHub menggambar jauh lebih lambat dan batas waktunya terlewati. `empat-tab`, `markas`, dan `ekspedisi` kadang gagal; `tempur`, `risiko`, `tamat`, `bangunan`, `simpanan`, `gerak-halus`, dan `performa` gagal di percobaan pertama. Semuanya tetap dijalankan dengan `npm run uji:browser` sebelum commit.
+- Uji browser baru perlu ditambahkan ke daftar di workflow kalau sudah terbukti stabil di sana.
+- Setiap uji browser memakai mesin sendiri. Kalau gagal, screenshot-nya disimpan 7 hari sebagai artifact.
 - `npm run seimbang` tidak ikut dijalankan, karena itu alat ukur untuk penyetelan, bukan syarat commit (ASUMSI).
