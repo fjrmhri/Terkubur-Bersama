@@ -73,5 +73,7 @@ PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32.
 
 ## 5. Merilis
 
+Urutan, isian halaman, teks, dan cara membuat gambarnya ada di `docs/halaman-itch.md`.
+
 - [ ] Unggah ZIP rilis ke itch.io.
 - [ ] Tandai halaman itch.io sebagai konten dewasa.

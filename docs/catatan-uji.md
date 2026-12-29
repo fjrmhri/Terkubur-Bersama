@@ -44,15 +44,15 @@ Server dan ZIP harus dari versi yang sama, jadi lakukan keduanya setiap kali ada
 2. Buat ZIP rilis. Alamatnya wajib diisi dan harus `https://`.
 
    ```bat
-   set VITE_ALAMAT_SERVER=https://alamat-permainan.workers.dev
+   set VITE_ALAMAT_SERVER=https://terkubur-bersama.fjrmhri.workers.dev
    ```
 
    ```bat
    npm run zip-rilis
    ```
 
-3. Unggah `dist/rilis-itch.zip` ke halaman itch.io, centang "This file will be played in the browser", dan pilih ukuran bingkai minimal 1280 × 720 dengan tombol layar penuh.
-4. Tandai halamannya sebagai konten dewasa, karena permainan ini untuk 21 tahun ke atas.
+3. Unggah `dist/rilis-itch.zip` ke halaman itch.io, centang "This file will be played in the browser", dan pilih "Click to launch in fullscreen".
+4. Tandai halamannya sebagai konten dewasa, karena permainan ini untuk 21 tahun ke atas. Isian halaman yang lain, teks, dan gambarnya ada di `docs/halaman-itch.md`.
 
 Perintah `zip-rilis` memeriksa sendiri batas itch.io dan gagal kalau terlampaui. Ukuran sekarang 18 berkas, 5,8 MB, dan ZIP-nya 2,2 MB.
 
