@@ -58,6 +58,7 @@ import { JANGKAU_LENTERA, RupaPemain, WARNA_PEMAIN } from './rupa-pemain';
 import { HujanAbu } from './hujan-abu';
 import { EFEK_LAYAR, GRAFIK, KETAJAMAN, MENDEKAT, UDARA_API, LAMPU_DUNIA, LAMPU_TETAP, PERSIAPAN, PILIH_OTOMATIS, type Mutu, type PilihanGrafik } from '../../data/tampilan';
 import { BayanganKaki, type JejakKaki } from './bayangan-kaki';
+import { bingkai, cicil, tuntaskan, type Cicilan } from '../cicil';
 import { tunggu } from '../tunggu';
 import { etalase } from './etalase';
 import { JalurGambar, sebelumNada } from './jalur-gambar';
@@ -88,6 +89,8 @@ const JARAK_LENTERA = 17;
 const CAHAYA_LENTERA = 0xffb062;
 const CAHAYA_HANTU = 0x9cc4e0;
 const LAPIS_MONSTER = 1;
+/** Benda yang sedang dikirim ke kartu grafis di balik layar gelap. */
+const LAPIS_SIAP = 2;
 /** Hanya tergambar di belakang benda lain. */
 const SILUET = new MeshBasicMaterial({ color: 0xa9d2ea, transparent: true, opacity: 0.4, depthFunc: GreaterDepth, depthWrite: false, fog: false, toneMapped: false });
 // Kedalamannya dimajukan satu meter, supaya anggota tubuh yang saling menutupi tidak ikut menyala.
@@ -209,6 +212,8 @@ export class Adegan {
   private persiapan = 0;
   /** Dunia sedang disiapkan di balik layar gelap, jadi belum digambar. */
   private menyiapkan = false;
+  /** Layar gelap tertutup dan tempat berikutnya belum terpasang. Dunia lama tidak perlu digambar atau digerakkan. */
+  tertutup = false;
   /** Monster dan Peniru yang boleh dibentuk di bingkai ini. Gerombolan yang datang bersamaan dibentuk bergantian, supaya tidak ada bingkai yang tersendat. */
   private jatahRupa = 0;
   private idSaya = 0;
@@ -240,8 +245,12 @@ export class Adegan {
     this.adegan.add(etalase());
     this.cahayaSaya.position.set(-0.3, 0.05, -0.35);
     this.adegan.add(this.lampu.grup, this.efek.grup, this.meja.grup, this.langitMalam.mesh, this.kamera, this.debu, this.hujan.titik, this.kaki.mesh, this.bulan, this.bulan.target, this.langit);
-    // Jumlah lampu harus sama saat siluet digambar, supaya shader tidak diperiksa ulang setiap bingkai.
-    this.adegan.traverse((o) => (o as Light).isLight && o.layers.enable(LAPIS_MONSTER));
+    // Jumlah lampu harus sama saat siluet dan persiapan digambar, supaya shader tidak diperiksa ulang setiap bingkai.
+    this.adegan.traverse((o) => {
+      if (!(o as Light).isLight) return;
+      o.layers.enable(LAPIS_MONSTER);
+      o.layers.enable(LAPIS_SIAP);
+    });
     this.kameraAdegan = new KameraAdegan(this.adegan, this.kamera, (k) => this.efek.terima(k, this.aturan));
     this.efek.tandaDari = (id) => this.tim?.pemain[id]?.senjata?.tanda ?? null;
     this.efek.onLetus = (x, z, r) => {
@@ -331,10 +340,45 @@ export class Adegan {
     return perkiraan('tinggi') < PILIH_OTOMATIS.jatah ? 'tinggi' : perkiraan('sedang') < PILIH_OTOMATIS.jatah ? 'sedang' : 'rendah';
   }
 
-  /** Mengganti seluruh isi dunia dengan tempat baru. */
-  pasang(ruangan: Ruangan): void {
+  /** Layar gelap mulai tertutup. Persiapan tempat sebelumnya dibatalkan. */
+  tutup(): void {
     this.persiapan++;
-    this.menyiapkan = false;
+    this.tertutup = true;
+  }
+
+  /** Mengganti seluruh isi dunia dengan tempat baru sekarang juga. */
+  pasang(ruangan: Ruangan): void {
+    const { rupa, objek, kerja } = this.rancang(ruangan);
+    tuntaskan(kerja);
+    this.ganti(ruangan, rupa, objek);
+  }
+
+  /** Seperti `pasang`, tetapi dicicil supaya jaringan dan simulasi tetap berjalan. Mengembalikan false kalau dibatalkan. */
+  async bangun(ruangan: Ruangan): Promise<boolean> {
+    this.tutup();
+    const ke = this.persiapan;
+    const { rupa, objek, kerja } = this.rancang(ruangan);
+    if (!(await cicil(kerja, () => ke === this.persiapan))) {
+      rupa.lepas();
+      objek.lepas();
+      return false;
+    }
+    this.ganti(ruangan, rupa, objek);
+    return true;
+  }
+
+  private rancang(ruangan: Ruangan): { rupa: RupaRuangan; objek: RupaSemuaObjek; kerja: Cicilan } {
+    const rupa = new RupaRuangan(ruangan);
+    const objek = new RupaSemuaObjek(ruangan, rupa.tema);
+    return { rupa, objek, kerja: (function* () {
+      yield* rupa.susun();
+      yield* objek.susun();
+    })() };
+  }
+
+  private ganti(ruangan: Ruangan, rupa: RupaRuangan, objek: RupaSemuaObjek): void {
+    this.persiapan++;
+    this.menyiapkan = this.tertutup = false;
     this.dekatiBangunan(null, true);
     this.rupaRuangan?.lepas();
     this.rupaObjek?.lepas();
@@ -350,11 +394,11 @@ export class Adegan {
     this.ketajaman.tunda();
     this.bingkaiKe = 0;
     this.ruangan = ruangan;
-    this.rupaRuangan = new RupaRuangan(ruangan);
+    this.rupaRuangan = rupa;
     this.rupaRuangan.aturKabut(this.grafik.kabut);
     this.rupaRuangan.aturRincian(this.grafik.permukaan > 1);
     const { tema } = this.rupaRuangan;
-    this.rupaObjek = new RupaSemuaObjek(ruangan, tema);
+    this.rupaObjek = objek;
     this.hujan.atur(tema.hujan);
     this.warnaKabut.set(tema.kabut);
     this.kabut.density = this.pekat = tema.pekat;
@@ -920,13 +964,22 @@ export class Adegan {
     this.menyiapkan = true;
     await tunggu(PERSIAPAN.tungguMonster);
     if (ke === this.persiapan) await Promise.race([this.jalur.susunShader(this.adegan, this.kamera), tunggu(PERSIAPAN.maks)]);
+    const semua: Object3D[] = [];
+    this.adegan.traverse((o) => (o as Mesh).geometry && semua.push(o));
+    for (let i = 0; i < semua.length; i += PERSIAPAN.bendaPerBingkai) {
+      if (ke !== this.persiapan) return;
+      this.hangatkan(semua.slice(i, i + PERSIAPAN.bendaPerBingkai));
+      await bingkai();
+    }
     if (ke !== this.persiapan) return;
     this.menyiapkan = false;
-    this.gambarSemua();
+    // Layar baru dibuka setelah dunianya tergambar utuh.
+    await bingkai();
+    await bingkai();
   }
 
-  /** Menggambar satu kali tanpa melewatkan yang tersembunyi atau di luar pandangan. */
-  private gambarSemua(): void {
+  /** Menggambar sebagian benda satu kali, termasuk yang tersembunyi atau di luar pandangan. */
+  private hangatkan(benda: readonly Object3D[]): void {
     const tersembunyi: Object3D[] = [];
     const terpotong: Object3D[] = [];
     this.adegan.traverse((o) => {
@@ -937,8 +990,12 @@ export class Adegan {
     });
     for (const o of tersembunyi) o.visible = true;
     for (const o of terpotong) o.frustumCulled = false;
+    for (const o of benda) o.layers.enable(LAPIS_SIAP);
+    this.kamera.layers.set(LAPIS_SIAP);
     this.penggambar.shadowMap.needsUpdate = true;
-    this.jalur.gambar(this.adegan, this.kamera, this.lampu.cahaya, this.waktu, null);
+    this.jalur.hangatkan(this.adegan, this.kamera);
+    this.kamera.layers.set(0);
+    for (const o of benda) o.layers.disable(LAPIS_SIAP);
     for (const o of tersembunyi) o.visible = false;
     for (const o of terpotong) o.frustumCulled = true;
   }

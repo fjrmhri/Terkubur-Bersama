@@ -1053,7 +1053,8 @@ Satu pemain menjadi host yang menjalankan monster dan menghitung hasil pertarung
 - Langkah gerak dihitung di setiap bingkai layar, memakai waktu bingkai itu. Pewaktu di Web Worker hanya menggantikannya saat tab tidak terlihat.
 - Hasil host tidak boleh menggeser langkah yang sedang ditampilkan. Selisihnya dihapus perlahan.
 - Letak teman dibaca menurut jam masukannya sendiri, karena satu langkah simulasi memakai satu atau dua masukan.
-- Selama layar gelap, semua shader disusun dan semua bentuk dikirim ke kartu grafis. Layar gelap ditahan paling lama 6 detik (ASUMSI).
+- Selama layar gelap, semua shader disusun dan semua bentuk dikirim ke kartu grafis. Penyusunan shader ditunggu paling lama 6 detik (ASUMSI).
+- Selama itu jaringan dan simulasi tetap berjalan: bangunan dihitung sedikit demi sedikit, dan bentuknya dikirim beberapa benda setiap bingkai.
 - Berjalan lurus dengan laju tetap, kurang dari 5 persen bingkai boleh menyimpang lebih dari seperempat lajunya.
 
 ### Aturan room

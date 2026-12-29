@@ -89,6 +89,8 @@ let tawaran: Barang | null = null;
 let dilihat: Objek | null = null;
 /** Tempat yang sudah digambar. */
 let tempatKini: Ruangan = RUANGAN_UJI;
+/** Tempat yang sedang dibangun di balik layar gelap. */
+let tempatTujuan: Ruangan | null = null;
 /** Ajakan pertama berbeda dari ajakan setelah layar bangunan ditutup. */
 let sudahBangun = false;
 /** Pengali voice sendiri dari perlengkapan, sama seperti hitungan host. */
@@ -256,24 +258,28 @@ function pindahTempat(): void {
   const s = sesi;
   if (!s?.prediksi) return;
   const menunggu = (s.tim?.tempat.jenis ?? 'uji') === 'uji' && !s.ruanganUji;
-  if (!menunggu && tempatKini === s.ruangan) return;
+  if (!menunggu && (tempatTujuan ?? tempatKini) === s.ruangan) return;
   const simpul = s.tim && simpulKini(s.tim);
   tirai.firstElementChild!.textContent = simpul ? LOKASI[simpul.jenis].nama : s.tim?.tempat.jenis === 'markas' ? 'Markas' : '';
   tirai.hidden = false;
   tirai.classList.remove('terbuka');
+  adegan.tutup();
+  tempatTujuan = menunggu ? null : s.ruangan;
   if (menunggu) return;
+  const tempat = s.ruangan;
   // Satu bingkai dulu supaya layar gelapnya sempat tampil sebelum bangunan dihitung.
-  requestAnimationFrame(() => setTimeout(() => {
-    if (sesi !== s || tempatKini === s.ruangan) return;
-    const tempat = (tempatKini = s.ruangan);
+  requestAnimationFrame(() => setTimeout(async () => {
+    if (sesi !== s || tempatTujuan !== tempat) return;
     ringankan();
-    adegan.pasang(tempat);
+    if (!(await adegan.bangun(tempat))) return;
+    tempatKini = tempat;
+    tempatTujuan = null;
     if (s.bangunan) adegan.markas?.atur({ semua: [...s.bangunan.semua.values()] });
     kendali.putar = s.ruangan.arahMuncul;
     kendali.angguk = 0;
     s.onTim();
     void Promise.all([adegan.siapkan(), tunggu(PERSIAPAN.gelapMin)]).then(() => {
-      if (sesi !== s || tempatKini !== tempat) return;
+      if (sesi !== s || tempatKini !== tempat || tempatTujuan) return;
       tirai.classList.add('terbuka');
       setTimeout(() => (tirai.hidden = tirai.classList.contains('terbuka')), 900);
     });
@@ -291,7 +297,8 @@ function keluar(): void {
   tirai.hidden = true;
   main.bunyi.kosongkan();
   main.asalLuka.kosongkan();
-  if (tempatKini !== RUANGAN_UJI) adegan.pasang((tempatKini = RUANGAN_UJI));
+  tempatTujuan = null;
+  if (tempatKini !== RUANGAN_UJI || adegan.tertutup) adegan.pasang((tempatKini = RUANGAN_UJI));
   adegan.aturLilin(1);
   document.exitPointerLock();
   tampilkan(judul);
@@ -597,8 +604,8 @@ function gambar(kini: number): void {
   kendali.kepekaan = setelan.pengaturan.kepekaan * (membidik ? 0.6 : 1);
   const cutscene = sesi.tim?.adegan;
   if (cutscene) layarAdegan.gerak(dunia?.waktu ?? 0);
-  if (cutscene && layarAdegan.menutupi) {
-    // Cerita di perkamen menutupi dunia, jadi dunia tidak digambar.
+  if (adegan.tertutup || (cutscene && layarAdegan.menutupi)) {
+    // Layar gelap atau cerita di perkamen menutupi dunia, jadi dunia tidak digambar.
   } else if (cutscene && cutscene.jenis !== 'kalah' && tempatKini === sesi.ruangan) adegan.gambarAdegan(dt, cutscene, sesi.tim!, dunia, sesi.anggota);
   else {
     adegan.dilihat = tawaran?.n ?? null;
@@ -628,8 +635,9 @@ function gambar(kini: number): void {
   const tumbang = !!saya && (saya.jatuh || saya.hantu);
   const senyap = saya && saya.ramuan & (1 << RAMUAN.indexOf('potionSenyap')) ? 1 + ANGKA_BEKAL.potionSenyap.suara : 1;
   const jarakVoice = mik?.terbuka && !saya?.hantu ? jarakDariVolume(mik.volumeMentah()) * faktorVoice * senyap : 0;
-  tawaran = tumbang ? null : cariTawaran(p);
-  dilihat = tumbang || tawaran || !sesi.tim?.ekspedisi ? null : cariBenda(p);
+  // Benda di tempat lama tidak boleh dipakai saat tempat baru sedang dibangun.
+  tawaran = tumbang || adegan.tertutup ? null : cariTawaran(p);
+  dilihat = tumbang || adegan.tertutup || tawaran || !sesi.tim?.ekspedisi ? null : cariBenda(p);
   const diMarkas = sesi.bangunan && sesi.tim?.tempat.jenis === 'markas' && !tawaran && !tumbang;
   const petunjuk = diMarkas
     ? markas.gerak({ tim: sesi.tim!, id, bangunan: sesi.bangunan!, rupa: adegan.markas, mata: { x: p.x, y: p.y + tinggiMata(jongkok), z: p.z }, kerja: saya?.kerja ?? 0, dikursi })

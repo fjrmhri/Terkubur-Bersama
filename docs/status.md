@@ -32,6 +32,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 12f | Perbaikan tujuh bug dari permainan acak otomatis | `aruna/project-thread-o4n05v` | Selesai dikerjakan, menunggu uji pemilik |
 | 12g | Monster yang bekerja sama dan kejadian ganjil | `aruna/project-thread-vn8dvc` | Selesai dikerjakan, menunggu uji pemilik |
 | 12h | Peningkatan grafik dan perbaikan ganti mutu | `aruna/project-thread-snw74j` | Selesai dikerjakan, menunggu uji pemilik |
+| 12i | Layar membeku saat masuk markas dan dungeon | `aruna/project-thread-6j3tga` | Selesai dikerjakan, menunggu uji pemilik |
 
 ## Catatan lanjutan
 

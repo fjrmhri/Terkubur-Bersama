@@ -72,8 +72,12 @@ try {
 
   // Bos muncul lewat cutscene, lalu dikalahkan dengan klik kiri sungguhan. Nyawanya dikurangi supaya uji ini singkat.
   const arena = await tab.evaluate(() => window.uji.sesi.ruangan.objek.filter((o) => o.jenis === 'pintu')[1].id);
-  await pakai('pintu', 'uka', 1);
-  await sampai('pintu arena terbuka', async () => !(await tim()).objek[arena]);
+  // Petunjuk di layar bisa masih milik pintu sebelumnya, jadi E ditekan lagi kalau pintunya belum terbuka.
+  await sampai('pintu arena terbuka', async () => {
+    await pakai('pintu', 'Buka pintu', 1);
+    await tunggu(400);
+    return !(await tim()).objek[arena];
+  });
   await tab.evaluate(() => {
     const { ruangan, simulasi } = window.uji.sesi;
     const b = ruangan.bagian.find((b) => b.jenis === 'bos');

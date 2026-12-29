@@ -142,17 +142,28 @@ export class JalurGambar {
 
   /** Menyusun semua shader di latar belakang. Selesai setelah kartu grafis siap memakainya. */
   async susunShader(adegan: Scene, kamera: PerspectiveCamera): Promise<void> {
+    const { penggambar: p } = this;
+    // Tanpa dukungan ini, shadernya langsung ditunggu di gambar pertama.
+    await this.keDunia(() => (p.getContext().getExtension('KHR_parallel_shader_compile') ? p.compileAsync(adegan, kamera) : p.compile(adegan, kamera)));
+  }
+
+  /** Menggambar dunia tanpa efek layar, supaya bentuk dan shadernya sudah ada di kartu grafis. */
+  hangatkan(adegan: Scene, kamera: PerspectiveCamera): void {
+    this.pertahankanShader();
+    this.keDunia(() => this.penggambar.render(adegan, kamera));
+  }
+
+  /** Menjalankan `kerja` dengan tujuan gambar yang sama seperti saat bermain, karena shader menyesuaikannya. */
+  private keDunia<H>(kerja: () => H): H {
     const { penggambar: p, pilihan } = this;
     if (pilihan.tepi || pilihan.efekLayar) this.siapkan();
     const nada = p.toneMapping;
     if (pilihan.efekLayar) p.toneMapping = NoToneMapping;
-    // Shader menyesuaikan tempat gambarnya, jadi tujuannya harus sama seperti saat bermain.
     p.setRenderTarget(this.utama);
-    // Tanpa dukungan ini, shadernya langsung ditunggu di gambar pertama.
-    const siap = p.getContext().getExtension('KHR_parallel_shader_compile') ? p.compileAsync(adegan, kamera) : p.compile(adegan, kamera);
+    const hasil = kerja();
     p.setRenderTarget(null);
     p.toneMapping = nada;
-    await siap;
+    return hasil;
   }
 
   /**
