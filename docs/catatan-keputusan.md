@@ -535,3 +535,10 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Kisi jalan monster dibuat saat pindah tempat, bukan saat monster pertama bergerak. Langkah host terberat turun dari 43 menjadi 6 milidetik di mesin uji. Pencarian jalur dibatasi lima monster per langkah (ASUMSI).
 - Monster yang datang bersamaan dibentuk satu per bingkai.
 - `uji/gerak-halus.mjs` mengukur semuanya dan gagal kalau sendatannya kembali.
+
+## Pemeriksaan otomatis di GitHub
+
+- `.github/workflows/pemeriksaan.yml` berjalan di setiap pull request: `periksa`, `uji`, `bangun`, lalu semua uji browser. Tidak ada pemasangan ke Cloudflare dan tidak ada rahasia.
+- Setiap uji browser memakai mesin sendiri, supaya uji yang mengukur waktu tidak berebut CPU. Daftarnya dibaca dari skrip `uji:browser` di `package.json`, jadi uji baru cukup ditambahkan di sana.
+- Kalau uji browser gagal, screenshot-nya disimpan 7 hari sebagai artifact.
+- `npm run seimbang` tidak ikut dijalankan, karena itu alat ukur untuk penyetelan, bukan syarat commit (ASUMSI).
