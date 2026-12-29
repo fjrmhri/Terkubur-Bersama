@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, ShaderChunk, type MeshLambertMaterial } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, LinearMipmapNearestFilter, RepeatWrapping, RGBAFormat, ShaderChunk, type MeshLambertMaterial } from 'three';
 import { buatAcak } from '../../bersama/acak';
 import './shader-aman';
 
@@ -97,17 +97,30 @@ function buatMiring(asal: DataTexture): DataTexture {
 }
 
 const tekstur = new Map<number, DataTexture>();
-let miringBersama: DataTexture | null = null;
+const teksturMiring = new Map<number, DataTexture>();
 export const teksturUntuk = (n: number): DataTexture => {
   const sisi = n > 2 ? 512 : 256;
-  const ada = tekstur.get(sisi) ?? buatTekstur(sisi);
-  tekstur.set(sisi, ada);
+  const ada = tekstur.get(n) ?? buatTekstur(sisi);
+  // Penajam tekstur yang dilihat miring terlalu mahal untuk mutu Sedang.
+  if (n === 1) {
+    ada.anisotropy = 1;
+    ada.minFilter = LinearMipmapNearestFilter;
+  }
+  tekstur.set(n, ada);
+  return ada;
+};
+const miringUntuk = (n: number): DataTexture => {
+  const asal = teksturUntuk(n);
+  const ada = teksturMiring.get(asal.image.width) ?? buatMiring(asal);
+  teksturMiring.set(asal.image.width, ada);
   return ada;
 };
 
 /** 0 polos, 1 bertekstur, 2 bertepi bulat dan berkilau, 3 berelief rinci dan memantulkan langit. */
 let tingkat = 0;
 const terdaftar = new Set<MeshLambertMaterial>();
+/** Dipasang di semua tingkat, karena three.js tidak memasang ulang isinya saat kembali ke shader yang pernah dipakai bahan itu. */
+const PETA = { petaPermukaan: { value: null as DataTexture | null }, petaMiring: { value: null as DataTexture | null } };
 
 /** Kilau untuk setiap lampu, ditambahkan ke hitungan cahaya Lambert. */
 const CAHAYA_KILAU = `float kilap = 0.0; float tajam = 20.0; vec3 warnaKilap = vec3(1.0);\n${ShaderChunk.lights_lambert_pars_fragment.replace(
@@ -121,7 +134,7 @@ const CAHAYA_KILAU = `float kilap = 0.0; float tajam = 20.0; vec3 warnaKilap = v
 
 const PEMBUKA = `#include <common>
 varying vec3 vTempat; uniform sampler2D petaPermukaan;
-float tinggiPermukaan; float logamPermukaan;`;
+float logamPermukaan;`;
 
 const TEKSTUR = `
 {
@@ -139,6 +152,21 @@ const TEKSTUR = `
   float isi = mix(mix(0.46, t.r, kasar), t.g * 0.92 + 0.06, kayu);
   float jauh = exp(-max(vViewPosition.z, 0.0) * 0.045);
   logamPermukaan = max(0.0, 1.0 - vColor.a);`;
+
+/**
+ * Tekstur untuk mutu Sedang: satu cuplikan saja, dan jenis bahannya dihitung per titik sudut, bukan per titik gambar.
+ * Isi `vRingan`: seberapa kayu, seberapa kasar, dan seberapa pucat kulitnya.
+ */
+const RINGAN_TITIK = `
+  float maks = max(color.r, max(color.g, color.b));
+  float jenuh = (maks - min(color.r, min(color.g, color.b))) / max(maks, 1e-4);
+  vRingan = vec3(KAYU, (1.0 - clamp(color.a - 1.0, 0.0, 1.0)) * KASAR, PUCAT);`;
+const RINGAN = `
+{
+  vec3 t = texture2D(petaPermukaan, vBidang).rgb;
+  float isi = mix(mix(0.46, t.r, vRingan.y), t.g * 0.92 + 0.06, vRingan.x);
+  diffuseColor.rgb *= (0.42 + 1.12 * isi) * (0.74 + 0.52 * t.b)MEMAR;
+}`;
 
 /** Bagian yang hanya ada di tingkat 2 ke atas. */
 const TEPI = `
@@ -159,15 +187,20 @@ const TEPI = `
   warnaKilap = mix(vec3(1.0), vColor.rgb * 1.8 + 0.12, logamPermukaan);
   isi = mix(isi, 0.36 + 0.3 * t.a, logamPermukaan);`;
 
+/** Kemiringan relief sudah dihitung di tekstur kedua, jadi tetap halus saat dilihat dari dekat. */
+const RELIEF = `
+  vec4 m1 = texture2D(petaMiring, uv) * 2.0 - 1.0;
+  miringPermukaan = mix(m1.xy, m1.zw, kayu) * (SKALA * ${(0.02 * CURAM_MAKS).toFixed(3)});
+  uvPermukaan = uv;`;
+const PUDAR_RELIEF = `
+  miringPermukaan *= exp(-max(vViewPosition.z, 0.0) * 0.11) * (1.0 - logamPermukaan * 0.995) * kasar;`;
+
 const RINCI = `
   float dekat = exp(-max(vViewPosition.z, 0.0) * 0.32);
   vec4 halus = texture2D(petaPermukaan, uv * 4.3 + 0.37);
   isi *= 1.0 + (mix(halus.r, halus.g, kayu) - 0.45) * 0.55 * dekat * (1.0 - logamPermukaan) * kasar;
-  // Kemiringan relief sudah dihitung di tekstur kedua, jadi tetap halus saat dilihat dari dekat.
-  vec4 m1 = texture2D(petaMiring, uv) * 2.0 - 1.0, m2 = texture2D(petaMiring, uv * 4.3 + 0.37) * 2.0 - 1.0;
-  vec2 miring = mix(m1.xy, m1.zw, kayu) * (SKALA * ${(0.02 * CURAM_MAKS).toFixed(3)}) + mix(m2.xy, m2.zw, kayu) * (SKALA * ${(0.0138 * CURAM_MAKS).toFixed(3)}) * dekat * (1.0 - kayu * 0.5);
-  miringPermukaan = miring * exp(-max(vViewPosition.z, 0.0) * 0.11) * (1.0 - logamPermukaan * 0.995) * kasar;
-  uvPermukaan = uv;`;
+  vec4 m2 = texture2D(petaMiring, uv * 4.3 + 0.37) * 2.0 - 1.0;
+  miringPermukaan += mix(m2.xy, m2.zw, kayu) * (SKALA * ${(0.0138 * CURAM_MAKS).toFixed(3)}) * dekat * (1.0 - kayu * 0.5);`;
 
 /** Membelokkan arah hadap menurut kemiringan di bidang permukaannya. */
 const BELOK = `
@@ -182,40 +215,68 @@ vec3 belokkan(vec3 n, vec2 uv, vec2 miring) {
   return normalize(n - T * k * miring.x - B * k * miring.y);
 }`;
 
+/** Kulit pucat memar dan berurat, dan semuanya kotor tidak merata. */
+const TUBUH = `
+  float pucat = smoothstep(0.1, 0.22, maks) * smoothstep(0.42, 0.24, jenuh) * (1.0 - logamPermukaan) * step(vColor.a, 1.0);
+  float daging = smoothstep(0.55, 0.75, jenuh) * step(vColor.g * 1.8, vColor.r) * step(vColor.b * 1.6, vColor.r);
+  float memar = texture2D(petaPermukaan, uv * 0.41 + 0.63).b;
+  // Urat mengikuti garis tempat bercak bertemu, jadi bercabang dan tidak pernah lurus.
+  float urat = smoothstep(0.035, 0.0, abs(memar - 0.5)) * 0.6 + smoothstep(0.03, 0.0, abs(besar - 0.46)) * 0.4;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(0.62, 0.42, 0.5), vec3(0.95, 1.0, 0.8), smoothstep(0.38, 0.62, memar)), pucat * 0.8);
+  diffuseColor.rgb *= 1.0 - urat * mix(vec3(0.0), vec3(0.42, 0.62, 0.52), pucat);
+  diffuseColor.rgb *= mix(1.0, 0.5 + 0.75 * smoothstep(0.3, 0.6, memar * 0.6 + t.r * 0.4), 1.0 - logamPermukaan);`;
+const BASAH = `
+  kilap = mix(kilap, 0.3, daging);
+  kilap = mix(kilap, 0.12, pucat);
+  tajam = mix(tajam, 58.0, max(daging, pucat * 0.4));`;
+/** Garis tepi tipis dari langit, supaya bentuk tubuhnya terbaca di depan latar gelap. */
+const TEPI_TUBUH = `#if NUM_HEMI_LIGHTS > 0
+  reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor * RECIPROCAL_PI * 0.16 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0) * saturate(0.6 + 0.4 * dot(geometryNormal, hemisphereLights[0].direction));
+#endif`;
+
 /**
  * Menambah tekstur ke bahan bervariasi warna. Jenisnya dibaca dari warna titiknya: yang cokelat menjadi kayu, dan yang kelabu menjadi batu.
  * Bata yang lebih merah tetap menjadi batu. Tanah juga cokelat, jadi lantai memakai `berkayu` salah. Logam dibaca dari bagian keempat warnanya.
  * Letaknya mengikuti bendanya sendiri, jadi tidak berenang saat bendanya bergerak.
+ * `tubuh` untuk monster: kulit pucatnya memar dan berurat, dagingnya basah, dan tepinya menangkap cahaya langit.
  * `lembap` mengatur kilau basahnya, dan nol untuk kulit, kain, dan bulu. `kasar` mengatur dalamnya relief batunya.
  */
-export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan = 1, berkayu = true, lembap = 1, kasar = 1): T {
+export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan = 1, berkayu = true, lembap = 1, kasar = 1, tubuh = false): T {
   terdaftar.add(bahan);
   bahan.addEventListener('dispose', () => terdaftar.delete(bahan));
-  bahan.customProgramCacheKey = () => `permukaan:${tingkat}:${kerapatan}:${berkayu}:${lembap}:${kasar}`;
+  bahan.customProgramCacheKey = () => `permukaan:${tingkat}:${kerapatan}:${berkayu}:${lembap}:${kasar}:${tubuh}`;
   bahan.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, PETA);
     // Bagian keempat warna bukan tembus pandang.
     const warna = '#include <color_fragment>\ndiffuseColor.a = opacity;';
     // Di atas satu berarti menyala sendiri.
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * max(vColor.a - 1.0, 0.0);');
+    // Sama di semua mutu, supaya monster tidak lebih mudah dilihat di salah satunya.
+    if (tubuh) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${TEPI_TUBUH}`);
     if (!tingkat) {
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', warna);
       return;
     }
-    const [tepi, rinci] = [tingkat > 1, tingkat > 2];
+    const rinci = tingkat > 2;
     const skala = (0.42 * kerapatan).toFixed(3);
-    const isi = (g: string) => g.replaceAll('SKALA', skala).replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.36, 0.42, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
-    s.uniforms.petaPermukaan = { value: teksturUntuk(tingkat) };
-    if (rinci) s.uniforms.petaMiring = { value: (miringBersama ??= buatMiring(teksturUntuk(tingkat))) };
+    const isi = (g: string) => g.replaceAll('SKALA', skala).replace('PUCAT', tubuh ? 'smoothstep(0.1, 0.22, maks) * smoothstep(0.42, 0.24, jenuh) * step(color.a, 1.0) * step(0.9, color.a) * 0.8' : '0.0').replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.36, 0.42, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
+    if (tingkat === 1) {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 bidang; varying vec2 vBidang; varying vec3 vRingan;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBidang = bidang * ${skala}; {${isi(RINGAN_TITIK).replaceAll('vColor', 'color')}}`);
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vBidang; varying vec3 vRingan; uniform sampler2D petaPermukaan;')
+        .replace('#include <color_fragment>', `${warna}${isi(RINGAN).replace('MEMAR', tubuh ? ' * mix(vec3(1.0), mix(vec3(0.62, 0.42, 0.5), vec3(0.95, 1.0, 0.8), smoothstep(0.38, 0.62, t.b)), vRingan.z)' : '')}`);
+      return;
+    }
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vTempat;${tepi ? ' attribute vec4 tepi; varying vec4 vTepi;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTempat = position;${tepi ? ' vTepi = tepi;' : ''}`);
+      .replace('#include <common>', `#include <common>\nvarying vec3 vTempat; attribute vec4 tepi; varying vec4 vTepi;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTempat = position; vTepi = tepi;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `${PEMBUKA}${tepi ? '\nvarying vec4 vTepi;' : ''}${rinci ? '\nuniform sampler2D petaMiring; vec2 miringPermukaan; vec2 uvPermukaan;' : ''}`)
-      .replace('#include <color_fragment>', `${warna}${isi(TEKSTUR)}${tepi ? TEPI.replaceAll('LEMBAP', lembap.toFixed(2)) : ''}${rinci ? isi(RINCI) : ''}
-  tinggiPermukaan = isi;
+      .replace('#include <common>', `${PEMBUKA}\nvarying vec4 vTepi; uniform sampler2D petaMiring; vec2 miringPermukaan; vec2 uvPermukaan;`)
+      .replace('#include <color_fragment>', `${warna}${isi(TEKSTUR)}${TEPI.replaceAll('LEMBAP', lembap.toFixed(2))}${isi(RELIEF)}${rinci ? isi(RINCI) : ''}${PUDAR_RELIEF}${tubuh ? `${TUBUH}${BASAH}` : ''}
   diffuseColor.rgb *= mix(1.0, (0.42 + 1.12 * isi) * (0.74 + 0.52 * besar), jauh) * (1.0 - 0.55 * logamPermukaan);
 }`);
-    if (!tepi) return;
     s.fragmentShader = s.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', `${CAHAYA_KILAU}${BELOK}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -227,11 +288,7 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
     vec2 k = 1.0 - clamp(dalam / lebarTepi, 0.0, 1.0);
     normal = belokkan(normal, vTepi.xy, -arah * k * k * 0.95 * exp(-max(vViewPosition.z, 0.0) * 0.05));
   }
-  ${rinci ? 'normal = belokkan(normal, uvPermukaan, miringPermukaan);' : `vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1);
-  vec2 beda = vec2(dFdx(tinggiPermukaan), dFdy(tinggiPermukaan)) * 0.03 * exp(-max(vViewPosition.z, 0.0) * 0.16) * (1.0 - logamPermukaan);
-  normal = normalize(abs(det) * normal - sign(det) * (beda.x * r1 + beda.y * r2));`}
+  normal = belokkan(normal, uvPermukaan, miringPermukaan);
 }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_HEMI_LIGHTS > 0
@@ -251,5 +308,7 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
 export function aturPermukaan(n: number): void {
   if (n === tingkat) return;
   tingkat = n;
+  if (n) PETA.petaPermukaan.value = teksturUntuk(n);
+  if (n > 1) PETA.petaMiring.value = miringUntuk(n);
   for (const b of terdaftar) b.needsUpdate = true;
 }

@@ -51,6 +51,30 @@ try {
   await buatTim(tab);
   await mulai(tab);
   await sampai('di markas', () => tab.evaluate(() => window.uji.sesi.tim?.tempat.jenis === 'markas' && !window.uji.sesi.tim.adegan));
+  // Shader yang salah dibuang membuat bendanya hilang saat mutu itu dipilih lagi di tempat lain, dan konsolnya penuh galat.
+  const aturMutu = async (m) => {
+    await tab.evaluate((m) => { const { pengaturan, terapkan, GRAFIK } = window.uji; pengaturan.grafik = { ...GRAFIK[m] }; terapkan(); }, m);
+    await sampai(`mutu ${m} tergambar`, () => tab.evaluate(() => window.uji.adegan.bingkaiKe > 3));
+  };
+  /** Terang rata-rata lantai di depan pemain. */
+  const terangLantai = () => tab.evaluate(() => {
+    const { adegan: a } = window.uji;
+    const gl = a.penggambar.getContext();
+    const [l, t] = [gl.drawingBufferWidth, gl.drawingBufferHeight >> 2];
+    const isi = new Uint8Array(l * t * 4);
+    a.jalur.gambar(a.adegan, a.kamera, a.lampu.cahaya, 1, null);
+    gl.readPixels(0, 0, l, t, gl.RGBA, gl.UNSIGNED_BYTE, isi);
+    return isi.reduce((n, v, i) => n + (i % 4 < 3 ? v : 0), 0) / (l * t * 3);
+  });
+  await aturMutu('tinggi');
+  await tunggu(2_500);
+  const awal = await terangLantai();
+  await aturMutu('rendah');
+  await aturMutu('tinggi');
+  await tunggu(2_500);
+  const kembali = await terangLantai();
+  assert.ok(Math.abs(kembali / awal - 1) < 0.12, `lantai berubah dari ${awal.toFixed(1)} menjadi ${kembali.toFixed(1)} setelah mutu diganti lalu dikembalikan`);
+  await aturMutu('sedang');
 
   // Bangku yang sudah jadi, lalu duduk dengan E dan berdiri dengan bergerak.
   await tab.evaluate(() => {
@@ -92,6 +116,11 @@ try {
   await tab.evaluate(() => window.uji.sesi.simulasi.bersihkanMonster());
   await sampai('gerbang terbuka', async () => !(await terkunci(gerbang)));
   lolos('pintu dan gerbang terkunci sampai monster di ruangannya habis');
+
+  await sampai('layar gelap terbuka', () => tab.evaluate(() => document.querySelector('.tirai').hidden));
+  for (const m of ['tinggi', 'sedang']) await aturMutu(m);
+  assert.deepEqual(tab.salah.filter((s) => s.includes('INVALID_OPERATION')).slice(0, 3), []);
+  lolos('mutu yang pernah dipakai di markas bisa dipilih lagi di dungeon');
 
   // Dagangan dibuka dengan E, dibeli dengan klik, dan yang tidak terbeli tidak bisa diklik.
   assert.ok(await keTempat('pedagang'));

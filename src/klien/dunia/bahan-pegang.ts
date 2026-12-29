@@ -69,16 +69,18 @@ void main() {
   vec3 sekitar = mix(tanah, langit, smoothstep(-0.3, 0.6, naik)) * (0.7 + 1.6 * exp(-naik * naik * 26.0)) + warna[0] * 0.35 * pow(max(dot(r, normalize(letak[0] - vP)), 0.0), 7.0) + warna[2] * 0.12 * pow(max(dot(r, normalize(letak[2] - vP)), 0.0), 9.0);
   c += sekitar * kilau * (logam * (0.75 + 0.5 * gores) + 0.6 * miring);
   c += dasar * max(vWarna.a - 1.0, 0.0);
+  // Kertas dan emas di dekat lentera tidak sampai putih rata.
+  c /= 1.0 + 0.45 * max(0.0, max(c.r, max(c.g, c.b)) - 0.55);
   gl_FragColor = vec4(bersihkan(c), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
 });
 
-/** Tekstur dan relief mengikuti pilihan Permukaan. */
+/** Tekstur dan relief mulai dari Permukaan Kilau, karena butuh empat cuplikan di setiap titik gambar. */
 export function rincikanPegangan(tingkat: number): void {
-  uniform.rinci.value = tingkat ? 1 : 0;
-  uniform.tekstur.value = tingkat ? teksturUntuk(tingkat) : null;
+  uniform.rinci.value = tingkat > 1 ? 1 : 0;
+  uniform.tekstur.value = tingkat > 1 ? teksturUntuk(tingkat) : null;
 }
 
 const [sini, w] = [new Vector3(), new Color()];

@@ -83,7 +83,7 @@ export function haluskan(g: BufferGeometry, batas = 0.95): BufferGeometry {
   return g;
 }
 
-export const halus = (g: BufferGeometry, o: Olahan, batas?: number): BufferGeometry => haluskan(olah(g, { ragam: 0.07, ...o }), batas);
+export const halus = (g: BufferGeometry, o: Olahan, batas?: number): BufferGeometry => haluskan(olah(g, { ragam: 0.07, menyatu: true, ...o }), batas);
 
 /** Memindahkan bentuk jadi. Pencerminan membalik urutan titiknya supaya sisinya tetap menghadap keluar. */
 export function pindah(g: BufferGeometry, m: Matrix4): BufferGeometry {
@@ -192,7 +192,7 @@ export function lenganBawah(dari: Vector3, ke: Vector3, acuan: readonly [number,
   const g = [
     halus(selongsong([di(-0.08, 0.026, 0.019), di(0.2, 0.029, 0.024)], { sisi, acuan }), { warna: kulit }),
     halus(selongsong([di(0.115, 0.031, 0.026), di(0.12, 0.037, 0.032), di(0.4, 0.043, 0.039), di(0.56, 0.047, 0.043)], { sisi, acuan }), { warna: sabuk }, 0.7),
-    halus(selongsong([di(0.44, 0.045, 0.041), di(0.45, 0.06, 0.056), di(0.52, 0.063, 0.059), di(0.57, 0.056, 0.053), di(0.7, 0.062, 0.06), di(0.84, 0.06, 0.06), di(1, 0.066, 0.066)], { sisi, acuan, lipat: kerut }), { warna: kain, ragam: 0.12 }, 0.7),
+    halus(selongsong([di(0.44, 0.045, 0.041), di(0.45, 0.06, 0.056), di(0.52, 0.063, 0.059), di(0.57, 0.056, 0.053), di(0.7, 0.062, 0.06), di(0.84, 0.06, 0.06), di(1, 0.066, 0.066)], { sisi, acuan, lipat: kerut }), { warna: kain, ragam: 0.12 }, 1.1),
   ];
   if (tingkat < 2) return g;
   for (const t of [0.2, 0.32]) {
@@ -211,7 +211,7 @@ export function lenganBawah(dari: Vector3, ke: Vector3, acuan: readonly [number,
 /** Lengan atas berlengan baju longgar, dari siku di titik nol ke bahu di (0, 0, 1). Panjangnya diatur lewat skala z. */
 export function lenganAtas(): BufferGeometry[] {
   const kerut = (i: number, s: number) => 1 + Math.sin(s * 3 + i * 1.7) * 0.045;
-  return [halus(selongsong([[0, 0, -0.16, 0.034], [0, 0, -0.1, 0.058], [0, 0, 0, 0.069], [0, 0, 0.16, 0.066], [0, 0, 0.36, 0.075], [0, 0, 0.66, 0.079], [0, 0, 1, 0.092]], { sisi: 9, tutup: 'awal', lipat: kerut }), { warna: WARNA_TUBUH.baju })];
+  return [halus(selongsong([[0, 0, -0.16, 0.034], [0, 0, -0.1, 0.058], [0, 0, 0, 0.069], [0, 0, 0.16, 0.066], [0, 0, 0.36, 0.075], [0, 0, 0.66, 0.079], [0, 0, 1, 0.092]], { sisi: 9, tutup: 'awal', lipat: kerut }), { warna: WARNA_TUBUH.baju }, 1.1)];
 }
 
 /** Kepala dan leher, menghadap -z, dengan pangkal leher di titik nol. */

@@ -11,6 +11,7 @@ export function etalase(): Group {
   const g = new PlaneGeometry(1e-4, 1e-4).toNonIndexed();
   const banyak = g.getAttribute('position').count;
   for (const n of ['color', 'tepi']) g.setAttribute(n, new Float32BufferAttribute(new Float32Array(banyak * 4), 4));
+  g.setAttribute('bidang', new Float32BufferAttribute(new Float32Array(banyak * 2), 2));
   const lembar = { transparent: true, depthWrite: false, side: DoubleSide } as const;
   const senjata = new Mesh(g, BAHAN_SENJATA);
   const contoh: Object3D[] = [

@@ -30,7 +30,7 @@ export interface PilihanGrafik {
 
 export const GRAFIK: Record<Mutu, PilihanGrafik> = {
   rendah: { resolusi: 0.8, rasioMaks: 1, tepi: 0, lampu: 6, bayangan: 0, bayanganApi: 0, kabut: 1, permukaan: 0, percikan: 120, efekLayar: false },
-  sedang: { resolusi: 1, rasioMaks: 1.25, tepi: 2, lampu: 9, bayangan: 1024, bayanganApi: 0, kabut: 2, permukaan: 0, percikan: 260, efekLayar: false },
+  sedang: { resolusi: 1, rasioMaks: 1.25, tepi: 2, lampu: 8, bayangan: 1024, bayanganApi: 0, kabut: 2, permukaan: 1, percikan: 260, efekLayar: false },
   tinggi: { resolusi: 1, rasioMaks: 1.5, tepi: 4, lampu: 12, bayangan: 1536, bayanganApi: 1, kabut: 3, permukaan: 2, percikan: 600, efekLayar: true },
   ultra: { resolusi: 1, rasioMaks: 2, tepi: 4, lampu: 12, bayangan: 2048, bayanganApi: 2, kabut: 3, permukaan: 3, percikan: 1200, efekLayar: true },
 };
@@ -38,7 +38,7 @@ export const GRAFIK: Record<Mutu, PilihanGrafik> = {
 export type NamaPilihan = 'tepi' | 'lampu' | 'bayangan' | 'bayanganApi' | 'kabut' | 'permukaan' | 'percikan';
 export const PILIHAN: Record<NamaPilihan, { nama: string; isi: readonly (readonly [nilai: number, nama: string])[] }> = {
   tepi: { nama: 'Penghalus tepi', isi: [[0, 'Mati'], [2, '2x'], [4, '4x']] },
-  lampu: { nama: 'Cahaya', isi: [[6, 'Sedikit'], [9, 'Sedang'], [12, 'Banyak']] },
+  lampu: { nama: 'Cahaya', isi: [[6, 'Sedikit'], [8, 'Sedang'], [12, 'Banyak']] },
   bayangan: { nama: 'Bayangan bulan', isi: [[0, 'Mati'], [1024, 'Rendah'], [1536, 'Sedang'], [2048, 'Tinggi']] },
   bayanganApi: { nama: 'Bayangan api', isi: [[0, 'Mati'], [1, '1 api'], [2, '2 api']] },
   kabut: { nama: 'Kabut rendah', isi: [[1, 'Tipis'], [2, 'Sedang'], [3, 'Tebal']] },
@@ -126,7 +126,7 @@ export const PILIH_OTOMATIS = {
   /** Dungeon lebih berat daripada latar judul. */
   dungeon: 1.7,
   /** Perbandingan biaya setiap mutu terhadap Sedang, dari `uji/performa.mjs`. */
-  biaya: { sedang: 1, tinggi: 2.6 },
+  biaya: { sedang: 1, tinggi: 3.1 },
   /** Milidetik per bingkai yang boleh dipakai. Sisanya untuk monster, efek, dan browser. */
   jatah: 10,
 } as const;
@@ -163,6 +163,10 @@ export const EFEK_LAYAR = {
   sebar: 0.0034,
   inti: 0.5,
   pudar: 0.16,
+  /** Makin besar, makin cepat sebaran dari banyak api mencapai batasnya. */
+  redamSebar: 20,
+  /** Gelap di tepi layar. */
+  tepiGelap: 0.26,
   /** Kejenuhan warna, dan terang keseluruhan. */
   jenuh: 1.1,
   terang: 1.02,

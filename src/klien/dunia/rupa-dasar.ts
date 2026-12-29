@@ -48,7 +48,7 @@ export abstract class RupaMonster {
   lebarKaki = 0.5;
   /** Benda mati tidak mengeluarkan darah. */
   readonly berdarah: boolean = true;
-  protected readonly bahan = beriPermukaan(BAHAN_DASAR.clone(), RAPAT_KULIT, true, 0.12);
+  protected readonly bahan = beriPermukaan(BAHAN_DASAR.clone(), RAPAT_KULIT, true, 0.12, 1.15, true);
   protected laju = 0;
   protected fase = Math.random() * 6;
   private kilat = 0;

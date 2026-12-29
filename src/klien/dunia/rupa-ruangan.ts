@@ -7,6 +7,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -22,6 +23,7 @@ import {
   TubeGeometry,
   Vector2,
   Vector3,
+  ShaderChunk,
   type DirectionalLight,
   type Texture,
 } from 'three';
@@ -29,7 +31,7 @@ import { buatAcak } from '../../bersama/acak';
 import type { Benda, Ruangan, Titik } from '../../bersama/ruangan';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { beriAngin } from './angin';
-import { bongkah, gabung, gabungPetak, olah, warnaiTitik, type Saringan } from './bentuk';
+import { bongkah, gabung, gabungPetak, gelapkanKaki, olah, warnaiTitik, type Saringan } from './bentuk';
 import { isiTambahan, lantaiBatu, perkemahan } from './perabot-tambahan';
 import { beriPermukaan } from './permukaan';
 import { sinarBulan, type Berkas } from './sinar';
@@ -248,16 +250,24 @@ function meja(b: Benda, a: Acak): BufferGeometry[] {
   return hasil;
 }
 
+/** Gelap di pertemuan lantai dan benda: kuatnya di lantai, seberapa cepat hilang, lalu tinggi dan kuatnya di bendanya. */
+const KAKI = { lantai: 0.5, pudar: 1.5, tinggi: 1.3, benda: 0.5 } as const;
+
 /** Lantai persegi. Bercaknya mengikuti letak di dunia, jadi menyambung antar ruangan. */
-function lantai(l: Titik & { lebar: number; dalam: number }): BufferGeometry {
+function lantai(l: Titik & { lebar: number; dalam: number }, benda: readonly Benda[]): BufferGeometry {
   const [n, m] = [l.lebar, l.dalam].map((p) => Math.max(1, Math.round(p / 0.8))) as [number, number];
   const g = olah(new PlaneGeometry(l.lebar, l.dalam, n, m).rotateX(-Math.PI / 2).translate(l.x, 0, l.z), { warna: T.tanah, goyang: 0.035, ragam: 0.28 });
   const tumbuh = new Color(T.tumbuh);
   const becek = new Color(T.becek);
+  const berdiri = benda.filter((b) => !b.dasar && b.tinggi > 0.3);
   return warnaiTitik(g, (p, w) => {
     const c = Math.sin(p.x * 0.55 + 1.3) * Math.cos(p.z * 0.47) + Math.sin(p.x * 0.21 - p.z * 0.33);
     if (c > 0.5) w.lerp(tumbuh, Math.min(0.55, (c - 0.5) * 0.7));
     if (c < -0.6) w.lerp(becek, Math.min(0.6, (-0.6 - c) * 0.8));
+    // Lantai gelap di kaki tembok dan benda besar.
+    let jauh = Infinity;
+    for (const b of berdiri) jauh = Math.min(jauh, jarakPersegi(b, p.x, p.z));
+    w.multiplyScalar(1 - KAKI.lantai * Math.exp(-jauh * KAKI.pudar));
   });
 }
 
@@ -293,16 +303,48 @@ function tulang(tumpukan: readonly (readonly [number, number, number?])[], a: Ac
 }
 
 const PETAK_RUMPUT = 12;
-const BAHAN_RUMPUT = beriAngin(new MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'rumput');
+const BAHAN_RUMPUT = (() => {
+  const b = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+  // Kedua sisi helainya disinari seperti tanah di bawahnya, jadi tidak ada helai yang tiba-tiba hitam.
+  b.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+  };
+  return beriAngin(b, 'rumput');
+})();
 const BAHAN_LANTAI = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, false, 0.7);
 const BAHAN_DAHAN = beriAngin(beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, true, 0.3), 'dahan');
 const BAHAN_KAIN = beriAngin(beriPermukaan(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), 3, false, 0, 0.25), 'kain');
 
+const HELAI = 6;
+/** Serumpun helai pipih yang melengkung keluar, gelap di pangkal dan pucat di ujung. */
+function rumpun(warna: number): BufferGeometry {
+  const a = buatAcak(83);
+  const [letak, arah, warnaTitik]: [number[], number[], number[]] = [[], [], []];
+  const dasar = new Color(warna);
+  const w = new Color();
+  const titik = (x: number, y: number, z: number, naik: number) => {
+    letak.push(x, y, z);
+    arah.push(0, 1, 0);
+    w.copy(dasar).multiplyScalar(0.3 + 0.95 * naik);
+    warnaTitik.push(w.r, w.g, w.b * (1 - 0.25 * naik), 1);
+  };
+  for (let i = 0; i < HELAI; i++) {
+    const s = (i / HELAI) * Math.PI * 2 + antara(a, -0.4, 0.4);
+    const [dx, dz] = [Math.cos(s), Math.sin(s)];
+    const [pangkal, tinggi, lengkung, tebal] = [antara(a, 0.01, 0.12), antara(a, 0.2, 0.44), antara(a, 0.06, 0.2), antara(a, 0.009, 0.016)];
+    const di = (naik: number, sisi: number) => {
+      const r = pangkal + lengkung * naik * naik;
+      const l = tebal * (1 - naik * 0.35) * sisi;
+      return [dx * r - dz * l, tinggi * naik, dz * r + dx * l] as const;
+    };
+    const [a0, a1, b0, b1, ujung] = [di(0, -1), di(0, 1), di(0.55, -1), di(0.55, 1), di(1, 0)];
+    for (const [t, naik] of [[a0, 0], [a1, 0], [b1, 0.55], [a0, 0], [b1, 0.55], [b0, 0.55], [b0, 0.55], [b1, 0.55], [ujung, 1]] as const) titik(...t, naik);
+  }
+  return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(letak, 3)).setAttribute('normal', new Float32BufferAttribute(arah, 3)).setAttribute('color', new Float32BufferAttribute(warnaTitik, 4));
+}
+
 function rumput(l: Titik & { lebar: number; dalam: number }, benda: readonly Benda[], warna: number, a: Acak): InstancedMesh[] {
-  const helai = [-0.35, 0, 0.4].map((m, i) =>
-    olah(new ConeGeometry(0.035, 0.42 - i * 0.07, 3).translate(0, 0.18, 0), { warna, putar: [m * 0.6, i * 2, m], ragam: 0.4 }),
-  );
-  const satu = gabung(helai, BAHAN_RUMPUT);
+  const satu = new Mesh(rumpun(warna), BAHAN_RUMPUT);
   const banyak = Math.round(l.lebar * l.dalam * 0.62);
   const petak = new Map<string, Matrix4[]>();
   const q = new Quaternion();
@@ -384,6 +426,8 @@ function pantulkanLangit(bahan: MeshPhongMaterial, warna: Color): void {
     s.uniforms.pantulan = { value: warna };
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 pantulan;')
+      // Riak halus di atas riak besar, supaya kilaunya pecah menjadi serpihan kecil.
+      .replace('#include <normal_fragment_maps>', ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0', '(texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, vNormalMapUv.yx * vec2(-3.7, 3.1) + 0.31 ).xyz) - 1.0'))
       .replace('#include <opaque_fragment>', `float pantul = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 4.0) * 0.8;
 outgoingLight = mix(min(outgoingLight, vec3(0.5)), pantulan, pantul); diffuseColor.a = mix(diffuseColor.a, 0.94, pantul);
 #include <opaque_fragment>`);
@@ -566,8 +610,9 @@ export class RupaRuangan {
     this.kelompok.forEach((k, i) => {
       const { tempat: t, grup, potongan, api } = k;
       const l = { ...t, lebar: t.lebar + (i < bagian.length ? 1.2 : 0), dalam: t.dalam + (i < bagian.length ? 1.2 : 0) };
-      if (potongan.length) grup.add(...gabungPetak(potongan, undefined, saring));
-      if (k.dahan.length) grup.add(...gabungPetak(k.dahan, BAHAN_DAHAN, saring));
+      const berdiri = [...(potongan.length ? gabungPetak(potongan, undefined, saring) : []), ...(k.dahan.length ? gabungPetak(k.dahan, BAHAN_DAHAN, saring) : [])];
+      for (const m of berdiri) gelapkanKaki(m.geometry, KAKI.tinggi, KAKI.benda);
+      if (berdiri.length) grup.add(...berdiri);
       if (k.kain.length) {
         for (const m of gabungPetak(k.kain, BAHAN_KAIN, saring)) {
           m.castShadow = false;
@@ -593,7 +638,7 @@ export class RupaRuangan {
           grup.add(m);
         }
       }
-      const dasar = gabungPetak([lantai(l), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a)), ...(bagian.length && hias.atap ? [hias.atap(l, T)] : [])], BAHAN_LANTAI);
+      const dasar = gabungPetak([lantai(l, ruangan.benda.filter((b) => jarakPersegi(l, b.x, b.z) < 2)), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a)), ...(bagian.length && hias.atap ? [hias.atap(l, T)] : [])], BAHAN_LANTAI);
       for (const m of dasar) {
         m.castShadow = false;
         // Digambar terakhir, supaya bagian yang tertutup perabot tidak dihitung dua kali.

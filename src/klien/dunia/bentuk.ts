@@ -30,6 +30,8 @@ export interface Olahan {
   pijar?: number;
   /** Beda terang antar sisi, 0 sampai 1. */
   ragam?: number;
+  /** Beda terangnya berubah halus antar titik, untuk bentuk bulat yang arah hadapnya dihaluskan. */
+  menyatu?: boolean;
   posisi?: [number, number, number];
   putar?: [number, number, number];
   skala?: [number, number, number];
@@ -54,6 +56,19 @@ function tepiBalok(asal: BufferGeometry, banyak: number, skala: readonly [number
   for (const [u, v, petak] of sisi) for (let k = 0; k < petak * 6 && i < banyak; k++, i++) {
     const ke = asal.index ? asal.index.getX(i) : i;
     hasil.set([uv.getX(ke) * u, uv.getY(ke) * v, u, v], i * 4);
+  }
+  return hasil;
+}
+
+/** Letak tekstur di bidang yang paling dihadap setiap segitiga. Disimpan di titiknya, supaya mutu Sedang tidak menghitungnya di setiap titik gambar. */
+function letakBidang(g: BufferGeometry): Float32Array {
+  const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+  const hasil = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
+    if (y > x && y > z) hasil.set([p.getX(i), p.getZ(i)], i * 2);
+    else if (x > z) hasil.set([p.getZ(i), p.getY(i)], i * 2);
+    else hasil.set([p.getX(i), p.getY(i)], i * 2);
   }
   return hasil;
 }
@@ -133,13 +148,16 @@ export function olah(asal: BufferGeometry, o: Olahan): BufferGeometry {
   }
   if (o.posisi) g.applyMatrix4(m.makeTranslation(...o.posisi));
   g.computeVertexNormals();
+  g.setAttribute('bidang', new BufferAttribute(letakBidang(g), 2));
   if (sudut) ratakanArah(g, sudut);
   const warna = new Float32Array(p.count * 4).fill(1 - (o.logam ?? 0) + (o.pijar ?? 0));
   const ragam = o.ragam ?? 0.18;
-  for (let i = 0; i < p.count; i += 3) {
-    const terang = 1 + acakTitik(p.getX(i), p.getY(i), p.getZ(i), 4) * ragam;
-    warnaSementara.set(o.warna).multiplyScalar(terang);
-    for (let j = 0; j < 3; j++) warnaSementara.toArray(warna, (i + j) * 4);
+  // Sisi balok sewarna penuh, dan benda bulat berubah halus antar titik, supaya garis segitiganya tidak terlihat.
+  const petak = asal instanceof BoxGeometry && asal.index ? 6 : asal.index || o.menyatu ? 1 : 3;
+  for (let i = 0; i < p.count; i += petak) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)].map((n) => Math.round(n * 1000) / 1000) as [number, number, number];
+    warnaSementara.set(o.warna).multiplyScalar(1 + acakTitik(x, y, z, 4) * ragam);
+    for (let j = 0; j < petak; j++) warnaSementara.toArray(warna, (i + j) * 4);
   }
   // Bagian keempat di bawah satu berarti logam, dan di atasnya berarti menyala.
   g.setAttribute('color', new BufferAttribute(warna, 4));
@@ -157,6 +175,18 @@ export function warnaiTitik(g: BufferGeometry, pilih: (titik: Vector3, warna: Co
     c.setXYZ(i, warnaSementara.r, warnaSementara.g, warnaSementara.b);
   }
   return g;
+}
+
+/** Benda makin gelap ke arah lantai, terutama sisi tegaknya, supaya terasa berpijak. Tersimpan di warna titik, jadi tidak menambah biaya gambar. */
+export function gelapkanKaki(g: BufferGeometry, tinggi: number, kuat: number): void {
+  const [p, n, c] = [g.getAttribute('position'), g.getAttribute('normal'), g.getAttribute('color')];
+  for (let i = 0; i < p.count; i++) {
+    const y = Math.min(1, Math.max(0, p.getY(i) / tinggi));
+    // Yang menyala sendiri tidak ikut gelap.
+    if (y === 1 || c.getW(i) > 1) continue;
+    const terang = 1 - kuat * (1 - y) ** 2 * (1 - 0.6 * Math.max(0, n.getY(i)));
+    c.setXYZ(i, c.getX(i) * terang, c.getY(i) * terang, c.getZ(i) * terang);
+  }
 }
 
 export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, true, 0.5);
