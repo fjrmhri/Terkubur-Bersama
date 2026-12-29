@@ -13,6 +13,9 @@ export const SEL = 2;
 export const LEBAR_LORONG = 3;
 export const TINGGI_TEMBOK = 4.4;
 const TEBAL = 0.8;
+const TEBAL_POHON = 0.75;
+/** Selebar badan pemain ditambah sedikit kelonggaran. */
+const CELAH_POHON = 0.75;
 /** Jarak terdekat antara gerbang keluar dan benda lain yang memakai tombol E. */
 const JARAK_GERBANG = 3;
 /** Jarak kosong antar ruangan yang tidak dihubungkan lorong. */
@@ -158,7 +161,20 @@ function isiRuang(r: Terpasang, acak: Acak, perabot: UkuranPerabot): IsiRuang {
         case '|': tembok(t, 0.6, SEL, 1.15, true); break;
         case 'P': hasil.benda.push({ jenis: 'pilar', ...t, lebar: 0.95, dalam: 0.95, tinggi: 4.6 }); break;
         case 'p': hasil.benda.push({ jenis: 'pilar', ...t, lebar: 0.95, dalam: 0.95, tinggi: 1.2 + acak() * 1.4 }); break;
-        case 'T': hasil.benda.push({ jenis: 'pohon', x: t.x + geser(0.7), z: t.z + geser(0.7), lebar: 0.75, dalam: 0.75, tinggi: 5.4 + acak() * 1.6 }); break;
+        case 'T': {
+          const p = { x: t.x + geser(0.7), z: t.z + geser(0.7) };
+          // Celah ke tembok harus cukup untuk dilewati, supaya pemain tidak terjepit di belakang pohon.
+          const maks = SEL / 2 - TEBAL_POHON / 2 - CELAH_POHON;
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            if ((peta[z + dz]?.[x + dx] ?? '#') !== '#') continue;
+            const n = letak(x + dx, z + dz);
+            const [ux, uz] = [(n.x - t.x) / SEL, (n.z - t.z) / SEL];
+            const lebih = (p.x - t.x) * ux + (p.z - t.z) * uz - maks;
+            if (lebih > 0) Object.assign(p, { x: p.x - ux * lebih, z: p.z - uz * lebih });
+          }
+          hasil.benda.push({ jenis: 'pohon', ...p, lebar: TEBAL_POHON, dalam: TEBAL_POHON, tinggi: 5.4 + acak() * 1.6 });
+          break;
+        }
         case 'n': {
           const { lebar, dalam, tinggi, rapi } = perabot;
           const antara = ([min, maks]: readonly [number, number]) => min + acak() * (maks - min);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BADAN } from '../data/gerak';
 import { BAHAN, type Hasil } from '../data/bahan';
 import { bosAsli } from '../data/bos';
 import type { TingkatKutukan } from '../data/kutukan';
@@ -172,6 +173,20 @@ describe('susunan dungeon', () => {
       for (const o of objek) if (o !== g && Math.hypot(o.x - g.x, o.z - g.z) < 2.5) dekat.push(`${w} ${s.jenis} ${o.jenis}`);
     }
     expect([...new Set(dekat)]).toEqual([]);
+  });
+
+  it('celah antara pohon dan tembok luar cukup lebar untuk dilewati pemain', () => {
+    let pohon = 0;
+    for (const w of WILAYAH_ADA) for (let seed = 200; seed < 210; seed++) for (const s of semuaSimpul(buatPeta(w, seed))) {
+      const r = susunDungeon(s, w);
+      for (const b of r.benda) {
+        if (b.jenis !== 'pohon') continue;
+        const { x, z, lebar, dalam } = r.bagian.find((q) => diDalam(q, b))!;
+        pohon++;
+        expect(Math.min(lebar / 2 - Math.abs(b.x - x), dalam / 2 - Math.abs(b.z - z)) - b.lebar / 2).toBeGreaterThan(BADAN.jariJari * 2 + 0.1);
+      }
+    }
+    expect(pohon).toBeGreaterThan(100);
   });
 
   it('setiap peti punya tempat berdiri di depannya', () => {

@@ -29,7 +29,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 12c | Sendatan saat bergerak | `perbaikan-sendatan-gerak` | Selesai |
 | 12d | Bantuan senjata saat solo | `aruna/project-thread-25754a` | Selesai dikerjakan, menunggu uji pemilik |
 | 12e | Kebuntuan wilayah 3, penanda tempur, dan keterbacaan antarmuka | `aruna/project-thread-zota9q` | Selesai dikerjakan, menunggu uji pemilik |
-| 12f | Perbaikan enam bug dari permainan acak otomatis | `aruna/project-thread-o4n05v` | Selesai dikerjakan, menunggu uji pemilik |
+| 12f | Perbaikan tujuh bug dari permainan acak otomatis | `aruna/project-thread-o4n05v` | Selesai dikerjakan, menunggu uji pemilik |
 
 ## Catatan lanjutan
 
