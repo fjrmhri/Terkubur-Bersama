@@ -814,7 +814,7 @@ Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU ter
 | Mutu | Isi | Waktu gambar terhadap cara lama |
 | --- | --- | --- |
 | Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 34% |
-| Sedang | Penghalus tepi 2x, 8 lampu, bayangan bulan, dan permukaan bertekstur | 97% |
+| Sedang | Penghalus tepi 2x, 8 lampu, bayangan bulan bertepi sederhana, dan permukaan bertekstur | 87% |
 | Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan berelief dan berkilau, dan efek layar | 304% |
 | Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 393% |
 

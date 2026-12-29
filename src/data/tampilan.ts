@@ -35,6 +35,9 @@ export const GRAFIK: Record<Mutu, PilihanGrafik> = {
   ultra: { resolusi: 1, rasioMaks: 2, tepi: 4, lampu: 12, bayangan: 2048, bayanganApi: 2, kabut: 3, permukaan: 3, percikan: 1200, efekLayar: true },
 };
 
+/** Peta bayangan bulan sampai ukuran ini dibaca sekali saja, bukan lima kali. */
+export const PETA_BAYANG_RINGAN = 1024;
+
 export type NamaPilihan = 'tepi' | 'lampu' | 'bayangan' | 'bayanganApi' | 'kabut' | 'permukaan' | 'percikan';
 export const PILIHAN: Record<NamaPilihan, { nama: string; isi: readonly (readonly [nilai: number, nama: string])[] }> = {
   tepi: { nama: 'Penghalus tepi', isi: [[0, 'Mati'], [2, '2x'], [4, '4x']] },
@@ -126,7 +129,7 @@ export const PILIH_OTOMATIS = {
   /** Dungeon lebih berat daripada latar judul. */
   dungeon: 1.7,
   /** Perbandingan biaya setiap mutu terhadap Sedang, dari `uji/performa.mjs`. */
-  biaya: { sedang: 1, tinggi: 3.1 },
+  biaya: { sedang: 1, tinggi: 3.4 },
   /** Milidetik per bingkai yang boleh dipakai. Sisanya untuk monster, efek, dan browser. */
   jatah: 10,
 } as const;
