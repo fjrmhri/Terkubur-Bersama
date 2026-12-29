@@ -7,6 +7,11 @@ import { ID_PETUNJUK, JEDA_PETUNJUK, LAMA_PETUNJUK, TEKS_PETUNJUK, tombolDiTeks,
 import type { Potret } from '../jaringan/simulasi';
 import { el } from './unsur';
 
+/** Jarak dalam meter yang menandakan pemain sudah bisa bergerak. */
+const JAUH_GERAK = 4;
+/** Detik paling singkat sebuah petunjuk tampil, supaya sempat dibaca. */
+const PALING_SINGKAT = 3;
+
 const DEKAT_MONSTER = 20;
 const DEKAT_TELINGA = 26;
 
@@ -16,16 +21,21 @@ export class PetunjukBaru {
   onSelesai: (id: IdPetunjuk) => void = () => {};
   private kini: IdPetunjuk | null = null;
   private sisa = JEDA_PETUNJUK;
+  private jauh = 0;
+  private letak: { x: number; z: number } | null = null;
 
   constructor(private readonly sudah: readonly string[]) {}
 
   gerak(dt: number, tim: KeadaanTim, id: number, ruangan: Ruangan, dunia: Potret | null, tombol: Record<NamaTombol, string>, aktif: boolean): void {
     this.sisa -= dt;
+    this.hitungJarak(dunia, id);
     if (this.kini && (this.sisa <= 0 || !aktif || tim.adegan)) this.tutup(aktif && !tim.adegan);
+    if (this.kini && this.sisa < LAMA_PETUNJUK - PALING_SINGKAT && this.dilakukan(this.kini, tim, id)) this.tutup(true);
     if (this.kini || !aktif || this.sisa > 0 || tim.adegan) return;
     const berikut = ID_PETUNJUK.find((p) => !this.sudah.includes(p) && this.cocok(p, tim, id, ruangan, dunia));
     if (!berikut) return;
     this.kini = berikut;
+    this.jauh = 0;
     this.sisa = LAMA_PETUNJUK;
     this.unsur.hidden = false;
     this.unsur.replaceChildren(...tombolDiTeks(TEKS_PETUNJUK[berikut]).map((b) => (typeof b === 'string' ? b : el('kbd', {}, namaKode(tombol[b.tombol])))));
@@ -36,6 +46,18 @@ export class PetunjukBaru {
     this.kini = null;
     this.sisa = JEDA_PETUNJUK;
     this.unsur.hidden = true;
+  }
+
+  private hitungJarak(dunia: Potret | null, id: number): void {
+    const p = dunia?.pemain.find((q) => q.id === id);
+    if (p && this.letak) this.jauh += Math.hypot(p.x - this.letak.x, p.z - this.letak.z);
+    this.letak = p ? { x: p.x, z: p.z } : null;
+  }
+
+  /** Petunjuk yang sudah diikuti tidak perlu menunggu waktunya habis. */
+  private dilakukan(p: IdPetunjuk, tim: KeadaanTim, id: number): boolean {
+    if (p === 'gerak') return this.jauh >= JAUH_GERAK;
+    return p === 'meja' && !!tim.pemain[id]?.senjata;
   }
 
   private cocok(p: IdPetunjuk, tim: KeadaanTim, id: number, ruangan: Ruangan, dunia: Potret | null): boolean {

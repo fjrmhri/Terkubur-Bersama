@@ -1,6 +1,7 @@
 import type { Anggota } from '../../bersama/pesan';
 import { bisaDiteruskan, type Lanjutan } from '../../bersama/lanjutan';
 import { PULANG, type AkhirEkspedisi, type Bawaan, type KeadaanTim } from '../../bersama/perlengkapan';
+import { levelDariXp } from '../../bersama/simpanan';
 import { cabangBerikut, simpulKini } from '../../bersama/tempat';
 import { catatanLucu } from '../../bersama/tingkah';
 import { kartuTersedia } from '../../bersama/tawaran-kartu';
@@ -18,11 +19,13 @@ import type { AksiTim } from '../jaringan/simulasi';
 import { teksBahan } from './biaya';
 import { ikonTanda } from './ikon';
 import { PanelTim } from './panel-tim';
-import { gambarPeta, isiCabang } from './peta';
+import { gambarPeta, isiCabang, jejakPeta } from './peta';
 import { pasTinggi } from './pas-layar';
 import { kalimat } from './uraian';
 import { el } from './unsur';
 
+/** Tepi atas dan bawah layar pilihan, dalam piksel. */
+const TEPI_PILIHAN = 40;
 const JUDUL_AKHIR: Record<AkhirEkspedisi, string> = { pulang: 'Tim pulang', tamat: 'Ekspedisi selesai', gugur: 'Semua gugur', putus: 'Tim terputus' };
 
 function teksKartu(id: IdKartu): string {
@@ -100,6 +103,7 @@ export class LayarEkspedisi {
       const isi = lanjutan ? this.lanjut(lanjutan, host) : tim.babak === 'kartu' ? this.kartu() : tim.babak === 'peta' ? this.peta() : this.hasil(host);
       if (this.babak !== babak) isi.classList.add('buka');
       this.unsur.replaceChildren(isi);
+      pasTinggi(isi, innerHeight - TEPI_PILIHAN);
       this.tampilkanPanel(false);
       this.petaKini.hidden = true;
     }
@@ -230,22 +234,39 @@ export class LayarEkspedisi {
     const akhir = e.akhir ?? 'pulang';
     const catatan = catatanLucu(e.tingkah);
     const selesai = akhir === 'pulang' || akhir === 'tamat' ? e.lapis : e.lapis - 1;
-    return el('section', { class: `babak hasil lembar ${akhir === 'gugur' ? 'kalah' : ''}` },
-      el('h2', {}, JUDUL_AKHIR[akhir]),
-      el('p', { class: 'redup' }, `${WILAYAH[e.wilayah].nama}, ${selesai} dungeon selesai`),
-      akhir === 'putus' && el('p', {}, 'Teman yang masih hidup tidak tersambung lagi. Tim membawa pulang hasil dungeon terakhir yang selesai.'),
-      ...this.kehilangan(),
+    const hilang = this.kehilangan();
+    const capaian = [
       el('dl', { class: 'angka' },
         ...bahan.flatMap((b) => [el('dt', {}, NAMA_BAHAN[b]), el('dd', {}, String(e.hasil[b]), (e.masuk[b] ?? 0) < e.hasil[b]! && el('small', { class: 'redup' }, ` masuk ${e.masuk[b] ?? 0}, gudang penuh`))]),
         el('dt', {}, 'XP'), el('dd', {}, String(e.xp)),
         ...(akhir === 'gugur' ? [] : [el('dt', {}, 'Jiwa'), el('dd', {}, String(e.jiwa))]),
       ),
+      this.kemajuan(e.xp),
       catatan.length > 0 && el('ul', { class: 'catatan-lucu' }, ...catatan.map((c) => el('li', {}, c))),
+    ];
+    return el('section', { class: `babak hasil lembar ${akhir === 'gugur' ? 'kalah' : ''}` },
+      el('h2', {}, JUDUL_AKHIR[akhir]),
+      el('p', { class: 'redup' }, `${WILAYAH[e.wilayah].nama}, ${selesai} dungeon selesai`),
+      jejakPeta(this.tim!, akhir === 'gugur'),
+      akhir === 'putus' && el('p', {}, 'Teman yang masih hidup tidak tersambung lagi. Tim membawa pulang hasil dungeon terakhir yang selesai.'),
+      ...(hilang.length ? [el('div', { class: 'dua-kolom' }, el('div', {}, ...hilang), el('div', {}, ...capaian))] : capaian),
       BAHAN.some((b) => e.panen[b]) && el('p', {}, `Kebun dan kandang menghasilkan ${teksBahan(e.panen)}.`),
       host
         ? el('button', { type: 'button', class: 'tombol utama', id: 'ulang', click: () => this.onUlang() }, 'Kembali ke markas')
         : el('p', { class: 'redup', role: 'status' }, 'Menunggu host kembali ke markas.'),
       el('button', { type: 'button', class: 'tombol', click: () => this.onKeluar() }, 'Keluar dari tim'),
+    );
+  }
+
+  /** Level pemain ini sesudah XP ekspedisinya masuk. */
+  private kemajuan(xp: number): HTMLElement | false {
+    const jumlah = this.tim!.markas?.anggota[this.nama(this.id)]?.xp;
+    if (jumlah === undefined) return false;
+    const kini = levelDariXp(jumlah);
+    const naik = kini.level > levelDariXp(Math.max(0, jumlah - xp)).level;
+    return el('div', { class: 'kemajuan' },
+      el('span', {}, el('b', {}, naik ? `Naik ke level ${kini.level}` : `Level ${kini.level}`), el('small', {}, kini.butuh ? `${kini.sisa}/${kini.butuh} XP` : 'Level tertinggi')),
+      el('span', { class: 'bar' }, el('i', { style: `width:${kini.butuh ? (kini.sisa / kini.butuh) * 100 : 100}%` })),
     );
   }
 
