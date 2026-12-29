@@ -561,3 +561,15 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Petunjuk bergerak selesai setelah pemain berjalan 4 meter, dan petunjuk meja selesai setelah senjata diambil (ASUMSI). Petunjuk lain tetap memakai waktu, karena isinya penjelasan, bukan langkah.
 - Tulisan senjata dan angka lilin diberi bayangan gelap lembut, bukan kotak, supaya layar dungeon tetap sepi.
 - Panel Tab dan peta menyembunyikan bidak teman dan subtitle bunyi selama terbuka. Lilin nyawa tetap terlihat.
+
+## Peningkatan grafik
+
+- Mengganti mutu punya dua kerusakan. Shader yang dibuang sendiri tetap diingat three.js, jadi benda hilang saat mutu lamanya dipilih lagi di tempat lain. Tekstur juga tidak dipasang ulang saat kembali ke mutu sebelumnya, jadi lantai Tinggi menjadi gelap. Sekarang shader tidak pernah dibuang, dan teksturnya terpasang di semua mutu. `uji/ruangan.mjs` memeriksa keduanya.
+- Garis segitiga di lantai dan balok berasal dari beda terang per segitiga. Sekarang satu sisi balok sewarna, dan benda bulat berubah halus antar titik.
+- Bayangan di kaki tembok disimpan di warna titik, jadi tidak menambah biaya gambar dan ada juga di mutu Rendah.
+- Mutu Sedang sekarang bertekstur. Teksturnya satu cuplikan tanpa penajam miring, dan letaknya dihitung saat bentuknya dibuat. Lampunya turun dari 9 menjadi 8 untuk menutup biayanya (ASUMSI bahwa satu lampu terjauh tidak terasa hilang). Yang memakai mutu Khusus dengan 9 lampu mendapat 8.
+- Tekstur benda di tangan tetap mulai dari Permukaan Kilau, karena butuh empat cuplikan di setiap titik gambar.
+- Cahaya banyak api di kabut dibatasi, karena markas di mutu Tinggi tertutup tirai jingga. Tepi layar menggelap 26% di Tinggi dan Ultra (ASUMSI).
+- Cahaya tepi monster sama di semua mutu, supaya tidak ada mutu yang memudahkan melihat monster.
+- Batas potongan markas tidak diubah. Markas penuh terukur 270.635 segitiga, masih di bawah batas uji 280 ribu.
+- Perbandingan biaya Tinggi untuk pemilihan mutu otomatis naik dari 2,6 menjadi 3,1 sesuai hasil ukur, jadi Tinggi dipilih otomatis di lebih sedikit komputer.

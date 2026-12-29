@@ -799,10 +799,10 @@ Dunia di setiap wilayah:
 - **Gerakan.** Rumput, dahan, dan panji tertiup angin. Lidah api menari, dan api besar melontarkan bara.
 - **Jejak.** Lumut, retakan, hangus, dan darah di lantai dan tembok. Monster yang tumbang meninggalkan darah, dan area api meninggalkan hangus. Darah mengikuti pilihan Darah.
 - **Isi ruangan.** Tiga sampai lima perabot khas di setiap wilayah, tanpa tabrakan.
-- **Monster.** Mata yang menyala berpendar dalam gelap. Di Tambang Beku, napas pemain dan monster berembun.
+- **Monster.** Kulit pucatnya memar dan berurat mulai mutu Sedang, dagingnya basah berkilau mulai Tinggi, dan tepi tubuhnya menangkap cahaya langit di semua mutu. Mata yang menyala berpendar dalam gelap. Di Tambang Beku, napas pemain dan monster berembun.
 - **Karakter.** Setinggi 1,8 meter dengan proporsi manusia: wajah di dalam tudung, bahu, siku, lutut, dan tangan berjari yang menggenggam senjatanya. Selempang dan tepi tudung memakai warna pemain.
 - **Lentera.** Lentera besi berkaca setinggi 28 cm dengan lilin di dalamnya, tergantung di pegangan kawat dan berayun mengikuti gerakan.
-- **Permukaan.** Di mutu Tinggi, batu dan kayu bertekstur, tepi baloknya membulat, dan permukaan lembap serta logam berkilau. Di Ultra ditambah relief rinci, retakan, dan pantulan langit. Teksturnya dibentuk kode saat memuat.
+- **Permukaan.** Lantai dan benda menggelap di tempat keduanya bertemu, di semua mutu. Mulai mutu Sedang, batu dan kayu bertekstur. Di Tinggi, tepi baloknya membulat, dan permukaan lembap serta logam berkilau. Di Ultra ditambah relief rinci, retakan, dan pantulan langit. Teksturnya dibentuk kode saat memuat.
 - **Senjata.** Kesembilan belas senjata punya bentuk sendiri: bilah beralur, gagang berlilit, bara, kristal, segel, dan wajah di perisai. Di tangan sendiri, cahayanya dihitung dari lentera, bulan, dan api di sekitar.
 - **Pintu dan gerbang.** Kusen, papan, dan besinya mengikuti wilayah. Terkunci berarti rantai, segel merah, atau jeruji. Terbuka berarti tirai cahaya emas.
 - **Pedagang.** Gerobak beratap kain dengan dagangan di mejanya, dan penjual bertopeng yang menoleh ke pemain sambil menimbang.
@@ -814,9 +814,9 @@ Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU ter
 | Mutu | Isi | Waktu gambar terhadap cara lama |
 | --- | --- | --- |
 | Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 34% |
-| Sedang | Penghalus tepi 2x, 9 lampu, bayangan bulan | 92% |
-| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan bertekstur dan berkilau, dan efek layar | 284% |
-| Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 400% |
+| Sedang | Penghalus tepi 2x, 8 lampu, bayangan bulan, dan permukaan bertekstur | 97% |
+| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan berelief dan berkilau, dan efek layar | 304% |
+| Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 393% |
 
 Mutu dipilih sendiri saat permainan pertama kali dibuka, dan setiap unsurnya bisa diubah. Jarak pandang, terang kabut, letak monster, dan tanda bahaya sama di semua mutu. FPS bisa dikunci di 30, 60, 90, 120, atau 144. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 

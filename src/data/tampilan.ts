@@ -126,7 +126,7 @@ export const PILIH_OTOMATIS = {
   /** Dungeon lebih berat daripada latar judul. */
   dungeon: 1.7,
   /** Perbandingan biaya setiap mutu terhadap Sedang, dari `uji/performa.mjs`. */
-  biaya: { sedang: 1, tinggi: 2.6 },
+  biaya: { sedang: 1, tinggi: 3.1 },
   /** Milidetik per bingkai yang boleh dipakai. Sisanya untuk monster, efek, dan browser. */
   jatah: 10,
 } as const;

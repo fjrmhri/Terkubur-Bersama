@@ -163,8 +163,7 @@ const RINGAN_TITIK = `
   vRingan = vec3(KAYU, (1.0 - clamp(color.a - 1.0, 0.0, 1.0)) * KASAR, PUCAT);`;
 const RINGAN = `
 {
-  vec3 arah = abs(cross(dFdx(vTempat), dFdy(vTempat)));
-  vec3 t = texture2D(petaPermukaan, (arah.y > arah.x && arah.y > arah.z ? vTempat.xz : arah.x > arah.z ? vTempat.zy : vTempat.xy) * SKALA).rgb;
+  vec3 t = texture2D(petaPermukaan, vBidang).rgb;
   float isi = mix(mix(0.46, t.r, vRingan.y), t.g * 0.92 + 0.06, vRingan.x);
   diffuseColor.rgb *= (0.42 + 1.12 * isi) * (0.74 + 0.52 * t.b)MEMAR;
 }`;
@@ -263,10 +262,10 @@ export function beriPermukaan<T extends MeshLambertMaterial>(bahan: T, kerapatan
     const isi = (g: string) => g.replaceAll('SKALA', skala).replace('PUCAT', tubuh ? 'smoothstep(0.1, 0.22, maks) * smoothstep(0.42, 0.24, jenuh) * step(color.a, 1.0) * step(0.9, color.a) * 0.8' : '0.0').replace('KASAR', kasar.toFixed(2)).replace('KAYU', berkayu ? 'smoothstep(0.4, 0.52, jenuh) * smoothstep(0.52, 0.42, maks) * smoothstep(0.36, 0.42, vColor.g / max(vColor.r, 1e-4)) * step(vColor.b, vColor.g) * step(vColor.g, vColor.r)' : '0.0');
     if (tingkat === 1) {
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTempat; varying vec3 vRingan;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTempat = position; {${isi(RINGAN_TITIK).replaceAll('vColor', 'color')}}`);
+        .replace('#include <common>', '#include <common>\nattribute vec2 bidang; varying vec2 vBidang; varying vec3 vRingan;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBidang = bidang * ${skala}; {${isi(RINGAN_TITIK).replaceAll('vColor', 'color')}}`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTempat; varying vec3 vRingan; uniform sampler2D petaPermukaan;')
+        .replace('#include <common>', '#include <common>\nvarying vec2 vBidang; varying vec3 vRingan; uniform sampler2D petaPermukaan;')
         .replace('#include <color_fragment>', `${warna}${isi(RINGAN).replace('MEMAR', tubuh ? ' * mix(vec3(1.0), mix(vec3(0.62, 0.42, 0.5), vec3(0.95, 1.0, 0.8), smoothstep(0.38, 0.62, t.b)), vRingan.z)' : '')}`);
       return;
     }

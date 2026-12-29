@@ -34,6 +34,7 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 - [ ] Satu ekspedisi berempat dari markas sampai bos wilayah 1 tanpa kesalahan yang menghentikan permainan.
 - [ ] FPS di laptop paling lemah, di markas dan di setiap wilayah. Sebelumnya 30 sampai 40. Nyalakan "Tampilkan FPS" di Pengaturan, lalu catat angkanya untuk mutu Rendah dan Sedang dengan laptop dicas. Targetnya 60 di mutu Rendah.
 - [ ] Mutu yang dipilih otomatis saat pertama kali dibuka terasa cocok untuk komputernya.
+- [ ] Grafik baru. Mutu Sedang sekarang bertekstur, jadi bandingkan FPS-nya dengan sebelumnya. Periksa juga apakah kaki tembok dan tepi layar tidak terlalu gelap.
 - [ ] Mutu Ultra di laptop pemilik setelah Tahap 11. Sebelumnya 60 FPS stabil dengan kunci 60. Lepas kuncinya sebentar, nyalakan "Tampilkan FPS", lalu catat angkanya di markas dan di setiap wilayah.
 - [ ] Berjalan dan berlari terasa mulus di markas dan di dungeon, di mutu Rendah dan di mutu yang biasa dipakai.
 - [ ] Tidak ada lagi batangan bercahaya di dungeon, terutama di mutu Tinggi dan Ultra. Di cloud kerusakannya hanya bisa ditiru.

@@ -60,6 +60,19 @@ function tepiBalok(asal: BufferGeometry, banyak: number, skala: readonly [number
   return hasil;
 }
 
+/** Letak tekstur di bidang yang paling dihadap setiap segitiga. Disimpan di titiknya, supaya mutu Sedang tidak menghitungnya di setiap titik gambar. */
+function letakBidang(g: BufferGeometry): Float32Array {
+  const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+  const hasil = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
+    if (y > x && y > z) hasil.set([p.getX(i), p.getZ(i)], i * 2);
+    else if (x > z) hasil.set([p.getZ(i), p.getY(i)], i * 2);
+    else hasil.set([p.getX(i), p.getY(i)], i * 2);
+  }
+  return hasil;
+}
+
 /** Kelompok titik yang arah hadapnya diratakan, supaya tabung dan bola tampak bulat dan sisi balok tetap rata walau digoyang. */
 function kelompokSudut(asal: BufferGeometry): ArrayLike<number> | null {
   const { index } = asal;
@@ -135,6 +148,7 @@ export function olah(asal: BufferGeometry, o: Olahan): BufferGeometry {
   }
   if (o.posisi) g.applyMatrix4(m.makeTranslation(...o.posisi));
   g.computeVertexNormals();
+  g.setAttribute('bidang', new BufferAttribute(letakBidang(g), 2));
   if (sudut) ratakanArah(g, sudut);
   const warna = new Float32Array(p.count * 4).fill(1 - (o.logam ?? 0) + (o.pijar ?? 0));
   const ragam = o.ragam ?? 0.18;
