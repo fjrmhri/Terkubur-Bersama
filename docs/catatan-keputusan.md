@@ -568,3 +568,14 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Kebuntuan itu datang dari Anak Jelaga. Setelah berpindah sebagai asap, ia masih mengikuti jalur dari tempat lamanya sampai 0,4 detik, sehingga bisa berjalan menembus dinding dan tertinggal di luar ruangan. Pintunya lalu tidak pernah terbuka. Sekarang jalur lama dibuang setiap kali monster berpindah tanpa berjalan.
 - Racun, kabut, dan efek lain berhenti selama tim memilih kartu dan cabang (ASUMSI). Sebelumnya pemain bisa mati di layar itu, padahal dungeonnya sudah selesai.
 - Bekal yang melebihi batas 999 di gudang tidak dihitung saat disimpan. Sebelumnya server menolak seluruh simpanannya.
+
+## Monster yang bekerja sama dan kejadian ganjil
+
+- Penyerang bersamaan dibatasi dua (ASUMSI). Dengan tiga penyerang, pemain buatan solo lebih sering kalah di wilayah 2 daripada sebelumnya.
+- Diukur di 480 dungeon wilayah 1 dan 2 dengan pemain buatan, 24 seed untuk tiga senjata solo dan dua susunan tim. Solo menang 130 dari 288, sama seperti sebelumnya. Tim menang 73 dari 192, sebelumnya 75. Wilayah 3 dan 4 terlalu berat untuk pemain buatan, jadi pengaruhnya di sana belum diketahui.
+- Dua dari 480 simulasi tidak selesai, sebelumnya satu. Di keduanya pemain buatannya berhenti berjalan, sedangkan monsternya masih berpatroli seperti biasa.
+- Kejadian ganjil dipilih host dengan angka acak sendiri, jadi letak dan gerak monster tidak bergeser. `teror.test.ts` membandingkan keduanya.
+- Kejadian ganjil tidak pernah meniru bunyi monster (ASUMSI). Pemain diminta mengandalkan telinganya, jadi bunyi monster harus selalu jujur.
+- Sosok memakai bentuk pemain yang dihitamkan, tanpa nama dan tanpa cahaya. Kabut di belakangnya dibuat sedikit lebih terang, karena tanpa itu siluetnya hampir tidak terlihat.
+- Api meredup dengan 2,2 kedipan per detik, di bawah batas aman tiga. Kalau Kilatan cahaya dimatikan, apinya hanya meredup pelan dan lentera tidak gemetar.
+- Selama Ruang Persenjataan belum dibuka, tidak ada kejadian ganjil, karena dungeonnya masih tertidur.

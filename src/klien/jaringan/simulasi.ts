@@ -35,10 +35,12 @@ import { PengaturAdegan } from './adegan';
 import { DaftarBahaya } from './bahaya';
 import { PengaturBos } from './bos';
 import { PengaturEkspedisi } from './ekspedisi';
+import { PengaturKawanan } from './kawanan';
 import type { Kejadian } from './kejadian';
 import { PengaturMarkas, type AksiMarkas } from './markas';
 import { Pengaruh } from './pengaruh';
 import { Tempur } from './tempur';
+import { PengaturTeror } from './teror';
 import { PengaturWatak } from './watak';
 
 export interface PotretPemain extends KeadaanGerak {
@@ -177,7 +179,9 @@ export class Simulasi {
   readonly markas: PengaturMarkas;
   readonly bahaya: DaftarBahaya;
   readonly watak: PengaturWatak;
+  readonly kawanan: PengaturKawanan;
   readonly bos: PengaturBos;
+  readonly teror: PengaturTeror;
   readonly adegan: PengaturAdegan;
   idHost = 0;
   namaPemain: (id: number) => string = () => '';
@@ -205,7 +209,9 @@ export class Simulasi {
     this.markas = new PengaturMarkas(this);
     this.bahaya = new DaftarBahaya(this);
     this.watak = new PengaturWatak(this);
+    this.kawanan = new PengaturKawanan(this);
     this.bos = new PengaturBos(this);
+    this.teror = new PengaturTeror(this);
     this.adegan = new PengaturAdegan(this);
     if (awal) {
       this.tim = structuredClone(awal.tim);
@@ -276,7 +282,7 @@ export class Simulasi {
 
   bersihkanMonster(): void {
     this.monster.clear();
-    for (const d of [this.tempur, this.pengaruh, this.bahaya, this.watak, this.bos]) d.kosongkan();
+    for (const d of [this.tempur, this.pengaruh, this.bahaya, this.watak, this.kawanan, this.bos, this.teror]) d.kosongkan();
   }
 
   /** Menyamakan tabrakan dan jalur monster dengan pintu yang tertutup. */
@@ -448,6 +454,8 @@ export class Simulasi {
     this.bos.langkah(this.dt);
     this.bahaya.langkah(this.dt);
     this.watak.langkah(this.dt);
+    this.kawanan.langkah(this.dt);
+    this.teror.langkah(this.dt);
 
     const semua = this.berdiri;
     const sasaran = semua.map((p) => ({

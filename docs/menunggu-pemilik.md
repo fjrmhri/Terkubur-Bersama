@@ -49,6 +49,8 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 - [ ] Mekanik salinan Ratu Jelaga dan Raja yang Dikubur dengan voice sungguhan.
 - [ ] Bermain sendirian. Pemain buatan solo menang 7, 9, 5, 6, dan 7 dari 12 kali melawan bos wilayah 1 sampai 5. Si Penggali dan Ratu Jelaga yang paling sulit. Angka itu diukur sebelum ada bantuan solo.
 - [ ] Bantuan senjata saat solo. Mainkan ruangan yang sama dengan pedang, busur, Mage, dan buku, lalu bandingkan lama dan jumlah jatuhnya. Periksa juga apakah buku terlalu mudah melawan bos.
+- [ ] Monster yang mengepung dan memanggil kawan. Periksa apakah pertarungan melawan gerombolan terasa adil, terutama sendirian dan di wilayah 3 dan 4.
+- [ ] Kejadian ganjil dengan headphone. Periksa apakah menakutkan, terlalu sering, atau mengganggu. Jedanya di `TEROR.jeda`, `src/data/teror.ts`.
 - [ ] Firefox dan Edge.
 - [ ] Musik dan bunyi. Semuanya dibentuk rumus, dan di cloud hanya terukur bahwa bunyinya keluar dan tidak pecah.
 
