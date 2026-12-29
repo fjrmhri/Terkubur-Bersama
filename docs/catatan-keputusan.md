@@ -600,3 +600,8 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Uji browser baru perlu ditambahkan ke daftar di workflow kalau sudah terbukti stabil di sana.
 - Setiap uji browser memakai mesin sendiri. Kalau gagal, screenshot-nya disimpan 7 hari sebagai artifact.
 - `npm run seimbang` tidak ikut dijalankan, karena itu alat ukur untuk penyetelan, bukan syarat commit (ASUMSI).
+
+## PR gabungan
+
+- PR #27, #30, #31, dan #32 digabung di satu cabang, supaya versi yang diuji main sama dengan yang masuk ke `main`.
+- Nomor versi permainan naik dari 15 ke 16. Tahap 12 sampai 12h semuanya memakai 15, padahal aturan simulasi dan kejadian yang dikirim host berubah, jadi pemain dengan halaman lama tidak ditolak.
