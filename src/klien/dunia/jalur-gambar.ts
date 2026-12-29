@@ -65,17 +65,21 @@ void main() {
   float jauh = length(p);
   vec3 arah = p / jauh;
   jauh = min(jauh, 26.0);
+  vec3 sebar = vec3(0.0);
   for (int i = 0; i < ${LAMPU_DUNIA.maks}; i++) {
     float b = -dot(arah, letakLampu[i]);
     // Jarak pandangan ke lampu. Di luar jangkauannya cahayanya habis, supaya warna wilayah tidak tertelan.
     float dekat = max(0.0, dot(letakLampu[i], letakLampu[i]) - b * b);
     float s = inversesqrt(dekat + float(${EFEK_LAYAR.inti}));
-    c += warnaLampu[i] * exp(-dekat * float(${EFEK_LAYAR.pudar})) * s * (atan((jauh + b) * s) - atan(b * s));
+    sebar += warnaLampu[i] * exp(-dekat * float(${EFEK_LAYAR.pudar})) * s * (atan((jauh + b) * s) - atan(b * s));
   }
+  // Banyak api yang berdekatan tidak menumpuk menjadi tirai jingga.
+  c += sebar / (1.0 + float(${EFEK_LAYAR.redamSebar}) * max(sebar.r, max(sebar.g, sebar.b)));
   c += texture2D(pijar, vUv).rgb * float(${EFEK_LAYAR.pijar});
   float terang = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(vec3(0.0), mix(vec3(terang), c, float(${EFEK_LAYAR.jenuh})));
   c *= mix(nadaGelap, nadaTerang, smoothstep(0.01, 0.45, terang));
+  c *= 1.0 - float(${EFEK_LAYAR.tepiGelap}) * smoothstep(0.3, 0.85, length((vUv - 0.5) * vec2(1.15, 1.0)));
   c = ACESFilmicToneMapping(c * float(${EFEK_LAYAR.terang}));
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   // Derau setengah tingkat warna menghapus garis-garis di gradasi gelap.
@@ -154,6 +158,7 @@ export class JalurGambar {
   /**
    * three.js membuang shader yang sedang tidak dipakai, misalnya setelah monster terakhir mati, lalu menyusunnya lagi nanti.
    * Penyusunannya menghentikan permainan sesaat, jadi semua shader dipertahankan.
+   * Shader dari pilihan grafik lama juga dibiarkan: kalau dibuang sendiri, three.js tetap mengingatnya, dan bendanya hilang saat pilihan itu dipakai lagi.
    */
   private pertahankanShader(): void {
     const { programs } = this.penggambar.info;
@@ -163,17 +168,6 @@ export class JalurGambar {
       s.usedTimes++;
       this.shader.add(s);
     }
-  }
-
-  /** Dipanggil saat pilihan grafik berganti, karena shader lamanya tidak akan dipakai lagi. */
-  lepasShader(): void {
-    const { programs } = this.penggambar.info;
-    for (const s of this.shader) {
-      if (--s.usedTimes || !programs) continue;
-      programs.splice(programs.indexOf(s), 1);
-      s.destroy();
-    }
-    this.shader.clear();
   }
 
   /** Gradasi warna wilayah, dan kuat butir filmnya. */

@@ -30,6 +30,8 @@ export interface Olahan {
   pijar?: number;
   /** Beda terang antar sisi, 0 sampai 1. */
   ragam?: number;
+  /** Beda terangnya berubah halus antar titik, untuk bentuk bulat yang arah hadapnya dihaluskan. */
+  menyatu?: boolean;
   posisi?: [number, number, number];
   putar?: [number, number, number];
   skala?: [number, number, number];
@@ -136,10 +138,12 @@ export function olah(asal: BufferGeometry, o: Olahan): BufferGeometry {
   if (sudut) ratakanArah(g, sudut);
   const warna = new Float32Array(p.count * 4).fill(1 - (o.logam ?? 0) + (o.pijar ?? 0));
   const ragam = o.ragam ?? 0.18;
-  for (let i = 0; i < p.count; i += 3) {
-    const terang = 1 + acakTitik(p.getX(i), p.getY(i), p.getZ(i), 4) * ragam;
-    warnaSementara.set(o.warna).multiplyScalar(terang);
-    for (let j = 0; j < 3; j++) warnaSementara.toArray(warna, (i + j) * 4);
+  // Sisi balok sewarna penuh, dan benda bulat berubah halus antar titik, supaya garis segitiganya tidak terlihat.
+  const petak = asal instanceof BoxGeometry && asal.index ? 6 : asal.index || o.menyatu ? 1 : 3;
+  for (let i = 0; i < p.count; i += petak) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)].map((n) => Math.round(n * 1000) / 1000) as [number, number, number];
+    warnaSementara.set(o.warna).multiplyScalar(1 + acakTitik(x, y, z, 4) * ragam);
+    for (let j = 0; j < petak; j++) warnaSementara.toArray(warna, (i + j) * 4);
   }
   // Bagian keempat di bawah satu berarti logam, dan di atasnya berarti menyala.
   g.setAttribute('color', new BufferAttribute(warna, 4));
@@ -157,6 +161,18 @@ export function warnaiTitik(g: BufferGeometry, pilih: (titik: Vector3, warna: Co
     c.setXYZ(i, warnaSementara.r, warnaSementara.g, warnaSementara.b);
   }
   return g;
+}
+
+/** Benda makin gelap ke arah lantai, terutama sisi tegaknya, supaya terasa berpijak. Tersimpan di warna titik, jadi tidak menambah biaya gambar. */
+export function gelapkanKaki(g: BufferGeometry, tinggi: number, kuat: number): void {
+  const [p, n, c] = [g.getAttribute('position'), g.getAttribute('normal'), g.getAttribute('color')];
+  for (let i = 0; i < p.count; i++) {
+    const y = Math.min(1, Math.max(0, p.getY(i) / tinggi));
+    // Yang menyala sendiri tidak ikut gelap.
+    if (y === 1 || c.getW(i) > 1) continue;
+    const terang = 1 - kuat * (1 - y) ** 2 * (1 - 0.6 * Math.max(0, n.getY(i)));
+    c.setXYZ(i, c.getX(i) * terang, c.getY(i) * terang, c.getZ(i) * terang);
+  }
 }
 
 export const BAHAN_DASAR = beriPermukaan(new MeshLambertMaterial({ vertexColors: true }), 1, true, 0.5);

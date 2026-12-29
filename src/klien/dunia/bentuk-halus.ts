@@ -3,7 +3,7 @@ import { olah, type Olahan } from './bentuk';
 import { haluskan } from './tubuh-manusia';
 
 export type Titik = readonly [number, number, number];
-export const halus = (g: BufferGeometry, o: Olahan, batas = 0.7) => haluskan(olah(g, { ragam: 0.06, ...o }), batas);
+export const halus = (g: BufferGeometry, o: Olahan, batas = 0.7) => haluskan(olah(g, { ragam: 0.06, menyatu: true, ...o }), batas);
 export const logam = (g: BufferGeometry, warna: number, o: Partial<Olahan> = {}, batas?: number) => halus(g, { warna, logam: 0.9, ...o }, batas);
 export const putaran = (titik: readonly (readonly [number, number])[], sisi = 14) => new LatheGeometry(titik.map(([r, y]) => new Vector2(r, y)), sisi);
 export const pipa = (titik: readonly Titik[], r: number, ruas = 14, sisi = 6) => new TubeGeometry(new CatmullRomCurve3(titik.map((t) => new Vector3(...t))), ruas, r, sisi);

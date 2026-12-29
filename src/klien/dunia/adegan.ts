@@ -256,7 +256,6 @@ export class Adegan {
 
   private aturGrafik(g: PilihanGrafik): void {
     this.grafik = g;
-    this.jalur.lepasShader();
     this.jalur.atur(g);
     this.bulan.castShadow = g.bayangan > 0;
     if (g.bayangan && this.bulan.shadow.mapSize.x !== g.bayangan) {
@@ -267,7 +266,7 @@ export class Adegan {
     this.kaki.mesh.visible = !g.bayangan;
     this.warnaiLatar();
     this.rupaRuangan.aturKabut(g.kabut);
-    this.rupaRuangan.aturRincian(this.grafik.permukaan > 0);
+    this.rupaRuangan.aturRincian(this.grafik.permukaan > 1);
     this.efek.aturPercikan(g.percikan);
     aturPermukaan(g.permukaan);
     rincikanPegangan(g.permukaan);
@@ -341,7 +340,7 @@ export class Adegan {
     this.ruangan = ruangan;
     this.rupaRuangan = new RupaRuangan(ruangan);
     this.rupaRuangan.aturKabut(this.grafik.kabut);
-    this.rupaRuangan.aturRincian(this.grafik.permukaan > 0);
+    this.rupaRuangan.aturRincian(this.grafik.permukaan > 1);
     const { tema } = this.rupaRuangan;
     this.rupaObjek = new RupaSemuaObjek(ruangan, tema);
     this.hujan.atur(tema.hujan);
