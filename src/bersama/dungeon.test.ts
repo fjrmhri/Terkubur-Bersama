@@ -123,7 +123,8 @@ describe('potongan ruangan', () => {
     const dari = jangkau(new Set(), sisi[0]![0]!);
     for (const s of sisi) for (const [x, z] of s) expect(dari.has(`${x},${z}`)).toBe(true);
     peta.forEach((b, z) => [...b].forEach((h, x) => {
-      if ('mhuB'.includes(h)) expect(dari.has(`${x},${z}`), `${h} di ${x},${z}`).toBe(true);
+      // Tidak ada tempat kosong yang tertutup, karena pemain bisa menyelip ke sana sedangkan monster tidak.
+      if (buka(x, z)) expect(dari.has(`${x},${z}`), `${h} di ${x},${z}`).toBe(true);
       if ('xAD'.includes(h)) expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => dari.has(`${x + dx!},${z + dz!}`))).toBe(true);
     }));
     if (potongan.memutar) {
