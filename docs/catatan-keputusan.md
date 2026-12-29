@@ -572,7 +572,9 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 ## Monster yang bekerja sama dan kejadian ganjil
 
 - Penyerang bersamaan dibatasi dua (ASUMSI). Dengan tiga penyerang, pemain buatan solo lebih sering kalah di wilayah 2 daripada sebelumnya.
-- Diukur di 480 dungeon wilayah 1 dan 2 dengan pemain buatan, 24 seed untuk tiga senjata solo dan dua susunan tim. Solo menang 130 dari 288, sama seperti sebelumnya. Tim menang 73 dari 192, sebelumnya 75. Wilayah 3 dan 4 terlalu berat untuk pemain buatan, jadi pengaruhnya di sana belum diketahui.
+- Diukur di 480 dungeon wilayah 1 dan 2 dengan pemain buatan, 24 seed untuk tiga senjata solo dan dua susunan tim. Solo menang 130 dari 288, sama seperti sebelumnya. Tim menang 73 dari 192, sebelumnya 75.
+- Wilayah 3 dan 4 diukur di gabungan PR #33 dengan pemain buatan yang levelnya sesuai saran wilayah dan memakai armor. Dengan kerja sama monster, wilayah 3 menang 100 dari 325 dan wilayah 4 menang 100 dari 300. Tanpa kerja sama, 101 dari 325 dan 90 dari 300. Angkanya tidak diubah.
+- Ruangan Alun-alun air mancur di wilayah 4 punya kolam bertembok rendah yang tertutup. Pemain bisa menyelip lewat celah sudutnya, sedangkan monster tidak bisa masuk dan hanya berdiri di luar. Dua sisi kolamnya sekarang terbuka. Simulasi yang tidak selesai turun dari 15 dari 325 menjadi 0 dari 300.
 - Dua dari 480 simulasi tidak selesai, sebelumnya satu. Di keduanya pemain buatannya berhenti berjalan, sedangkan monsternya masih berpatroli seperti biasa.
 - Kejadian ganjil dipilih host dengan angka acak sendiri, jadi letak dan gerak monster tidak bergeser. `teror.test.ts` membandingkan keduanya.
 - Kejadian ganjil tidak pernah meniru bunyi monster (ASUMSI). Pemain diminta mengandalkan telinganya, jadi bunyi monster harus selalu jujur.
