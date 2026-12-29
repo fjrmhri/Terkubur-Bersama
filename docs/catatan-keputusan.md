@@ -591,3 +591,12 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Cahaya tepi monster sama di semua mutu, supaya tidak ada mutu yang memudahkan melihat monster.
 - Batas potongan markas tidak diubah. Markas penuh terukur 270.635 segitiga, masih di bawah batas uji 280 ribu.
 - Perbandingan biaya Tinggi untuk pemilihan mutu otomatis naik dari 2,6 menjadi 3,1 sesuai hasil ukur, jadi Tinggi dipilih otomatis di lebih sedikit komputer.
+
+## Pemeriksaan otomatis di GitHub
+
+- `.github/workflows/pemeriksaan.yml` berjalan di setiap pull request: `periksa`, `uji`, `bangun`, lalu lima uji browser. Tidak ada pemasangan ke Cloudflare dan tidak ada rahasia.
+- Uji browser yang ikut: `kode-tim`, `sambung-ulang`, `armor`, `ruangan`, dan `rilis`. Masing-masing lolos 22 kali dari 22 kali jalan di mesin GitHub.
+- Sebelas uji lain tidak ikut. Semuanya lolos di mesin pengembangan, tetapi gagal di mesin GitHub yang menggambar jauh lebih lambat; kelambatan itu dugaan penyebabnya (ASUMSI). `empat-tab`, `markas`, `ekspedisi`, dan `menu` kadang gagal; `tempur`, `risiko`, `tamat`, `bangunan`, `simpanan`, `gerak-halus`, dan `performa` gagal di percobaan pertama. Semuanya tetap dijalankan dengan `npm run uji:browser` sebelum commit.
+- Uji browser baru perlu ditambahkan ke daftar di workflow kalau sudah terbukti stabil di sana.
+- Setiap uji browser memakai mesin sendiri. Kalau gagal, screenshot-nya disimpan 7 hari sebagai artifact.
+- `npm run seimbang` tidak ikut dijalankan, karena itu alat ukur untuk penyetelan, bukan syarat commit (ASUMSI).
