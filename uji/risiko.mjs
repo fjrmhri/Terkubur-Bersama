@@ -70,6 +70,8 @@ try {
   const waktu = await sinta.evaluate(() => window.uji.sesi.simulasi.waktu);
   await sampai('simulasi berjalan di host baru', () => sinta.evaluate((w) => window.uji.sesi.simulasi.waktu > w + 1_000, waktu));
   lolos(`host menutup tab, dan pertarungan dengan ${sesudah.monster.length} monster berlanjut di host baru`);
+  // Monster yang tersisa bisa membunuh Sinta lebih dulu, dan seluruh tim dianggap kalah sebelum waktunya.
+  await sinta.evaluate(() => window.uji.sesi.simulasi.monster.clear());
 
   raka = await bukaTab(konteks, 'Raka', 'ekspedisi');
   await gabung(raka, kode);

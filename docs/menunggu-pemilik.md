@@ -66,7 +66,7 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 
 ## 4. Menggabungkan PR
 
-PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32.
+PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32 dan #34.
 
 1. Setelah uji di bagian 1 dan 2 berhasil, buka PR gabungan itu, lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
