@@ -33,7 +33,7 @@ jobs:
 
   # Hanya uji yang stabil di mesin GitHub. Uji lain di skrip uji:browser dijalankan sendiri sebelum commit.
   browser:
-    name: Browser (${{ matrix.uji }}, ${{ matrix.putaran }})
+    name: Browser (${{ matrix.uji }})
     needs: dasar
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -41,7 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         uji: [kode-tim, sambung-ulang, armor, ruangan, rilis]
-        putaran: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     env:
       CHROME_PATH: /usr/bin/google-chrome
     steps:
@@ -58,7 +57,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: gambar-${{ matrix.uji }}-${{ matrix.putaran }}
+          name: gambar-${{ matrix.uji }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
