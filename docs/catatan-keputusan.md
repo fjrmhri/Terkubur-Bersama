@@ -606,3 +606,5 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 
 - PR #27, #30, #31, dan #32 digabung di satu cabang, supaya versi yang diuji main sama dengan yang masuk ke `main`.
 - Nomor versi permainan naik dari 15 ke 16. Tahap 12 sampai 12h semuanya memakai 15, padahal aturan simulasi dan kejadian yang dikirim host berubah, jadi pemain dengan halaman lama tidak ditolak.
+- Pohon dulu bisa berdiri terlalu dekat ke tembok, sehingga pemain yang menyelinap ke baliknya terjepit di wilayah 1, 2, dan 4. Sekarang pohon digeser sampai celahnya 0,75 meter. Dari 48.000 percobaan berlari ke balik pohon di dekat sudut, yang terjepit turun dari 21 menjadi 0.
+- Versi permainan naik ke 16, karena letak pohonnya dihitung di setiap browser dan harus sama untuk seluruh tim.
