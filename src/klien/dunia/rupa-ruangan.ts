@@ -28,6 +28,7 @@ import {
   type Texture,
 } from 'three';
 import { buatAcak } from '../../bersama/acak';
+import type { Cicilan } from '../cicil';
 import type { Benda, Ruangan, Titik } from '../../bersama/ruangan';
 import { TINGGI_UNDAKAN } from '../../data/ruangan-uji';
 import { beriAngin } from './angin';
@@ -561,15 +562,22 @@ export class RupaRuangan {
   /** Lempeng dan kerikil, hanya digambar di grafik yang lebih tinggi. */
   private readonly rincian: Mesh[] = [];
   private readonly berkas: Berkas[] = [];
-  private readonly sinar: ReturnType<typeof sinarBulan> | null = null;
-  private readonly air: MeshPhongMaterial | null = null;
+  private sinar: ReturnType<typeof sinarBulan> | null = null;
+  private air: MeshPhongMaterial | null = null;
   /** Warna langit di permukaan air. */
   private readonly pantulan = new Color();
   /** Semua lilin dan obor di tempat ini sedang padam. */
   padam = false;
 
+  /** Isinya masih kosong sampai `susun` selesai. */
   constructor(private readonly ruangan: Ruangan) {
-    T = this.tema = ruangan.markas ? TEMA_MARKAS : TEMA[ruangan.wilayah];
+    this.tema = ruangan.markas ? TEMA_MARKAS : TEMA[ruangan.wilayah];
+  }
+
+  /** Membentuk seluruh isinya. Hanya boleh ada satu tempat yang sedang disusun. */
+  *susun(): Cicilan {
+    const { ruangan } = this;
+    T = this.tema;
     const a = buatAcak(ruangan.seed);
     const { bagian, lorong, ukuran } = ruangan;
     const tempat: Persegi[] = bagian.length ? [...bagian, ...lorong] : [{ x: 0, z: 0, lebar: ukuran + 2, dalam: ukuran + 2 }];
@@ -578,6 +586,7 @@ export class RupaRuangan {
     const pasang = (k: Kelompok, p: Perabot) => this.pasangPerabot(k, p, a);
     const hias = HIASAN[T.hiasan];
     for (const b of ruangan.benda) {
+      yield;
       const kelompok = this.kelompokDi(b);
       const { potongan } = kelompok;
       if (b.jenis === 'dinding') hias.dinding ? pasang(kelompok, hias.dinding(b, a, T)) : potongan.push(...dinding(b, a));
@@ -597,7 +606,7 @@ export class RupaRuangan {
         }
       }
     }
-    if (bagian.length) this.hiasDungeon(a);
+    if (bagian.length) yield* this.hiasDungeon(a);
     else if (!ruangan.markas) this.hiasRuanganUji(a);
     for (const l of ruangan.lilin) this.pasangLilin(l, a);
 
@@ -607,10 +616,12 @@ export class RupaRuangan {
     if (this.berkas.length) this.grup.add((this.sinar = sinarBulan(this.berkas, this.tema.bulan[0], KUAT_SINAR)));
     const tekstur = teksturKabut(a);
     const saring = this.saringLuar();
-    this.kelompok.forEach((k, i) => {
+    for (const [i, k] of this.kelompok.entries()) {
+      yield;
       const { tempat: t, grup, potongan, api } = k;
       const l = { ...t, lebar: t.lebar + (i < bagian.length ? 1.2 : 0), dalam: t.dalam + (i < bagian.length ? 1.2 : 0) };
       const berdiri = [...(potongan.length ? gabungPetak(potongan, undefined, saring) : []), ...(k.dahan.length ? gabungPetak(k.dahan, BAHAN_DAHAN, saring) : [])];
+      yield;
       for (const m of berdiri) gelapkanKaki(m.geometry, KAKI.tinggi, KAKI.benda);
       if (berdiri.length) grup.add(...berdiri);
       if (k.kain.length) {
@@ -638,6 +649,7 @@ export class RupaRuangan {
           grup.add(m);
         }
       }
+      yield;
       const dasar = gabungPetak([lantai(l, ruangan.benda.filter((b) => jarakPersegi(l, b.x, b.z) < 2)), ...(bagian.length || ruangan.markas ? [] : jalanMakam(a)), ...(bagian.length && hias.atap ? [hias.atap(l, T)] : [])], BAHAN_LANTAI);
       for (const m of dasar) {
         m.castShadow = false;
@@ -645,6 +657,7 @@ export class RupaRuangan {
         m.renderOrder = 1;
       }
       grup.add(...dasar);
+      yield;
       if (this.tema.rumput !== null) grup.add(...rumput(t, ruangan.benda.filter((b) => jarakPersegi(t, b.x, b.z) < 1), this.tema.rumput, a));
       if (api.length) {
         k.nyala = new InstancedMesh(LIDAH_API, BAHAN_API, api.length);
@@ -654,7 +667,7 @@ export class RupaRuangan {
       if (this.air) grup.add(permukaanAir(l, air!.tinggi, this.air));
       this.pasangKabut(l, tekstur, grup, a);
       this.grup.add(grup);
-    });
+    }
   }
 
   lepas(): void {
@@ -717,9 +730,10 @@ export class RupaRuangan {
     potongan.push(...tulang([[-2.3, 2.6, TINGGI_UNDAKAN], [2.2, -2.2, TINGGI_UNDAKAN], [-12.6, -6.4], [12.4, 5.6], [4.8, -11.6], [-4.4, 12.6]], a));
   }
 
-  private hiasDungeon(a: Acak): void {
+  private *hiasDungeon(a: Acak): Cicilan {
     const { bagian, lorong, benda } = this.ruangan;
-    bagian.forEach((b, i) => {
+    for (const [i, b] of bagian.entries()) {
+      yield;
       const kelompok = this.kelompok[i]!;
       const { potongan } = kelompok;
       const keliling = (jauh: number): [number, number, number] => {
@@ -750,6 +764,7 @@ export class RupaRuangan {
         if (kosong(x, z)) tumpukan.push([x, z]);
       }
       potongan.push(...tulang(tumpukan, a));
+      yield;
       const { ruang } = HIASAN[this.tema.hiasan];
       const pintu = (x: number, z: number) => this.ruangan.lorong.some((l) => Math.abs(x - l.x) < l.lebar / 2 + 1 && Math.abs(z - l.z) < l.dalam / 2 + 1);
       if (ruang) this.pasangPerabot(kelompok, ruang(b, a, kosong, this.tema, pintu), a);
@@ -765,6 +780,7 @@ export class RupaRuangan {
       // Perabot tidak boleh menutupi gerbang, peti, altar, dan benda lain yang dipakai.
       const lapang = (x: number, z: number) => kosong(x, z) && !this.ruangan.objek.some((o) => Math.hypot(o.x - x, o.z - z) < JARAK_OBJEK);
       this.pasangPerabot(kelompok, isiTambahan(b, a, lapang, this.tema, pintu, kemah.map((p) => [perkemahan, p])), a);
+      yield;
       const keluar = lorong.map((l) => ({ x: Math.max(b.x - b.lebar / 2, Math.min(b.x + b.lebar / 2, l.x)), z: Math.max(b.z - b.dalam / 2, Math.min(b.z + b.dalam / 2, l.z)) })).filter((p) => lorong.some((l) => Math.abs(l.x - p.x) < l.lebar / 2 + 0.6 && Math.abs(l.z - p.z) < l.dalam / 2 + 0.6));
       kelompok.lantai.push(...lantaiBatu(b, a, kosong, this.tema, keluar.map((p) => [p, b])));
       // Cahaya bulan turun lewat celah. Di bawah langit-langit celahnya lebih sedikit.
@@ -773,7 +789,7 @@ export class RupaRuangan {
         const [x, z] = [b.x + antara(a, -0.42, 0.3) * b.lebar, b.z + antara(a, -0.3, 0.42) * b.dalam];
         if (kosong(x, z)) this.berkas.push({ x, z, lebar: antara(a, 1.2, 2.8), kuat: antara(a, 0.6, 1) });
       }
-    });
+    }
     // Obor di tengah lorong menandai jalan ke ruangan berikutnya.
     for (const l of lorong) {
       const mendatar = l.lebar > l.dalam;

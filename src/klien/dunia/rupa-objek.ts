@@ -16,6 +16,7 @@ import { buatAcak } from '../../bersama/acak';
 import type { KeadaanTim } from '../../bersama/perlengkapan';
 import type { Objek, Ruangan } from '../../bersama/ruangan';
 import type { Bahan } from '../../data/bahan';
+import type { Cicilan } from '../cicil';
 import { bongkah, gabung, olah } from './bentuk';
 import { logam, putaran } from './bentuk-halus';
 import { buatPedagang } from './rupa-pedagang';
@@ -154,9 +155,13 @@ export class RupaSemuaObjek {
   readonly sumber: SumberCahaya[] = [];
   private readonly isi: { o: Objek; rupa: RupaObjek; kini: number; tuju: number }[] = [];
 
-  constructor(ruangan: Ruangan, tema: Tema) {
+  constructor(private readonly ruangan: Ruangan, private readonly tema: Tema) {}
+
+  *susun(): Cicilan {
+    const { ruangan, tema } = this;
     const a = buatAcak(ruangan.seed ^ 0x51f3);
     for (const o of ruangan.objek) {
+      yield;
       const rupa = this.buat(o, tema, a);
       if (!rupa) continue;
       rupa.grup.position.set(o.x, 0, o.z);

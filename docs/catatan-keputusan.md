@@ -617,3 +617,11 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Daftar izin bingkai di uji itu adalah perkiraan (ASUMSI), karena itch.io tidak mendokumentasikannya.
 - Permainan dibuka memenuhi layar, bukan ditanam di halaman (ASUMSI bahwa ini paling nyaman di laptop).
 - Gambar halaman tidak disimpan di repo, karena bisa dibuat ulang dengan `uji/itch/gambar-halaman.mjs`.
+
+## Layar membeku saat masuk markas dan dungeon
+
+- Penyebabnya tiga: seluruh isi ruangan dibentuk dalam satu langkah (0,6 sampai 1,8 detik di mesin uji), semua bentuk dikirim ke kartu grafis dalam satu bingkai, dan dunia lama tetap digambar di balik layar gelap. Selama itu pesan dari teman tidak terbaca.
+- Sekarang ruangan dibentuk sedikit demi sedikit dengan giliran 8 milidetik, dikirim 24 benda per bingkai (keduanya ASUMSI), dan dunia lama tidak digambar. Urutan angka acaknya tidak berubah, jadi bentuk ruangannya sama persis dengan sebelumnya.
+- Empat tab di mesin tanpa kartu grafis: jeda terlama masuk dungeon turun dari 4,4 menjadi 0,3 detik, dan masuk markas dari 6,0 menjadi 2,7 detik. Sisa di markas berasal dari cerita pembukaan yang digambar tanpa kartu grafis. Angka di laptop belum diukur.
+- `VERSI_PERMAINAN` tetap 16, karena aturan simulasi, pesan, dan bentuk dungeon tidak berubah.
+- `uji/masuk-tempat.mjs` memeriksa lama setiap langkah, tujuan yang berganti di tengah jalan, dan keluar saat ruangan masih dibangun. Uji ini belum ikut di GitHub sampai terbukti stabil di sana.

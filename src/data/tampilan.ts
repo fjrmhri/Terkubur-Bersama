@@ -118,6 +118,12 @@ export const PERSIAPAN = {
   tungguMonster: 300,
   /** Komputer yang lambat tidak ditahan lebih lama dari ini. */
   maks: 6_000,
+  /** Bangunan dihitung selama ini, lalu jaringan dan simulasi mendapat giliran. */
+  cicilan: 8,
+  /** Banyak benda yang dikirim ke kartu grafis dalam satu bingkai. */
+  bendaPerBingkai: 24,
+  /** Pengganti satu bingkai layar di tab yang tidak terlihat. */
+  tungguBingkai: 250,
 } as const;
 
 /** Memilih mutu saat permainan pertama kali dibuka, dari lama menggambar latar judul. */
