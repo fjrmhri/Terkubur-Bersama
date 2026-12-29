@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { bukaBrowser, FOLDER_GAMBAR, nyalakanServer, PORT, sampai } from './alat.mjs';
 
+const HALAMAN = 'terkubur-bersama.itch.io';
 const ITCH = 'html-classic.itch.zone';
 const SERVER = 'server-uji.example';
 const FOLDER = 'dist/rilis-itch';
@@ -24,6 +25,11 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days
 
 /** Satu pintu HTTPS: halaman dari ZIP untuk itch.io, dan selebihnya diteruskan ke Worker lokal. */
 const pintu = https.createServer({ key: await readFile(kunci), cert: await readFile(sertifikat) }, async (minta, jawab) => {
+  if (minta.headers.host === HALAMAN) {
+    // Asal halaman dan bingkainya berbeda, dan clipboard-write tidak diizinkan, seperti di itch.io.
+    jawab.setHeader('Content-Type', 'text/html');
+    return jawab.end(`<iframe src="https://${ITCH}/html/123/index.html" allow="autoplay; fullscreen; microphone; gamepad" style="width:1240px;height:680px;border:0"></iframe>`);
+  }
   if (minta.headers.host !== ITCH) {
     const lanjut = http.request({ port: PORT, host: '127.0.0.1', path: minta.url, method: minta.method, headers: minta.headers }, (r) => {
       jawab.writeHead(r.statusCode, r.headers);
@@ -32,10 +38,6 @@ const pintu = https.createServer({ key: await readFile(kunci), cert: await readF
     return minta.pipe(lanjut);
   }
   const jalur = new URL(minta.url, `https://${ITCH}`).pathname;
-  if (jalur === '/') {
-    jawab.setHeader('Content-Type', 'text/html');
-    return jawab.end('<iframe src="/html/123/index.html" allow="microphone; fullscreen" style="width:1240px;height:680px;border:0"></iframe>');
-  }
   const berkas = normalize(jalur).replace(/^\/html\/123\//, '');
   const isi = await readFile(join(FOLDER, berkas)).catch(() => null);
   jawab.writeHead(isi ? 200 : 404, { 'Content-Type': JENIS[extname(berkas)] ?? 'application/octet-stream' });
@@ -52,20 +54,20 @@ pintu.on('upgrade', (minta, soket, awal) => {
 
 const matikan = await nyalakanServer();
 await new Promise((r) => pintu.listen(PORT_TLS, '127.0.0.1', r));
-const browser = await bukaBrowser(['--no-proxy-server', `--host-resolver-rules=MAP ${ITCH}:443 127.0.0.1:${PORT_TLS}, MAP ${SERVER}:443 127.0.0.1:${PORT_TLS}`]);
+const browser = await bukaBrowser(['--no-proxy-server', `--host-resolver-rules=MAP ${HALAMAN}:443 127.0.0.1:${PORT_TLS}, MAP ${ITCH}:443 127.0.0.1:${PORT_TLS}, MAP ${SERVER}:443 127.0.0.1:${PORT_TLS}`]);
 try {
   const konteks = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 720 } });
   const tab = await konteks.newPage();
   const salah = [];
   tab.on('pageerror', (e) => salah.push(e.message));
   tab.on('response', (r) => r.status() >= 400 && salah.push(`${r.status()} ${r.url()}`));
-  await tab.goto(`https://${ITCH}/`);
+  await tab.goto(`https://${HALAMAN}/`);
   const main = tab.frameLocator('iframe');
 
   await main.locator('#kredit').click();
   const tautan = await main.locator('.kredit a').evaluateAll((a) => a.map((t) => t.href));
   assert.equal(tautan.length, 4);
-  for (const t of tautan) assert.match(await tab.evaluate((u) => fetch(u).then((r) => (r.ok ? r.text() : '')), t), /licen[sc]e/i);
+  for (const t of tautan) assert.match(await main.locator('body').evaluate((_, u) => fetch(u).then((r) => (r.ok ? r.text() : '')), t), /licen[sc]e/i);
   await tab.screenshot({ path: `${FOLDER_GAMBAR}/rilis-kredit.png` });
   await main.locator('#tutup-kredit').click();
   await main.locator('.kredit').waitFor({ state: 'hidden' });
@@ -76,6 +78,9 @@ try {
   await main.locator('#buat').click();
   await main.locator('#kode-tim').waitFor();
   const kode = await main.locator('#kode-tim').textContent();
+  await main.locator('.kode-tim + div button', { hasText: 'Salin' }).click();
+  await main.getByRole('button', { name: 'Tersalin' }).waitFor();
+  console.log('LOLOS  kode tim tersalin walau bingkai menolak Clipboard API');
   await main.locator('#mikrofon').click();
   await main.locator('#mikrofon', { hasText: 'alibrasi' }).waitFor();
   await main.locator('#turun:enabled').click();

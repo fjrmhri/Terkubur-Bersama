@@ -1093,7 +1093,8 @@ itch.io menjadi halaman rilis, sedangkan server room, chat, dan penyimpanan teta
 - Server Cloudflare harus mengizinkan permintaan dari html-classic.itch.zone, tempat itch.io menjalankan permainan (TERVERIFIKASI lewat halaman draf).
 - Izin mikrofon dan penguncian kursor berhasil di dalam bingkai itch.io dengan Chrome 159 di Windows (TERVERIFIKASI, `docs/catatan-uji.md`). Browser lain belum diuji (UNKNOWN).
 - Kalau mikrofon ditolak, atau kursor gagal terkunci tiga kali, permainan menampilkan tautan “Buka di tab baru” ke alamat Cloudflare dengan kode tim yang sama (ASUMSI).
-- Halaman ditandai sebagai konten dewasa.
+- Bingkai itch.io menolak Clipboard API, jadi tombol Salin memakai cara lama sebagai cadangan.
+- Halaman ditandai sebagai konten dewasa, tanpa pembayaran, dan permainan dibuka memenuhi layar.
 
 ## Tahapan pengerjaan
 

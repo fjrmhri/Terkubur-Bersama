@@ -605,3 +605,10 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 
 - PR #27, #30, #31, dan #32 digabung di satu cabang, supaya versi yang diuji main sama dengan yang masuk ke `main`.
 - Nomor versi permainan naik dari 15 ke 16. Tahap 12 sampai 12h semuanya memakai 15, padahal aturan simulasi dan kejadian yang dikirim host berubah, jadi pemain dengan halaman lama tidak ditolak.
+
+## Halaman rilis itch.io
+
+- Tombol Salin kode tim gagal di dalam bingkai yang asalnya berbeda dan tidak memberi izin `clipboard-write`. Menurut [laporan pengguna](https://itch.io/t/5031767/please-grant-clipboard-write-permission-to-iframe-of-web-games), bingkai itch.io seperti itu. Sekarang `execCommand('copy')` dicoba sesudahnya. `uji/rilis.mjs` memakai dua asal yang berbeda supaya kegagalan ini tertangkap.
+- Daftar izin bingkai di uji itu adalah perkiraan (ASUMSI), karena itch.io tidak mendokumentasikannya.
+- Permainan dibuka memenuhi layar, bukan ditanam di halaman (ASUMSI bahwa ini paling nyaman di laptop).
+- Gambar halaman tidak disimpan di repo, karena bisa dibuat ulang dengan `uji/itch/gambar-halaman.mjs`.

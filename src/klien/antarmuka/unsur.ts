@@ -19,7 +19,7 @@ export const tombol = (teks: string | Node, klik: () => void, o: { bisa?: boolea
     ...(o.id ? { id: o.id } : {}), ...(o.dipilih === undefined ? {} : { 'aria-pressed': String(o.dipilih) }),
   }, teks);
 
-/** Tombol yang menyalin isi `sumber`. Kalau browser menolak, isinya dipilih supaya bisa disalin sendiri. */
+/** Tombol yang menyalin isi `sumber`. Bingkai itch.io menolak Clipboard API, jadi cara lama dicoba sesudahnya. Kalau keduanya gagal, isinya tetap terpilih supaya bisa disalin sendiri. */
 export function tombolSalin(sumber: HTMLElement): HTMLButtonElement {
   const salin = async () => {
     try {
@@ -27,7 +27,7 @@ export function tombolSalin(sumber: HTMLElement): HTMLButtonElement {
       b.textContent = 'Tersalin';
     } catch {
       getSelection()?.selectAllChildren(sumber);
-      b.textContent = 'Tekan Ctrl+C';
+      b.textContent = document.execCommand('copy') ? 'Tersalin' : 'Tekan Ctrl+C';
     }
     setTimeout(() => (b.textContent = 'Salin'), 1_800);
   };
