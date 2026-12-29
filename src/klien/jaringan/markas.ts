@@ -195,7 +195,7 @@ export class PengaturMarkas {
   /** Data yang siap disimpan. Bekal yang sedang disiapkan di markas dihitung masih di gudang. */
   salinan(): Markas {
     const m = structuredClone(this.data!);
-    if (this.aktif) for (const b of Object.values(this.tim.pemain)) for (const id of b.bekal) if (id) m.bekal[id] = (m.bekal[id] ?? 0) + 1;
+    if (this.aktif) for (const b of Object.values(this.tim.pemain)) kembalikanBekal(m, b.bekal);
     return m;
   }
 

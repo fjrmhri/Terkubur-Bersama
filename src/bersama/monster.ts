@@ -193,6 +193,11 @@ export class Monster {
     this.sisaOleng = lama;
   }
 
+  /** Berpindah tanpa berjalan. Jalur lamanya dibuang, karena bisa menembus dinding dari tempat yang baru. */
+  letakkan({ x, z }: Titik): void {
+    Object.assign(this, { x, z, jalur: [], umurJalur: Infinity });
+  }
+
   tempel(t: Titik, arah: number, dasar: number): void {
     this.batalkanSerangan();
     Object.assign(this, { x: t.x, z: t.z, arah, dasar, laju: 0 });

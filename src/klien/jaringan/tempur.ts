@@ -161,7 +161,7 @@ export class Tempur {
   }
 
   pukul(oleh: PemainSimulasi | null, m: Monster, h: Hantaman): number {
-    if (!m.hidup || m.tidur || m.terkubur || (oleh && !this.lawan(oleh.id, m))) return 0;
+    if (!m.hidup || !this.sim.monster.has(m.id) || m.tidur || m.terkubur || (oleh && !this.lawan(oleh.id, m))) return 0;
     const s = oleh?.sifat;
     let buff = h.buff ?? 0;
     let critical = false;
@@ -550,6 +550,8 @@ export class Tempur {
   }
 
   private detakEfek(m: Monster, dt: number): void {
+    // Panggilan bos ikut hancur begitu bosnya mati terbakar di putaran yang sama.
+    if (!this.sim.monster.has(m.id)) return;
     for (const e of [m.bakar, m.darah]) {
       if (e.sisa <= 0) continue;
       m.nyawa -= e.perDetik * dt;

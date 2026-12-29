@@ -74,7 +74,8 @@ export class PengaturWatak {
   /** Dipanggil setelah pukulan monster benar-benar mengenai badan pemain. */
   mengenai(m: Monster, p: PemainSimulasi, g: GerakanMonster): void {
     if (g.aus) this.sim.tempur.kikisArmor(p, g.aus);
-    if (!m.data.hisap || p.debuff.dihisap || this.sim.tumbang(p)) return;
+    // Pantulan perisai bisa membunuhnya sebelum sempat menempel.
+    if (!m.hidup || !m.data.hisap || p.debuff.dihisap || this.sim.tumbang(p)) return;
     m.mengikat = p.id;
     this.tempelkan(m, p);
     this.sim.pengaruh.beriDebuff(p, 'dihisap');
@@ -191,7 +192,8 @@ export class PengaturWatak {
       // Tidak ada orang di lingkarannya, jadi ia tetap di bawah dan mengejar lagi.
       if (!m.hidup || !kena.length) return;
       const bergerak = kena.filter((q) => (this.diam.get(q.id) ?? 0) < LAMA_DIAM);
-      Object.assign(m, { x: t.x, z: t.z, terkubur: false });
+      m.letakkan(t);
+      m.terkubur = false;
       this.sisaMuncul.set(m.id, k.muncul);
       if (!bergerak.length) return m.goyahkan(k.bingung);
       for (const q of bergerak) {
@@ -242,6 +244,7 @@ export class PengaturWatak {
   }
 
   private memadat(m: Monster, k: DataAsap): void {
+    m.letakkan(m);
     m.terkubur = false;
     this.sisaMuncul.set(m.id, k.muncul);
     m.rapal(k.ancang);
@@ -341,7 +344,7 @@ export class PengaturWatak {
       delete p.debuff.dihisap;
       const s = p.terakhir.putar;
       const jatuh = { x: p.gerak.x + Math.sin(s) * PUNGGUNG.jatuh, z: p.gerak.z + Math.cos(s) * PUNGGUNG.jatuh };
-      Object.assign(m, this.sim.titikBebas(jatuh) ? jatuh : { x: p.gerak.x, z: p.gerak.z });
+      m.letakkan(this.sim.titikBebas(jatuh) ? jatuh : p.gerak);
     }
     if (terhuyung) m.olengkan(true);
   }

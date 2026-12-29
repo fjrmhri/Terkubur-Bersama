@@ -553,3 +553,10 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Penunjuk arah serangan hanya muncul untuk serangan yang ada penyerangnya. Atap runtuh dan ledakan racun sudah punya tanda di lantai (ASUMSI).
 - Denyut merah saat nyawa rendah mengikuti pengaturan Kilatan cahaya, dan tidak berdenyut kalau sistem operasi memakai mode gerakan dikurangi.
 - Kabar "Tersisa 2 monster di ruangan ini" muncul sekali untuk setiap ruangan (ASUMSI). Angkanya memakai `PENJAGA_AKHIR.banyak`.
+
+## Perbaikan dari permainan acak
+
+- Bug dicari dengan membaca kode host dan menjalankan pemain buatan yang menekan tombol acak di markas, dungeon, dan arena bos, termasuk saat host berganti dan pemain keluar masuk. Sebelum diperbaiki, 2 dari 24 permainan buntu di wilayah 4 dan 5.
+- Kebuntuan itu datang dari Anak Jelaga. Setelah berpindah sebagai asap, ia masih mengikuti jalur dari tempat lamanya sampai 0,4 detik, sehingga bisa berjalan menembus dinding dan tertinggal di luar ruangan. Pintunya lalu tidak pernah terbuka. Sekarang jalur lama dibuang setiap kali monster berpindah tanpa berjalan.
+- Racun, kabut, dan efek lain berhenti selama tim memilih kartu dan cabang (ASUMSI). Sebelumnya pemain bisa mati di layar itu, padahal dungeonnya sudah selesai.
+- Bekal yang melebihi batas 999 di gudang tidak dihitung saat disimpan. Sebelumnya server menolak seluruh simpanannya.

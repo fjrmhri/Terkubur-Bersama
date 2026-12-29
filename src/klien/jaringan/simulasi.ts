@@ -441,7 +441,8 @@ export class Simulasi {
     this.tempur.langkah(this.dt);
     this.ekspedisi.langkah(this.dt);
     this.markas.langkah(this.dt);
-    if (this.ekspedisi.tertidur) return;
+    // Racun dan kabut berhenti selama tim memilih kartu dan cabang.
+    if (this.ekspedisi.tertidur || (this.tim.ekspedisi && this.tim.babak !== 'dungeon')) return;
     this.pengaruh.langkah(this.dt);
     if (this.markas.aktif) return;
     this.bos.langkah(this.dt);
@@ -563,7 +564,8 @@ export class Simulasi {
       baru.sisaJatuh = p.jatuh ? JATUH.lama : 0;
     }
     this.hitungSemua();
-    for (const q of potret.monster) {
+    // Boneka latihan milik host lama, karena duelnya berakhir saat host berganti.
+    for (const q of this.markas.aktif ? [] : potret.monster) {
       const m = new Monster(q.id, q.jenis, [{ x: q.x, z: q.z }, ...this.titikJaga(q)]);
       m.bagian = q.bagian;
       this.monsterKe = Math.max(this.monsterKe, q.id);
