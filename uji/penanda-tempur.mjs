@@ -10,6 +10,12 @@ try {
   await buatTim(tab);
   await mulai(tab);
   await aktifkan(tab);
+  const petunjukBaru = tab.locator('.petunjuk-baru');
+  await petunjukBaru.waitFor();
+  await tab.keyboard.down('w');
+  await petunjukBaru.waitFor({ state: 'hidden' });
+  await tab.keyboard.up('w');
+  lolos('petunjuk bergerak hilang setelah pemain berjalan');
   await berangkat(tab);
   const redup = () => tab.locator('.sekarat').evaluate((u) => Number(u.style.opacity));
   assert.equal(await redup(), 0, 'nyawa penuh tidak memerahkan layar');
