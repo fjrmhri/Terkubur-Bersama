@@ -568,11 +568,15 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Kebuntuan itu datang dari Anak Jelaga. Setelah berpindah sebagai asap, ia masih mengikuti jalur dari tempat lamanya sampai 0,4 detik, sehingga bisa berjalan menembus dinding dan tertinggal di luar ruangan. Pintunya lalu tidak pernah terbuka. Sekarang jalur lama dibuang setiap kali monster berpindah tanpa berjalan.
 - Racun, kabut, dan efek lain berhenti selama tim memilih kartu dan cabang (ASUMSI). Sebelumnya pemain bisa mati di layar itu, padahal dungeonnya sudah selesai.
 - Bekal yang melebihi batas 999 di gudang tidak dihitung saat disimpan. Sebelumnya server menolak seluruh simpanannya.
+- Pohon dulu bisa berdiri terlalu dekat ke tembok, sehingga pemain yang menyelinap ke baliknya terjepit di wilayah 1, 2, dan 4. Sekarang pohon digeser sampai celahnya 0,75 meter. Dari 48.000 percobaan berlari ke balik pohon di dekat sudut, yang terjepit turun dari 21 menjadi 0.
+- Versi permainan naik ke 16, karena letak pohonnya dihitung di setiap browser dan harus sama untuk seluruh tim.
 
 ## Monster yang bekerja sama dan kejadian ganjil
 
 - Penyerang bersamaan dibatasi dua (ASUMSI). Dengan tiga penyerang, pemain buatan solo lebih sering kalah di wilayah 2 daripada sebelumnya.
-- Diukur di 480 dungeon wilayah 1 dan 2 dengan pemain buatan, 24 seed untuk tiga senjata solo dan dua susunan tim. Solo menang 130 dari 288, sama seperti sebelumnya. Tim menang 73 dari 192, sebelumnya 75. Wilayah 3 dan 4 terlalu berat untuk pemain buatan, jadi pengaruhnya di sana belum diketahui.
+- Diukur di 480 dungeon wilayah 1 dan 2 dengan pemain buatan, 24 seed untuk tiga senjata solo dan dua susunan tim. Solo menang 130 dari 288, sama seperti sebelumnya. Tim menang 73 dari 192, sebelumnya 75.
+- Wilayah 3 dan 4 diukur di gabungan PR #33 dengan pemain buatan yang levelnya sesuai saran wilayah dan memakai armor. Dengan kerja sama monster, wilayah 3 menang 100 dari 325 dan wilayah 4 menang 100 dari 300. Tanpa kerja sama, 101 dari 325 dan 90 dari 300. Angkanya tidak diubah.
+- Ruangan Alun-alun air mancur di wilayah 4 punya kolam bertembok rendah yang tertutup. Pemain bisa menyelip lewat celah sudutnya, sedangkan monster tidak bisa masuk dan hanya berdiri di luar. Dua sisi kolamnya sekarang terbuka. Simulasi yang tidak selesai turun dari 15 dari 325 menjadi 0 dari 300.
 - Dua dari 480 simulasi tidak selesai, sebelumnya satu. Di keduanya pemain buatannya berhenti berjalan, sedangkan monsternya masih berpatroli seperti biasa.
 - Kejadian ganjil dipilih host dengan angka acak sendiri, jadi letak dan gerak monster tidak bergeser. `teror.test.ts` membandingkan keduanya.
 - Kejadian ganjil tidak pernah meniru bunyi monster (ASUMSI). Pemain diminta mengandalkan telinganya, jadi bunyi monster harus selalu jujur.
@@ -586,11 +590,12 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Garis segitiga di lantai dan balok berasal dari beda terang per segitiga. Sekarang satu sisi balok sewarna, dan benda bulat berubah halus antar titik.
 - Bayangan di kaki tembok disimpan di warna titik, jadi tidak menambah biaya gambar dan ada juga di mutu Rendah.
 - Mutu Sedang sekarang bertekstur. Teksturnya satu cuplikan tanpa penajam miring, dan letaknya dihitung saat bentuknya dibuat. Lampunya turun dari 9 menjadi 8 untuk menutup biayanya (ASUMSI bahwa satu lampu terjauh tidak terasa hilang). Yang memakai mutu Khusus dengan 9 lampu mendapat 8.
+- Bayangan bulan di mutu Sedang dibaca sekali, bukan lima kali. Tepinya sedikit lebih tegas, dan waktu gambarnya turun dari sekitar 98% menjadi 87% dari patokan (nilai tengah sembilan pengukuran di mesin tanpa GPU, rentang 76 sampai 96%). Berlaku juga untuk pilihan Bayangan bulan Rendah di mutu Khusus.
 - Tekstur benda di tangan tetap mulai dari Permukaan Kilau, karena butuh empat cuplikan di setiap titik gambar.
 - Cahaya banyak api di kabut dibatasi, karena markas di mutu Tinggi tertutup tirai jingga. Tepi layar menggelap 26% di Tinggi dan Ultra (ASUMSI).
 - Cahaya tepi monster sama di semua mutu, supaya tidak ada mutu yang memudahkan melihat monster.
 - Batas potongan markas tidak diubah. Markas penuh terukur 270.635 segitiga, masih di bawah batas uji 280 ribu.
-- Perbandingan biaya Tinggi untuk pemilihan mutu otomatis naik dari 2,6 menjadi 3,1 sesuai hasil ukur, jadi Tinggi dipilih otomatis di lebih sedikit komputer.
+- Perbandingan biaya Tinggi untuk pemilihan mutu otomatis naik dari 2,6 menjadi 3,4 sesuai hasil ukur, jadi Tinggi dipilih otomatis di lebih sedikit komputer.
 
 ## Pemeriksaan otomatis di GitHub
 
