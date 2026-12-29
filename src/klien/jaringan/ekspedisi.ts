@@ -40,6 +40,8 @@ export class PengaturEkspedisi {
   private lamaKalah = 0;
   /** Lama tidak ada monster yang memburu pemain, dalam detik. */
   private sejakDilihat = 0;
+  /** Ruangan yang monsternya masih banyak pada pemeriksaan terakhir. */
+  private ramai = new Set<number>();
   /** Pemain yang ikut berangkat, termasuk yang koneksinya masih menyusul. */
   private banyakPemain = 1;
   private anomaliLalu: IdAnomali[] = [];
@@ -153,6 +155,7 @@ export class PengaturEkspedisi {
     // Gerbang keluar ikut terkunci kalau ruangannya dijaga.
     for (const o of ruangan.objek) if (o.jenis === 'pintu' || (o.jenis === 'gerbang' && ruangan.penghuni.some((p) => p.bagian === o.bagian))) this.tim.objek[o.id] = 1;
     this.sejakDilihat = 0;
+    this.ramai.clear();
     this.sim.pindah(ruangan);
     for (const id of Object.keys(this.tim.pemain)) this.pinjami(Number(id));
     if (lama) return;
@@ -347,8 +350,11 @@ export class PengaturEkspedisi {
     let terkunci = false;
     for (const o of this.sim.ruangan.objek) {
       if ((o.kunci !== 'bersih' && o.jenis !== 'gerbang') || !this.tim.objek[o.id]) continue;
-      if (this.penjaga(o.bagian) > 0) {
+      const sisa = this.penjaga(o.bagian);
+      if (sisa > 0) {
         terkunci = true;
+        if (sisa > PENJAGA_AKHIR.banyak) this.ramai.add(o.bagian);
+        else if (this.ramai.delete(o.bagian)) this.sim.catat({ j: 'kabar', teks: `Tersisa ${sisa} monster di ruangan ini.` });
         continue;
       }
       this.aturPintu(o, false);

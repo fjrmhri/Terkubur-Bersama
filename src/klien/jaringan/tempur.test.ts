@@ -64,6 +64,28 @@ describe('serangan dasar', () => {
   });
 });
 
+describe('penyebab luka dan gugur', () => {
+  it('luka membawa arah dari penyerangnya, dan gugur menyebut penyebabnya', () => {
+    const a = new Arena({ 1: { pakai: 'taringGerhana' } }, [['siTelinga', 0, -9]]);
+    const p = a.sim.pemain.get(1)!;
+    a.sim.tempur.lukai(p, a.sim.monster.get(1)!, 5, false, 0.6, 0.8);
+    a.sim.tempur.lukai(p, null, 5, false, 0, 1);
+    a.sim.tempur.lukai(p, a.sim.monster.get(1)!, 500, false, 0, 1);
+    const k = a.sim.ambilKejadian();
+    expect(k.flatMap((n) => (n.j === 'luka' ? [n.arah] : []))).toEqual([[0.6, 0.8], undefined, [0, 1]]);
+    expect(k.find((n) => n.j === 'jatuh')).toEqual({ j: 'jatuh', id: 1, sebab: 'oleh Si Telinga' });
+  });
+
+  it('debuff yang menghabiskan nyawa disebut sebagai penyebabnya', () => {
+    const a = new Arena({ 1: { pakai: 'taringGerhana' } });
+    const p = a.sim.pemain.get(1)!;
+    a.sim.pengaruh.beriDebuff(p, 'racun');
+    p.nyawa = 0.5;
+    a.jalan(2);
+    expect(a.kejadian.find((n) => n.j === 'jatuh')).toEqual({ j: 'jatuh', id: 1, sebab: 'karena racun' });
+  });
+});
+
 describe('jurus', () => {
   it('pedang menangkis, membalas 50 damage, dan Dua Sumpah memulihkan stamina', () => {
     const a = new Arena({ 1: { pakai: 'duaSumpah' } }, [['siTelinga', 0, -1.7]]);

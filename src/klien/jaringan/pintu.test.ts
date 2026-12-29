@@ -91,6 +91,24 @@ describe('jalan ke ruangan berikutnya', () => {
     expect(sim.tim.babak).toBe('kartu');
   });
 
+  it('mengabarkan sekali saat monster di ruangannya tinggal sedikit', () => {
+    const t = mulai();
+    const { sim } = t;
+    t.jalan(0.1);
+    const isi = [...sim.monster.values()].filter((m) => m.bagian === 1);
+    expect(isi.length).toBeGreaterThan(PENJAGA_AKHIR.banyak);
+    const sisakan = (n: number) => {
+      for (const m of isi.splice(n)) sim.monster.delete(m.id);
+      t.jalan(0.1);
+    };
+    const kabar = () => t.kabar.split('\n').filter((k) => k.startsWith('Tersisa'));
+    expect(kabar()).toEqual([]);
+    sisakan(PENJAGA_AKHIR.banyak);
+    expect(kabar()).toEqual([`Tersisa ${PENJAGA_AKHIR.banyak} monster di ruangan ini.`]);
+    sisakan(1);
+    expect(kabar()).toHaveLength(1);
+  });
+
   it('monster terakhir yang bersembunyi mendatangi pemain', () => {
     const { r, sim, p } = buka(cari(3, 'tempur'), 3);
     const penggali = [...sim.monster.values()].find((m) => m.data.terkubur && m.bagian === 1);

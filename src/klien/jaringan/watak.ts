@@ -31,6 +31,8 @@ export class PengaturWatak {
   private readonly jedaPanggil = new Map<number, number>();
   /** Sisa waktu monster penggali di atas lantai. */
   private readonly sisaMuncul = new Map<number, number>();
+  /** Lama penggali mencari di dekat pemain yang tidak terdengar. */
+  private readonly mengendus = new Map<number, number>();
   /** Lama setiap pemain tidak bergerak. */
   private readonly diam = new Map<number, number>();
   /** Titik yang dituju asap yang sedang berpindah. */
@@ -43,7 +45,7 @@ export class PengaturWatak {
 
   kosongkan(): void {
     this.awan = [];
-    for (const m of [this.jedaPanggil, this.sisaMuncul, this.diam, this.asap, this.samar, this.balik]) m.clear();
+    for (const m of [this.jedaPanggil, this.sisaMuncul, this.mengendus, this.diam, this.asap, this.samar, this.balik]) m.clear();
   }
 
   langkah(dt: number): void {
@@ -106,7 +108,7 @@ export class PengaturWatak {
 
   mati(m: Monster): void {
     this.jedaPanggil.delete(m.id);
-    for (const d of [this.sisaMuncul, this.asap, this.samar, this.balik]) d.delete(m.id);
+    for (const d of [this.sisaMuncul, this.mengendus, this.asap, this.samar, this.balik]) d.delete(m.id);
     if (m.menempel) this.lepaskan(m, false);
     const l = m.data.ledakMati;
     if (!l) return;
@@ -115,7 +117,7 @@ export class PengaturWatak {
       for (const p of kena) {
         const [dx, dz] = [p.gerak.x - t.x, p.gerak.z - t.z];
         const d = Math.hypot(dx, dz) || 1;
-        this.sim.tempur.lukai(p, null, l.damage * this.sim.kaliDamage(p.id, m), false, dx / d, dz / d);
+        this.sim.tempur.lukai(p, null, l.damage * this.sim.kaliDamage(p.id, m), false, dx / d, dz / d, undefined, `oleh ledakan ${m.data.nama}`);
       }
       this.awan.push({ ...t, r: l.r, sisa: l.awan });
       this.sim.catat({ j: 'area', jenis: 'racun', ...t, y: 0, r: l.r, lama: l.awan });
@@ -165,8 +167,23 @@ export class PengaturWatak {
       m.rapal(LAMA_GALI);
       return;
     }
-    if (!m.sadar || m.sisaRapal > 0) return;
-    const p = this.sim.berdiri.find((p) => Math.hypot(p.gerak.x - m.x, p.gerak.z - m.z) <= k.jarak && this.sim.terhubung(m, p.gerak));
+    if ((!m.sadar && m.keadaan !== 'mencari') || m.sisaRapal > 0) return;
+    const dekat = (r: number) => this.sim.berdiri.find((p) => Math.hypot(p.gerak.x - m.x, p.gerak.z - m.z) <= r && this.sim.terhubung(m, p.gerak));
+    const p = dekat(k.jarak);
+    // Tanpa ini pemain yang diam tidak pernah ditemukan, padahal pintunya terkunci sampai penggalinya mati.
+    if (!m.sadar) {
+      if (!dekat(k.endus.r)) return;
+      const lama = (this.mengendus.get(m.id) ?? 0) + dt;
+      this.mengendus.set(m.id, lama);
+      if (lama < k.endus.lama) return;
+      this.mengendus.delete(m.id);
+      if (!p) {
+        // Pemainnya di celah yang tidak bisa dicapai, jadi ia menyembul di tempatnya sendiri.
+        m.terkubur = false;
+        this.sisaMuncul.set(m.id, k.muncul);
+        return m.goyahkan(k.bingung);
+      }
+    }
     if (!p) return;
     const t = { x: p.gerak.x, z: p.gerak.z };
     m.rapal(k.ancang);

@@ -234,7 +234,7 @@ export class PengaturBos {
       // Batu datang dari atas, jadi tidak bisa ditahan atau dihindari dengan berguling.
       p.gerak.sisaHindar = 0;
       const s = p.terakhir.putar;
-      if (this.sim.tempur.lukai(p, null, r.data.damage * this.sim.kaliDamage(p.id, bos), true, -Math.sin(s), -Math.cos(s))) this.sim.tempur.kikisArmor(p, r.data.aus);
+      if (this.sim.tempur.lukai(p, null, r.data.damage * this.sim.kaliDamage(p.id, bos), true, -Math.sin(s), -Math.cos(s), undefined, 'tertimpa atap')) this.sim.tempur.kikisArmor(p, r.data.aus);
     }
   }
 

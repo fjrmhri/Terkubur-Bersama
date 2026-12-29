@@ -21,6 +21,8 @@ import type { PemainSimulasi, Simulasi } from './simulasi';
 
 const RADIAN = Math.PI / 180;
 const LAMA_BUNYI = 0.35;
+/** Arah dikirim ke semua klien, jadi dua angka di belakang koma cukup. */
+const bulat = (n: number): number => Math.round(n * 100) / 100;
 const LAMA_LAMBAT_TAHAN = 2;
 /** Setengah sudut di belakang monster yang dihitung sebagai serangan dari belakang. */
 const SUDUT_BELAKANG = 60 * RADIAN;
@@ -114,7 +116,7 @@ export class Tempur {
   }
 
   /** Damage dari monster ke pemain, setelah ditangkis, ditahan, dan diserap perisai. Mengembalikan true kalau mengenai badannya. */
-  lukai(p: PemainSimulasi, dari: Monster | null, damage: number, berat: boolean, arahX: number, arahZ: number, debuff?: Debuff): boolean {
+  lukai(p: PemainSimulasi, dari: Monster | null, damage: number, berat: boolean, arahX: number, arahZ: number, debuff?: Debuff, sebab?: string): boolean {
     if (this.sim.tumbang(p) || p.gerak.sisaHindar > 0) return false;
     const { khas } = p.sifat;
     const depan = selisihSudut(Math.atan2(arahX, arahZ), p.terakhir.putar) <= (TAHAN.sudut / 2) * RADIAN;
@@ -153,8 +155,8 @@ export class Tempur {
       p.gerak.jedaJurus = JURUS.ledakan.jedaBatal;
     }
     if (berat && tahan < TAHAN.perisai) dorong(p.gerak, arahX, arahZ);
-    this.sim.catat({ j: 'luka', id: p.id, hasil: tahan ? 'tahan' : 'kena', berat, jumlah: Math.round(sisa) });
-    if (p.nyawa <= 0) this.jatuhkan(p);
+    this.sim.catat({ j: 'luka', id: p.id, hasil: tahan ? 'tahan' : 'kena', berat, jumlah: Math.round(sisa), ...(dari && { arah: [bulat(arahX), bulat(arahZ)] as const }) });
+    if (p.nyawa <= 0) this.jatuhkan(p, sebab ?? (dari ? `oleh ${this.namaPenyerang(dari)}` : undefined));
     return !tahan && !teman;
   }
 
@@ -251,10 +253,10 @@ export class Tempur {
   }
 
   /** Nyawa yang hilang bukan karena serangan, jadi tidak dikurangi armor. */
-  sakiti(p: PemainSimulasi, jumlah: number): void {
+  sakiti(p: PemainSimulasi, jumlah: number, sebab?: string): void {
     if (this.sim.tumbang(p)) return;
     p.nyawa -= jumlah;
-    if (p.nyawa <= 0) this.jatuhkan(p);
+    if (p.nyawa <= 0) this.jatuhkan(p, sebab);
   }
 
   private ausArmor(p: PemainSimulasi, berat: boolean): void {
@@ -278,9 +280,13 @@ export class Tempur {
     Object.assign(p, { perisai: tebal, sisaPerisai: Math.max(p.sisaPerisai, lama), pantulPerisai: 0, perisaiTerang: 0, perisaiSenyap: 0 });
   }
 
-  private jatuhkan(p: PemainSimulasi): void {
+  private namaPenyerang(m: Monster): string {
+    return (m.pemilik && this.sim.tim.pemain[m.pemilik]?.nama) || m.data.nama;
+  }
+
+  private jatuhkan(p: PemainSimulasi, sebab?: string): void {
     Object.assign(p, { nyawa: 0, perisai: 0, irama: {}, debuff: {}, ramuan: {}, sisaSembunyi: 0, sisaSuaraTempur: 0, kerja: null });
-    this.sim.catat({ j: 'jatuh', id: p.id });
+    this.sim.catat({ j: 'jatuh', id: p.id, ...(sebab && { sebab }) });
     if (!this.sim.ekspedisi.jadiHantu(p)) p.sisaJatuh = this.sim.markas.santai.duel.lamaJatuh ?? JATUH.lama;
   }
 

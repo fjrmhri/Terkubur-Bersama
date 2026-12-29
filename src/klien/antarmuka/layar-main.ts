@@ -8,6 +8,7 @@ import { dataArmor } from '../../data/armor';
 import { dataBekal, RAMUAN } from '../../data/bekal';
 import { dataMonster } from '../../data/monster';
 import { dataBos, type IdBos } from '../../data/bos';
+import { ATURAN_BUNYI } from '../../data/bunyi';
 import { DATA_DEBUFF, DEBUFF } from '../../data/debuff';
 import { ISYARAT, TEKS_ISYARAT, type Isyarat } from '../../data/isyarat';
 import { JATUH } from '../../data/karakter';
@@ -26,6 +27,7 @@ import { angka } from './kartu-senjata';
 import { pilihanMode } from './layar-lobi';
 import { Lilin } from './lilin';
 import { PenunjukBunyi } from './penunjuk-bunyi';
+import { PenunjukLuka } from './penunjuk-luka';
 import type { Petunjuk } from './petunjuk';
 import { Telinga } from './telinga';
 import { pasTinggi } from './pas-layar';
@@ -54,6 +56,10 @@ export interface KeadaanHud {
   permainan: string;
   /** Pergeseran titik bidik dari tengah layar, dalam piksel. */
   bidik: { x: number; y: number };
+  /** Arah pandang, untuk memutar penunjuk serangan. */
+  putar: number;
+  /** Kuat denyut peringatan nyawa rendah, 0 sampai 1. */
+  denyut: number;
 }
 
 export interface BosHud {
@@ -83,9 +89,9 @@ interface BarisTeman {
   keterangan: HTMLElement;
 }
 
-function teksHantu(b: Bawaan, tim: KeadaanTim): string {
-  if (Object.values(tim.pemain).every(adalahHantu)) return '';
-  if (b.hantu) return 'Kamu gugur. Temanmu bisa menghidupkanmu di altar kebangkitan.';
+function teksHantu(b: Bawaan, tim: KeadaanTim, sebab: string): string {
+  if (Object.values(tim.pemain).every(adalahHantu)) return sebab && `Kamu gugur${sebab}.`;
+  if (b.hantu) return `Kamu gugur${sebab}. Temanmu bisa menghidupkanmu di altar kebangkitan.`;
   return 'Kamu datang di tengah dungeon. Melayanglah bersama tim sampai Ruang Persenjataan berikutnya.';
 }
 
@@ -99,6 +105,7 @@ export class LayarMain {
   readonly unsur: HTMLElement;
   readonly tempatObrolan = el('div');
   readonly bunyi = new PenunjukBunyi();
+  readonly asalLuka = new PenunjukLuka();
   onLanjut: () => void = () => {};
   onMode: (m: ModeBicara) => void = () => {};
   onBisukan: (id: number) => void = () => {};
@@ -111,6 +118,7 @@ export class LayarMain {
   private readonly barisTeman = new Map<number, BarisTeman>();
   private readonly mik = el('p', { class: 'mik' });
   private readonly luka = el('div', { class: 'luka' });
+  private readonly sekarat = el('div', { class: 'sekarat', 'aria-hidden': 'true' });
   private readonly bidik = el('div', { class: 'bidik' });
   private readonly senjata = el('section', { class: 'senjata', 'aria-label': 'Senjata' });
   private readonly jurus = el('div', { class: 'jurus' });
@@ -168,6 +176,10 @@ export class LayarMain {
   private cooldown = 1;
   private waktu = 0;
   private sisaGugur = 0;
+  private sebabGugur = '';
+  /** Penyebab gugur bisa tiba setelah keadaan timnya. */
+  private tulisHantu: () => void = () => {};
+  private faseJantung = 0;
 
   constructor(private readonly ekspedisi: LayarEkspedisi, private readonly markas: HTMLElement, private readonly modeBangun: HTMLElement, private readonly petunjukBaru: HTMLElement) {
     this.telinga.svg.classList.add('telinga');
@@ -185,7 +197,7 @@ export class LayarMain {
       ),
     );
     this.unsur = el('main', { class: 'layar main' },
-      el('div', { class: 'tabir-hantu' }), this.luka, this.bidik, this.bunyi.lingkar, this.bunyi.teks, el('div', { class: 'tim' }, this.teman, this.absen),
+      el('div', { class: 'tabir-hantu' }), this.sekarat, this.luka, this.bidik, this.bunyi.lingkar, this.bunyi.teks, this.asalLuka.unsur, el('div', { class: 'tim' }, this.teman, this.absen),
       el('div', { class: 'tengah-bawah' }, this.nyawa.unsur, this.telinga.svg, this.stamina.unsur),
       this.petunjukBaru, this.pengaruh, this.bekal, this.anomali, this.mik, this.senjata, this.tawaran, this.petunjuk, this.permainan, this.modeBangun, this.kabar, this.bos, this.peringatan, this.roda, this.rodaIsyarat, this.hantu, this.gugur, this.ekspedisi.panel, this.ekspedisi.petaKini, this.ekspedisi.unsur, this.markas, this.tempatObrolan, this.menu, this.ajakan,
     );
@@ -267,7 +279,10 @@ export class LayarMain {
     const melayang = adalahHantu(saya);
     this.unsur.classList.toggle('hantu', melayang);
     this.hantu.hidden = !melayang;
-    if (melayang) this.hantu.textContent = teksHantu(saya!, tim);
+    this.tulisHantu = () => {
+      if (melayang) this.hantu.textContent = teksHantu(saya!, tim, this.sebabGugur);
+    };
+    this.tulisHantu();
     this.aturAnomali(tim, idSaya);
     this.bekal.replaceChildren(...(saya?.bekal ?? []).flatMap((b, i) => (b ? [el('li', { title: dataBekal(b).nama }, el('kbd', {}, String((i + 1) % 10)), ikonBekal(b))] : [])));
     this.jenisSaya = sifat.jenis;
@@ -348,6 +363,9 @@ export class LayarMain {
       );
     }
 
+    this.asalLuka.gerak(k.dt, k.putar);
+    this.denyutkan(k);
+
     const irama = IRAMA.filter((_, i) => (k.saya?.irama ?? 0) & (1 << i));
     if (this.iramaAktif.childElementCount !== irama.length || this.iramaAktif.dataset.isi !== irama.join()) {
       this.iramaAktif.dataset.isi = irama.join();
@@ -380,7 +398,7 @@ export class LayarMain {
 
     this.sisaGugur = k.saya?.jatuh ? this.sisaGugur - k.dt : JATUH.lama;
     this.gugur.hidden = !k.saya?.jatuh;
-    if (k.saya?.jatuh) this.gugur.textContent = `Kamu gugur. Bangkit dalam ${Math.max(1, Math.ceil(this.sisaGugur))} detik.`;
+    if (k.saya?.jatuh) this.gugur.textContent = `Kamu gugur${this.sebabGugur}. Bangkit dalam ${Math.max(1, Math.ceil(this.sisaGugur))} detik.`;
 
     for (const [id, b] of this.barisTeman) {
       const p = k.pemain.find((q) => q.id === id);
@@ -457,8 +475,32 @@ export class LayarMain {
     this.petunjuk.style.setProperty('--kerja', String(p?.kerja ?? 0));
   }
 
-  terpukul(): void {
+  terpukul(arah?: readonly [number, number]): void {
+    if (arah) this.asalLuka.tambah(arah);
     this.luka.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+  }
+
+  /** Dipanggil saat pemain ini gugur. `sebab` melanjutkan kata gugur. */
+  gugurkan(sebab = ''): void {
+    this.sebabGugur = sebab && ` ${sebab}`;
+    this.asalLuka.kosongkan();
+    this.tulisHantu();
+  }
+
+  /** Tepi layar memerah saat nyawa rendah, seirama dengan bunyi detak jantungnya. */
+  private denyutkan({ saya, dt, denyut }: KeadaanHud): void {
+    const nyawa = saya && !saya.jatuh && !saya.hantu ? saya.nyawa / Math.max(1, saya.nyawaMaks) : 1;
+    const parah = Math.max(0, 1 - nyawa / ATURAN_BUNYI.nyawaRendah);
+    this.faseJantung = parah ? (this.faseJantung + dt / (0.7 + nyawa * 1.6)) % 1 : 0;
+    const detak = Math.exp(-this.faseJantung * 5) * denyut;
+    this.sekarat.style.opacity = parah ? (0.4 + 0.35 * parah + 0.25 * detak).toFixed(2) : '0';
+  }
+
+  /** Empat garis di sekeliling titik bidik saat musuh yang terakhir dipukul mati. */
+  membunuh(): void {
+    this.bidik.classList.remove('bunuh');
+    void this.bidik.offsetWidth;
+    this.bidik.classList.add('bunuh');
   }
 
   /** Titik bidik melebar sebentar saat serangan sendiri mengenai musuh. */

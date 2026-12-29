@@ -39,6 +39,7 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 - [ ] Tidak ada lagi batangan bercahaya di dungeon, terutama di mutu Tinggi dan Ultra. Di cloud kerusakannya hanya bisa ditiru.
 - [ ] Berdua menutup permainan di tengah dungeon, membukanya lagi di hari lain, lalu melanjutkan ekspedisinya.
 - [ ] Pintu yang terkunci sampai monsternya habis terasa pas, dan tidak pernah ada ruangan yang buntu.
+- [ ] Penunjuk arah serangan, tepi layar merah saat nyawa rendah, dan tanda bunuhan membantu tanpa mengganggu suasana. Di wilayah 3, berdirilah diam saat tersisa kelabang, dan pastikan ia tetap muncul.
 - [ ] Api unggun masih terdengar seperti hujan atau tidak. Yang bisa diukur di cloud hanya frekuensi dan jumlah letupannya.
 - [ ] Senjata melayang, efek keenam tanda, dan mata monster tidak menutupi pandangan saat bertarung.
 - [ ] Layar Meja Peta, Arsip, Dapur, dan mode bangun nyaman dipakai, juga saat beberapa pemain membukanya bersamaan.

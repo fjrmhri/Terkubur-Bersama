@@ -21,5 +21,7 @@ export const DATA_DEBUFF: Record<Debuff, DataDebuff> = {
   terikat: { nama: 'Terikat', efek: 'Tidak bisa bergerak sampai akarnya dipotong', lama: 14, kecepatan: -1, nyawaPerDetik: IKATAN.nyawaPerDetik },
   dihisap: { nama: 'Dihisap', efek: 'Teman harus memukul lintahnya. Kalau sendirian, menghindar melepasnya', lama: 10, kecepatan: -0.15, nyawaPerDetik: -4 },
 };
+/** Kelanjutan kata gugur untuk debuff yang mengurangi nyawa. */
+export const SEBAB_DEBUFF: Partial<Record<Debuff, string>> = { berdarah: 'kehabisan darah', racun: 'karena racun', terikat: 'dicekik akar', dihisap: 'dihisap lintah' };
 /** Penguat voice teman selama Tuli. */
 export const VOICE_TULI = 0.2;

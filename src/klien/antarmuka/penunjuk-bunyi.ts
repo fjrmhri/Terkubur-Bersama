@@ -13,6 +13,12 @@ interface Baris extends Terdengar {
 const ARAH = ['depan', 'kanan depan', 'kanan', 'kanan belakang', 'belakang', 'kiri belakang', 'kiri', 'kiri depan'];
 const TERBANYAK = 4;
 
+/** Sudut di layar menuju sebuah arah dunia. Nol berarti lurus ke depan, dan positif berarti ke kanan. */
+export function sudutLayar(dx: number, dz: number, putar: number): number {
+  const [c, s] = [Math.cos(putar), Math.sin(putar)];
+  return Math.atan2(dx * c - dz * s, -(dx * s + dz * c));
+}
+
 /** Subtitle bunyi penting, dan tanda di sekeliling titik bidik yang menunjuk ke asalnya. */
 export class PenunjukBunyi {
   readonly teks = el('ul', { class: 'subtitle', role: 'log', 'aria-label': 'Bunyi' });
@@ -41,8 +47,7 @@ export class PenunjukBunyi {
       b.teksUnsur.style.opacity = pudar;
       if (!b.di) continue;
       const [dx, dz] = [b.di.x - telinga.x, b.di.z - telinga.z];
-      const [c, s] = [Math.cos(telinga.putar), Math.sin(telinga.putar)];
-      const sudut = Math.atan2(dx * c - dz * s, -(dx * s + dz * c));
+      const sudut = sudutLayar(dx, dz, telinga.putar);
       const d = Math.hypot(dx, dz);
       const teks = `${ARAH[(Math.round(sudut / (Math.PI / 4)) + 8) % 8]}, ${Math.max(1, Math.round(d))} m`;
       if (b.arahUnsur.textContent !== teks) b.arahUnsur.textContent = teks;

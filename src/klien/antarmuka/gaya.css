@@ -274,6 +274,13 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .main.hantu .tabir-hantu { opacity: 1; }
 .main.hantu :is(.bidik, .senjata, .bekal, .tengah-bawah) { visibility: hidden; }
 .hantu-saya { position: absolute; left: 50%; bottom: 2.4rem; transform: translateX(-50%); margin: 0; max-width: 34rem; font: 400 1.35rem/1.3 var(--judul); color: #c6dbe6; text-align: center; text-shadow: 0 1px 4px #000; }
+.sekarat { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 48%, rgb(122 28 16 / 0.7) 100%); }
+.lingkar-luka { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.lingkar-luka i { position: absolute; left: 0; top: 0; }
+.lingkar-luka i::before { content: ''; position: absolute; left: -5rem; top: -10rem; width: 10rem; height: 2.6rem; background: radial-gradient(ellipse 50% 100% at 50% 0, var(--karat), transparent); clip-path: polygon(0 45%, 25% 12%, 50% 0, 75% 12%, 100% 45%, 74% 38%, 50% 32%, 26% 38%); }
+.bidik.bunuh::before, .bidik.bunuh::after { content: ''; position: absolute; left: 50%; top: 50%; width: 1.7rem; height: 2px; margin: -1px -0.85rem; rotate: 45deg; background: linear-gradient(90deg, var(--emas) 30%, transparent 30% 70%, var(--emas) 70%); animation: bunuh 0.45s ease-out both; }
+.bidik.bunuh::after { rotate: -45deg; }
+@keyframes bunuh { from { opacity: 1; scale: 0.7; } 40% { opacity: 1; scale: 1.25; } to { opacity: 0; scale: 1.25; } }
 .luka { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgb(122 28 16 / 0.75) 100%); }
 .pemberitahuan { position: absolute; left: 50%; top: 1.25rem; transform: translateX(-50%); padding: 0.5rem 1.1rem; background: rgb(20 17 15 / 0.92); border: 1px solid var(--karat); max-width: 34rem; text-align: center; }
 

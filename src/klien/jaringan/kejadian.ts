@@ -15,8 +15,10 @@ export type TandaBos = 'fase' | 'ikat' | 'semburan' | 'panggil' | 'teriak' | 'pa
 /** Hal sesaat yang ditampilkan dan dibunyikan setiap klien. */
 export type Kejadian =
   /** Pemain terkena serangan. */
-  | { j: 'luka'; id: number; hasil: 'kena' | 'tahan' | 'tangkis'; berat: boolean; jumlah: number }
-  | { j: 'jatuh'; id: number }
+  /** `arah` adalah arah satuan dari penyerang ke korbannya. */
+  | { j: 'luka'; id: number; hasil: 'kena' | 'tahan' | 'tangkis'; berat: boolean; jumlah: number; arah?: readonly [x: number, z: number] }
+  /** `sebab` melanjutkan kata gugur, misalnya "oleh Mandor". */
+  | { j: 'jatuh'; id: number; sebab?: string }
   | { j: 'bangkit'; id: number }
   | { j: 'sembuh'; id: number; jumlah: number }
   | { j: 'serang'; id: number; kombo: number }

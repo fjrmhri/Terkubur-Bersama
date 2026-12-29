@@ -108,6 +108,8 @@ export interface DataKubur {
   muncul: number;
   /** Lama terhuyung kalau semua orang di lingkarannya diam. */
   bingung: number;
+  /** Setelah `lama` detik mencari sedekat `r` dari pemain yang tidak bersuara, ia menemukannya. */
+  endus: { r: number; lama: number };
   /** Pengali kecepatan selama di atas lantai. */
   cepat: number;
 }
@@ -223,7 +225,7 @@ export const MONSTER = {
     kecepatanPatroli: 1.6, kecepatanCuriga: 3, kecepatanKejar: 6,
     tinggiTelinga: 0.3, jariJari: 0.45, tinggi: 0.9,
     gerakan: [{ jenis: 'pukul', damage: 26, berat: false, dari: 0, sampai: 1.8, ancang: 0.5, lama: 0, laju: 0, pulih: 0.5, jeda: 1.9, debuff: 'berdarah' }],
-    terkubur: { jarak: 1.2, r: 1.5, ancang: 1, damage: 26, muncul: 6, bingung: 2.5, cepat: 0.6 },
+    terkubur: { jarak: 1.2, r: 1.5, ancang: 1, damage: 26, muncul: 6, bingung: 2.5, endus: { r: 3, lama: 1.5 }, cepat: 0.6 },
   },
   pekerjaBeku: {
     nama: 'Pekerja Beku', wilayah: 3, kelas: 'sedang', poin: 2, nyawa: 300, ...INDRA,

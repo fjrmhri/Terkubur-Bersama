@@ -91,6 +91,27 @@ describe('Kelabang Bijih', () => {
     expect(t.sim.tempur.pukul(t.sim.pemain.get(1)!, m, { damage: 50, jenis: 'tebas' })).toBeGreaterThan(0);
   });
 
+  it('menemukan pemain yang diam tanpa suara, supaya ruangan terkunci tidak buntu', () => {
+    const t = new Arena({ 1: { di: [0, 0], pakai: 'taringGerhana' } }, [['kelabangBijih', 0, -7]], LUAS);
+    const [m] = semua(t);
+    m!.datangi({ x: 0, z: 0 });
+    expect(sampai(t, () => !m!.terkubur, 8)).toBe(true);
+    expect(nyawa(t, 1)).toBe(100);
+    expect(m!.sisaOleng).toBeGreaterThan(1);
+  });
+
+  it('menyembul di tempatnya kalau pemain yang diam berada di celah yang tidak bisa dicapai', () => {
+    const t = new Arena({ 1: { di: [0, 0], pakai: 'taringGerhana' } }, [['kelabangBijih', 0, -2]], LUAS);
+    const [m] = semua(t);
+    for (let i = 0; i < 40 && m!.terkubur; i++) {
+      Object.assign(m!, { x: 0, z: -2, keadaan: 'mencari' });
+      t.jalan(0.05);
+    }
+    expect(m!.terkubur).toBe(false);
+    expect([m!.x, m!.z]).toEqual([0, -2]);
+    expect(m!.sisaOleng).toBeGreaterThan(1);
+  });
+
   it('menggali lagi setelah beberapa detik, dan tetap terkubur saat host berganti', () => {
     const { t, m } = diburu();
     expect(sampai(t, () => !m.terkubur, 8)).toBe(true);

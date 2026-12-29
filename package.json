@@ -14,7 +14,7 @@
     "bangun": "vite build",
     "zip-itch": "vite build --mode itch && node uji/itch/buat-zip.mjs",
     "zip-rilis": "vite build --mode rilis && node uji/itch/buat-zip.mjs rilis-itch",
-    "uji:browser": "node uji/kode-tim.mjs && node uji/tempur.mjs && node uji/markas.mjs && node uji/ekspedisi.mjs && node uji/armor.mjs && node uji/risiko.mjs && node uji/tamat.mjs && node uji/empat-tab.mjs && node uji/sambung-ulang.mjs && node uji/rilis.mjs && node uji/menu.mjs && node uji/bangunan.mjs && node uji/ruangan.mjs && node uji/simpanan.mjs && node uji/gerak-halus.mjs && node uji/performa.mjs"
+    "uji:browser": "node uji/kode-tim.mjs && node uji/tempur.mjs && node uji/penanda-tempur.mjs && node uji/markas.mjs && node uji/ekspedisi.mjs && node uji/armor.mjs && node uji/risiko.mjs && node uji/tamat.mjs && node uji/empat-tab.mjs && node uji/sambung-ulang.mjs && node uji/rilis.mjs && node uji/menu.mjs && node uji/bangunan.mjs && node uji/ruangan.mjs && node uji/simpanan.mjs && node uji/gerak-halus.mjs && node uji/performa.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

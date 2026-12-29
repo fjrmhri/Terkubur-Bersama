@@ -83,6 +83,8 @@ let terputus = false;
 let anggotaLama = new Map<number, string>();
 let posisiLama = { x: 0, z: 0 };
 let laju = 0;
+/** Monster yang terakhir dipukul pemain ini. */
+let terakhirKena = 0;
 let tawaran: Barang | null = null;
 let dilihat: Objek | null = null;
 /** Tempat yang sudah digambar. */
@@ -180,9 +182,13 @@ async function masuk(nama: string, kode: string | null): Promise<void> {
     if (k.j === 'isyarat' && k.id === s.id) main.beriKabar(`Isyarat: ${TEKS_ISYARAT[k.jenis]}`);
     if (k.j === 'luka' && k.id === s.id && k.hasil === 'kena') {
       adegan.terpukul();
-      main.terpukul();
-    } else if (k.j === 'kena' && k.oleh === s.id) main.mengenai(k.keras);
-    else if ((k.j === 'jatuh' || k.j === 'bangkit') && k.id !== s.id && s.tim?.ekspedisi) main.beriKabar(`${s.tim.pemain[k.id]?.nama ?? 'Temanmu'} ${k.j === 'jatuh' ? 'gugur' : 'hidup kembali'}.`);
+      main.terpukul(k.arah);
+    } else if (k.j === 'kena' && k.oleh === s.id) {
+      main.mengenai(k.keras);
+      terakhirKena = k.m;
+    } else if (k.j === 'mati' && k.m === terakhirKena) main.membunuh();
+    else if (k.j === 'jatuh' && k.id === s.id) main.gugurkan(k.sebab);
+    else if ((k.j === 'jatuh' || k.j === 'bangkit') && k.id !== s.id && s.tim?.ekspedisi) main.beriKabar(`${s.tim.pemain[k.id]?.nama ?? 'Temanmu'} ${k.j === 'jatuh' ? `gugur${k.sebab ? ` ${k.sebab}` : ''}` : 'hidup kembali'}.`);
     else if (k.j === 'armorHancur') main.beriKabar(k.id === s.id ? 'Armormu hancur.' : `Armor ${s.anggota.find((a) => a.id === k.id)?.nama ?? 'temanmu'} hancur.`);
   };
   s.onAksi = (a) => adegan.aksi(a);
@@ -284,6 +290,7 @@ function keluar(): void {
   layarMarkas.tutup(false);
   tirai.hidden = true;
   main.bunyi.kosongkan();
+  main.asalLuka.kosongkan();
   if (tempatKini !== RUANGAN_UJI) adegan.pasang((tempatKini = RUANGAN_UJI));
   adegan.aturLilin(1);
   document.exitPointerLock();
@@ -639,6 +646,7 @@ function gambar(kini: number): void {
     bungkam: voice.terbungkam,
     permainan: diMarkas ? teksPermainan(sesi.tim!, id, dunia?.waktu ?? 0) : tumbang ? '' : teksBuruan(dunia, id),
     bidik: { x: -Math.tan(goyang.x) * fokus, y: -Math.tan(goyang.y) * fokus },
+    putar: kendali.putar, denyut: kurangiGerak() ? 0 : setelan.pengaturan.kilatan,
   });
   main.aturMikrofon({ ada: !!mik, terbuka: mik?.terbuka ?? false, mode: setelan.mode });
 }

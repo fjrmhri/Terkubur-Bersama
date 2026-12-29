@@ -543,4 +543,13 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Di ruangan dengan jatah monster dungeon, busur dan Mage dulu unggul 22% sampai 52%, dan pedang melewati 31% ruangan tanpa jatuh. Dengan bantuan solo, unggulnya −1% sampai 22% dan pedang 45%.
 - Bantuan hanya berlaku di dalam ekspedisi dan saat satu pemain tersambung. Boneka dan duel di markas memakai angka biasa (ASUMSI).
 - Bos diukur dengan pemain buatan solo berarmor biasa, tanpa bekal, kartu, dan level, empat kali untuk setiap senjata. Kemenangannya naik dari 20, 24, 0, 0, dan 0 menjadi 59, 47, 11, 19, dan 9 dari 76 di wilayah 1 sampai 5. Buku menang 56 dari 60, jauh di atas senjata lain, jadi ini perlu dilihat saat uji main.
-- Sebagian pertarungan di wilayah 3 buntu sampai 5 menit dengan hampir semua jenis senjata. Penyebabnya belum diketahui.
+- Sebagian pertarungan di wilayah 3 buntu sampai 5 menit dengan hampir semua jenis senjata. Penyebabnya dijelaskan di bagian berikutnya.
+
+## Kebuntuan wilayah 3 dan penanda tempur
+
+- Pertarungan yang buntu disebabkan Kelabang Bijih. Ia buta dan hanya menyembul kalau mendengar pemain, padahal selama terkubur tidak bisa dipukul. Kalau pemainnya berdiri diam, ia berputar di bawah kaki tanpa pernah muncul. Pemain sungguhan bisa memancingnya dengan berjalan, tetapi tidak ada yang memberi tahu itu.
+- Sekarang kelabang yang sedang mencari akan menemukan pemain yang diam setelah 1,5 detik dalam jarak 3 meter. Aturan lamanya tetap: yang bergerak digigit, dan yang diam membuatnya menyembul kebingungan. Kalau pemainnya di celah yang tidak bisa dicapai, ia menyembul di tempatnya sendiri (ASUMSI).
+- Di 57 simulasi solo wilayah 3 (19 senjata, tiga seed), yang buntu turun dari 6 menjadi 0. Jumlah jatuhnya hampir sama, 331 dan 335.
+- Penunjuk arah serangan hanya muncul untuk serangan yang ada penyerangnya. Atap runtuh dan ledakan racun sudah punya tanda di lantai (ASUMSI).
+- Denyut merah saat nyawa rendah mengikuti pengaturan Kilatan cahaya, dan tidak berdenyut kalau sistem operasi memakai mode gerakan dikurangi.
+- Kabar "Tersisa 2 monster di ruangan ini" muncul sekali untuk setiap ruangan (ASUMSI). Angkanya memakai `PENJAGA_AKHIR.banyak`.

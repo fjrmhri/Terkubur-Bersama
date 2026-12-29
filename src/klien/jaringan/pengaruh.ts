@@ -5,7 +5,7 @@ import type { SumberSuara, Titik3 } from '../../bersama/suara';
 import { gabunganAktif } from '../../bersama/tanda';
 import { ANGKA_ANOMALI } from '../../data/anomali';
 import { RAMUAN } from '../../data/bekal';
-import { DATA_DEBUFF, DEBUFF, type Debuff } from '../../data/debuff';
+import { DATA_DEBUFF, DEBUFF, SEBAB_DEBUFF, type Debuff } from '../../data/debuff';
 import { ANGKA_GABUNGAN, type IdGabungan } from '../../data/gabungan';
 import { BATAS_BUFF } from '../../data/karakter';
 import { IRAMA } from '../../data/senjata';
@@ -138,7 +138,7 @@ export class Pengaruh {
       if (sisa <= dt) delete p.debuff[d];
       else p.debuff[d] = sisa - dt;
       const perDetik = DATA_DEBUFF[d].nyawaPerDetik;
-      if (perDetik) this.sim.tempur.sakiti(p, -perDetik * Math.min(dt, sisa));
+      if (perDetik) this.sim.tempur.sakiti(p, -perDetik * Math.min(dt, sisa), SEBAB_DEBUFF[d]);
     }
   }
 
@@ -149,7 +149,7 @@ export class Pengaruh {
     let lama = (this.racunKabut.get(p.id) ?? 0) + (aman ? 0 : dt);
     if (lama >= jeda) {
       lama -= jeda;
-      this.sim.tempur.sakiti(p, nyawa);
+      this.sim.tempur.sakiti(p, nyawa, 'karena menghirup kabut racun');
     }
     this.racunKabut.set(p.id, lama);
   }
@@ -192,7 +192,7 @@ export class Pengaruh {
     if (!terbakar.length) return;
     for (const p of this.sim.berdiri) {
       const dekat = terbakar.some((m) => Math.hypot(m.x - p.gerak.x, m.z - p.gerak.z) - m.data.jariJari <= API_MENYEBAR.jarak);
-      if (dekat) this.sim.tempur.sakiti(p, API_MENYEBAR.damagePerDetik * dt);
+      if (dekat) this.sim.tempur.sakiti(p, API_MENYEBAR.damagePerDetik * dt, 'terbakar api yang menjalar');
     }
   }
 }

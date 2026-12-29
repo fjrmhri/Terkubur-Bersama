@@ -533,7 +533,7 @@ Setiap dungeon disusun dari potongan ruangan siap pakai berdasarkan satu angka a
 - Setiap wilayah membutuhkan 13 potongan: 8 ruangan umum, 2 area panen, 1 altar, 1 pedagang, dan 1 arena bos.
 - Minimal satu ruangan punya jalan memutar, supaya tim bisa menyelinap.
 - Pintu keluar setiap ruangan bermonster terkunci rantai dan segel merah sampai semua monster di ruangan itu mati, dan gerbang keluar berjeruji sampai ruangan terakhir bersih. Monster juga tidak bisa melewati pintu yang tertutup. Ruangan elite dan arena bos menutup pintunya begitu tim masuk. Peti hasil terbuka setelah penjaga ruangannya mati.
-- Kalau tidak ada monster yang memburu selama 12 detik, dua monster terakhir serta yang terkubur atau berwujud asap mendatangi tim, jadi tidak ada ruangan yang buntu.
+- Kalau tidak ada monster yang memburu selama 12 detik, dua monster terakhir serta yang terkubur atau berwujud asap mendatangi tim, jadi tidak ada ruangan yang buntu. Kelabang Bijih juga menemukan pemain yang diam setelah mencari 1,5 detik dalam jarak 3 meter. Kabar di layar memberi tahu saat monster di ruangan terkunci tinggal dua.
 - Jatah monster dimulai dari 6 poin dan bertambah 2 poin per ruangan. Monster kecil bernilai 1, sedang 2, dan elite 6. Maksimal 24 monster hidup bersamaan.
 - Di area panen, gelombang monster datang setiap 60 detik dan makin besar.
 
@@ -834,6 +834,8 @@ Telinga · terbuka saat kamu berisik\
 Nyawa dan stamina · lilin yang meleleh\
 Bekal · potion, makanan, penangkal\
 Senjata dan jurus · cooldown, retakan armor
+
+Penanda tempur hanya muncul saat dibutuhkan (ASUMSI): busur merah di sekeliling titik bidik menunjuk ke penyerang, tepi layar memerah seirama detak jantung saat nyawa di bawah 30%, dan titik bidik bersilang emas saat musuh yang dipukul mati. Pemain yang gugur diberi tahu penyebabnya.
 
 Telinga adalah penanda terpenting: tertutup saat pemain diam, dan makin terbuka saat suaranya terdengar lebih jauh oleh monster.
 
