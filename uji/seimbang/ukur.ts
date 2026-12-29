@@ -59,6 +59,8 @@ export function ukur(tim: readonly Partial<Bawaan>[], wilayah: NomorWilayah, see
     sim.tambah(i + 1, { x: -2 + i * 1.3, y: 0, z: 11.5 });
     sim.aturBawaan(i + 1, { ...bawaanKosong(`P${i + 1}`), ...structuredClone(b) });
   });
+  // Ruangan ini di luar ekspedisi, jadi bantuan solonya dinyalakan di sini.
+  Object.defineProperty(sim, 'sendirian', { value: tim.length === 1 });
   atur?.(sim);
   sim.hitungSemua();
   const bot = tim.map((_, i) => new Bot(sim, i + 1, buatAcak(seed * 31 + i), GALAT_BIDIK));

@@ -15,7 +15,7 @@ import { EFEK_MONSTER } from '../../data/efek';
 import { ANGKA_GABUNGAN } from '../../data/gabungan';
 import { DUEL } from '../../data/hadiah';
 import { JATUH, STAMINA, TAHAN, TITIK_LEMAH } from '../../data/karakter';
-import { DATA_JENIS, dataSenjata, EFEK_IRAMA, IRAMA, JURUS, URUTAN } from '../../data/senjata';
+import { BANTUAN_SOLO, DATA_JENIS, dataSenjata, EFEK_IRAMA, IRAMA, JURUS, URUTAN } from '../../data/senjata';
 import type { JenisArea, JenisPeluru } from './kejadian';
 import type { PemainSimulasi, Simulasi } from './simulasi';
 
@@ -139,7 +139,7 @@ export class Tempur {
       if (debuff) this.sim.pengaruh.beriDebuff(p, debuff);
     }
     const irama = p.irama.bertahan?.kuat ?? 0;
-    let sisa = damage * (1 - Math.max(tahan, teman)) * (1 - gabungKurang(irama, p.sifat.kurang));
+    let sisa = damage * (this.bantuan(p)?.terima ?? 1) * (1 - Math.max(tahan, teman)) * (1 - gabungKurang(irama, p.sifat.kurang));
 
     if (p.perisai > 0) {
       const serap = Math.min(p.perisai, sisa);
@@ -180,6 +180,7 @@ export class Tempur {
       critical = this.sim.acak() < batasiCritical(s.critical) || (belakang && !m.sadar && !!s.daya.pastiCritical);
     }
     let damage = oleh ? damageAkhir({ damage: h.damage, buff, critical, titikLemah: !!h.titikLemah }) : h.damage;
+    if (oleh) damage *= this.bantuan(oleh)?.damage ?? 1;
     if (oleh && m.mengikat === oleh.id && this.sim.berdiri.some((t) => t !== oleh && !t.debuff.terikat)) damage *= IKATAN.potongSendiri;
     damage *= 1 - (m.penguat?.tahan ?? 0);
     damage = this.sim.watak.lewatiLapis(m, h.titikLemah ? 'lemah' : h.jenis === 'jurus' || h.jenis === 'palu' || h.jenis === 'lonceng' ? h.jenis : 'lain', damage);
@@ -194,6 +195,10 @@ export class Tempur {
     }
     if (m.nyawa <= 0) this.matikan(m, oleh);
     return damage;
+  }
+
+  private bantuan(p: PemainSimulasi) {
+    return this.sim.sendirian && p.sifat.jenis ? BANTUAN_SOLO[p.sifat.jenis] : undefined;
   }
 
   /** Serangan antar pemain di Arena Latihan. */

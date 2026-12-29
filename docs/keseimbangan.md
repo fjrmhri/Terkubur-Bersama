@@ -2,7 +2,7 @@
 
 Berkas ini ditulis oleh `npm run seimbang`. Jangan disunting dengan tangan.
 
-* 3024 pertarungan dimainkan pemain buatan di wilayah 1 sampai 4, dan 31 di antaranya melewati batas 5 menit.
+* 3024 pertarungan dimainkan pemain buatan di wilayah 1 sampai 4, dan 7 di antaranya melewati batas 5 menit.
 * Seed ruangannya 101, 102, 103, 104, 105. Isi `SEED_AWAL` untuk memakai seed lain.
 * Setiap pertarungan membersihkan ruangan berpilar yang berisi satu elite dan sembilan monster biasa.
 * Kecepatan adalah lama membersihkan ruangan dibanding pembandingnya pada wilayah, regu, dan seed yang sama. Angka positif berarti lebih cepat.
@@ -15,51 +15,51 @@ Tiga teman tetap memakai senjata yang sama, dan orang keempat bergantian memakai
 
 | Senjata | Kecepatan | Galat | Jatuh | Nyawa hilang | Bagian damage |
 | --- | --- | --- | --- | --- | --- |
-| Mata Pemburu | +12,1% | ±1,2 | 3,3 | 501 | 35% |
-| Urat Bangkai | +9,7% | ±1,0 | 3,0 | 473 | 36% |
-| Tongkat Bara | +9,4% | ±0,9 | 3,3 | 509 | 34% |
-| Busur Sunyi | +8,7% | ±1,2 | 3,5 | 524 | 35% |
-| Tongkat Badai | +6,1% | ±1,2 | 3,2 | 506 | 37% |
-| Dinding Duri | +4,6% | ±0,9 | 4,0 | 643 | 24% |
-| Penyesalan | +3,7% | ±0,9 | 3,9 | 625 | 24% |
-| Gerbang Besi | +3,3% | ±0,9 | 4,1 | 652 | 24% |
-| Pohon Duka | +2,0% | ±1,2 | 4,6 | 677 | 20% |
-| Janji Algojo | +1,5% | ±0,9 | 4,4 | 658 | 27% |
-| Taring Gerhana | +1,1% | ±0,9 | 4,3 | 645 | 26% |
-| Pohon Bisu | −1,3% | ±1,3 | 4,4 | 676 | 20% |
-| Pohon Fajar | −1,5% | ±1,0 | 4,7 | 689 | 21% |
-| Dua Sumpah | −1,9% | ±0,8 | 4,8 | 694 | 26% |
-| Tongkat Perjanjian | −7,3% | ±1,0 | 3,8 | 568 | 20% |
-| Tongkat Naskah | −7,7% | ±1,0 | 3,6 | 543 | 20% |
-| Kitab Ratapan | −12,2% | ±1,1 | 4,1 | 727 | 19% |
-| Kitab Luka | −12,2% | ±1,1 | 4,1 | 740 | 19% |
-| Kitab Lilin | −12,5% | ±1,1 | 4,1 | 738 | 19% |
+| Mata Pemburu | +11,5% | ±1,0 | 3,1 | 487 | 34% |
+| Urat Bangkai | +10,4% | ±1,0 | 3,2 | 488 | 36% |
+| Tongkat Bara | +8,8% | ±1,1 | 3,5 | 523 | 34% |
+| Busur Sunyi | +7,2% | ±0,9 | 3,7 | 556 | 34% |
+| Tongkat Badai | +6,5% | ±1,1 | 3,3 | 502 | 36% |
+| Dinding Duri | +4,3% | ±0,9 | 4,0 | 628 | 23% |
+| Penyesalan | +3,2% | ±1,0 | 4,2 | 631 | 23% |
+| Gerbang Besi | +3,1% | ±0,9 | 4,3 | 648 | 23% |
+| Taring Gerhana | +1,9% | ±0,9 | 4,6 | 678 | 26% |
+| Pohon Duka | +1,8% | ±1,3 | 4,6 | 672 | 20% |
+| Pohon Fajar | −0,1% | ±1,2 | 4,6 | 702 | 20% |
+| Janji Algojo | −0,3% | ±0,8 | 4,7 | 708 | 27% |
+| Dua Sumpah | −0,7% | ±0,8 | 4,9 | 707 | 26% |
+| Pohon Bisu | −2,4% | ±1,1 | 4,7 | 701 | 20% |
+| Tongkat Naskah | −8,5% | ±1,0 | 3,6 | 545 | 20% |
+| Tongkat Perjanjian | −8,7% | ±1,1 | 3,8 | 556 | 20% |
+| Kitab Luka | −10,9% | ±0,9 | 3,9 | 712 | 19% |
+| Kitab Lilin | −11,0% | ±1,0 | 4,0 | 711 | 19% |
+| Kitab Ratapan | −11,4% | ±1,0 | 4,0 | 719 | 19% |
 
 ## Senjata saat bermain sendirian
 
-Pembandingnya rata-rata semua senjata. Penyerang jarak jauh jauh lebih cepat di sini. Sebagian karena senjata pendukung dibuat untuk membantu teman, dan sebagian karena pemain buatan pandai menembak sambil mundur di ruangan yang luas ini. Batas 20% belum tercapai di tabel ini, dan perintah ini tidak gagal karenanya.
+Pembandingnya rata-rata semua senjata. Bantuan solo di `src/data/senjata.ts` ikut dihitung. Ruangan ini berisi lebih banyak monster daripada kebanyakan ruangan dungeon, dan pemain buatan yang jatuh bangkit lagi tanpa batas, jadi selisih senjata jarak jauh di sini lebih besar daripada di dungeon. Perintah ini tidak gagal karena tabel ini.
 
 | Senjata | Kecepatan | Galat | Jatuh | Nyawa hilang |
 | --- | --- | --- | --- | --- |
-| Tongkat Bara | +98,7% | ±3,7 | 1,7 | 204 |
-| Mata Pemburu | +71,3% | ±3,2 | 3,3 | 387 |
-| Urat Bangkai | +71,1% | ±2,3 | 2,9 | 336 |
-| Tongkat Badai | +66,0% | ±5,5 | 2,1 | 254 |
-| Busur Sunyi | +32,8% | ±10,6 | 3,2 | 381 |
-| Dinding Duri | +10,0% | ±3,6 | 6,8 | 777 |
-| Taring Gerhana | +6,1% | ±5,3 | 4,7 | 537 |
-| Penyesalan | +2,9% | ±2,8 | 7,3 | 832 |
-| Gerbang Besi | +2,7% | ±3,3 | 7,1 | 826 |
-| Dua Sumpah | −1,9% | ±3,4 | 5,2 | 591 |
-| Janji Algojo | −1,9% | ±4,2 | 5,0 | 567 |
-| Pohon Duka | −19,2% | ±3,9 | 5,8 | 657 |
-| Pohon Fajar | −22,1% | ±3,2 | 6,0 | 697 |
-| Pohon Bisu | −24,5% | ±4,2 | 6,0 | 704 |
-| Tongkat Naskah | −30,2% | ±2,1 | 5,5 | 646 |
-| Tongkat Perjanjian | −30,8% | ±2,5 | 5,7 | 651 |
-| Kitab Ratapan | −33,9% | ±1,9 | 6,2 | 1046 |
-| Kitab Lilin | −34,0% | ±2,0 | 6,3 | 1032 |
-| Kitab Luka | −34,5% | ±1,8 | 6,0 | 1031 |
+| Tongkat Bara | +52,3% | ±3,0 | 2,0 | 243 |
+| Tongkat Badai | +38,3% | ±2,3 | 2,1 | 263 |
+| Urat Bangkai | +37,2% | ±3,2 | 2,8 | 322 |
+| Mata Pemburu | +24,9% | ±7,9 | 3,5 | 408 |
+| Dinding Duri | +6,8% | ±3,0 | 4,0 | 481 |
+| Janji Algojo | +4,7% | ±4,5 | 3,0 | 347 |
+| Taring Gerhana | +3,1% | ±5,1 | 2,8 | 319 |
+| Dua Sumpah | +3,0% | ±4,8 | 3,0 | 343 |
+| Busur Sunyi | +2,7% | ±10,7 | 3,0 | 336 |
+| Pohon Bisu | +2,1% | ±4,4 | 3,0 | 348 |
+| Pohon Duka | +1,9% | ±5,1 | 2,5 | 289 |
+| Pohon Fajar | −0,3% | ±4,6 | 2,8 | 317 |
+| Gerbang Besi | −1,7% | ±2,7 | 4,4 | 515 |
+| Penyesalan | −2,1% | ±2,3 | 4,5 | 525 |
+| Tongkat Naskah | −22,3% | ±2,7 | 4,0 | 470 |
+| Tongkat Perjanjian | −23,5% | ±2,4 | 4,0 | 472 |
+| Kitab Luka | −27,3% | ±2,2 | 4,3 | 725 |
+| Kitab Lilin | −27,4% | ±2,2 | 4,3 | 723 |
+| Kitab Ratapan | −27,6% | ±2,2 | 4,0 | 709 |
 
 ## Tanda
 
@@ -67,19 +67,19 @@ Seluruh tim memakai tanda yang sama. Efek besar memakai satu kartu tim tambahan.
 
 | Tanda | Kecepatan | Galat | Jatuh | Nyawa hilang |
 | --- | --- | --- | --- | --- |
-| Api, efek besar | +18,2% | ±1,5 | 2,0 | 342 |
-| Api, efek kecil | +15,3% | ±1,7 | 2,3 | 369 |
-| Bayangan, efek besar | +3,8% | ±1,8 | 2,5 | 397 |
-| Gema, efek besar | +2,3% | ±2,1 | 2,6 | 410 |
-| Darah, efek kecil | +2,0% | ±1,2 | 2,0 | 438 |
-| Darah, efek besar | +1,7% | ±1,3 | 1,8 | 472 |
-| Gema, efek kecil | +1,1% | ±1,6 | 2,6 | 426 |
-| Es, efek besar | +0,9% | ±2,2 | 2,1 | 361 |
-| Es, efek kecil | +0,2% | ±1,9 | 2,6 | 440 |
-| Tanpa | +0,0% | ±0,0 | 2,9 | 418 |
-| Bayangan, efek kecil | −0,4% | ±1,9 | 2,9 | 428 |
-| Cahaya, efek besar | −0,5% | ±1,4 | 2,9 | 433 |
-| Cahaya, efek kecil | −0,5% | ±1,4 | 2,9 | 427 |
+| Api, efek besar | +14,0% | ±2,1 | 2,1 | 358 |
+| Api, efek kecil | +10,7% | ±2,0 | 2,5 | 380 |
+| Bayangan, efek besar | +3,8% | ±2,3 | 2,8 | 421 |
+| Darah, efek besar | +1,0% | ±1,7 | 1,7 | 455 |
+| Es, efek besar | +0,8% | ±1,4 | 1,9 | 352 |
+| Gema, efek besar | +0,6% | ±2,3 | 2,8 | 439 |
+| Gema, efek kecil | +0,4% | ±1,7 | 2,8 | 433 |
+| Es, efek kecil | +0,1% | ±2,1 | 2,5 | 421 |
+| Tanpa | +0,0% | ±0,0 | 2,9 | 438 |
+| Bayangan, efek kecil | −0,4% | ±1,7 | 2,7 | 429 |
+| Darah, efek kecil | −1,1% | ±1,6 | 2,0 | 434 |
+| Cahaya, efek kecil | −2,2% | ±1,4 | 2,7 | 423 |
+| Cahaya, efek besar | −2,2% | ±1,4 | 2,7 | 425 |
 
 ## Gabungan tim
 
@@ -87,22 +87,22 @@ Dua orang memakai tanda pertama dan dua orang memakai tanda kedua. Pembandingnya
 
 | Gabungan | Kecepatan | Galat | Jatuh | Nyawa hilang |
 | --- | --- | --- | --- | --- |
-| Api + Gema | +14,8% | ±1,9 | 2,1 | 354 |
-| Api + Cahaya | +12,5% | ±1,9 | 2,2 | 375 |
-| Api + Bayangan | +7,2% | ±1,9 | 2,2 | 373 |
-| Api + Es | +5,6% | ±1,8 | 2,4 | 377 |
-| Api + Darah | +5,4% | ±1,9 | 2,0 | 388 |
-| Es + Gema | +4,1% | ±1,6 | 3,0 | 438 |
-| Es + Bayangan | +3,1% | ±1,8 | 2,8 | 419 |
-| Gema + Bayangan | +2,6% | ±1,7 | 2,8 | 434 |
-| Darah + Bayangan | +2,2% | ±1,6 | 2,4 | 403 |
-| Darah + Gema | +2,1% | ±1,7 | 2,4 | 422 |
-| Darah + Cahaya | +1,4% | ±1,4 | 2,3 | 416 |
-| Cahaya + Gema | +0,8% | ±1,7 | 2,7 | 436 |
-| Tanpa | +0,0% | ±0,0 | 2,9 | 418 |
-| Es + Cahaya | −0,5% | ±1,4 | 2,8 | 424 |
-| Es + Darah | −0,6% | ±1,5 | 2,6 | 455 |
-| Cahaya + Bayangan | −2,0% | ±2,0 | 2,7 | 425 |
+| Api + Gema | +14,7% | ±2,2 | 2,0 | 338 |
+| Api + Cahaya | +11,8% | ±1,9 | 2,3 | 369 |
+| Api + Bayangan | +7,1% | ±2,3 | 2,0 | 361 |
+| Api + Darah | +5,0% | ±1,6 | 2,3 | 405 |
+| Api + Es | +3,7% | ±1,5 | 2,3 | 368 |
+| Darah + Bayangan | +1,7% | ±1,8 | 2,3 | 410 |
+| Es + Bayangan | +1,7% | ±1,8 | 2,8 | 429 |
+| Es + Gema | +1,2% | ±2,0 | 2,7 | 426 |
+| Gema + Bayangan | +1,1% | ±1,5 | 2,7 | 440 |
+| Darah + Gema | +0,3% | ±1,7 | 2,5 | 448 |
+| Tanpa | +0,0% | ±0,0 | 2,9 | 438 |
+| Es + Darah | −0,1% | ±1,9 | 2,7 | 448 |
+| Es + Cahaya | −0,5% | ±1,9 | 2,7 | 419 |
+| Cahaya + Gema | −1,5% | ±1,7 | 2,6 | 438 |
+| Cahaya + Bayangan | −1,6% | ±1,7 | 2,5 | 408 |
+| Darah + Cahaya | −3,0% | ±1,6 | 2,1 | 407 |
 
 ## Kartu
 
@@ -110,22 +110,22 @@ Semua pemain memegang kartu yang sama. Pembandingnya tim tanpa kartu.
 
 | Kartu | Kecepatan | Galat | Jatuh | Nyawa hilang |
 | --- | --- | --- | --- | --- |
-| Mulut Besar | +16,8% | ±2,0 | 2,8 | 442 |
-| Sumbu Pendek | +11,0% | ±1,9 | 3,5 | 459 |
-| Lidah Bara | +9,0% | ±2,2 | 3,2 | 476 |
-| Api Unggun Kecil | +6,1% | ±2,0 | 3,5 | 531 |
-| Janji Darah | +3,9% | ±2,0 | 3,9 | 461 |
-| Mata Lilin | +3,6% | ±0,2 | 3,9 | 595 |
-| Tirai Malam | +3,5% | ±1,9 | 3,6 | 555 |
-| Perisai Salju | +1,9% | ±1,5 | 3,6 | 543 |
-| Kulit Salju | +1,6% | ±1,4 | 3,5 | 553 |
-| Tangan Algojo | +1,0% | ±1,5 | 3,8 | 572 |
-| Napas Beku | +0,9% | ±1,4 | 3,8 | 534 |
-| Tanpa | +0,0% | ±0,0 | 3,9 | 599 |
-| Irama Panjang | −0,0% | ±0,2 | 3,9 | 598 |
-| Lentera Kecil | −0,2% | ±0,1 | 3,9 | 600 |
-| Luka Bersama | −0,2% | ±0,5 | 3,9 | 596 |
-| Halaman Terakhir | −0,3% | ±0,2 | 3,9 | 601 |
-| Bidikan Buta | −0,5% | ±0,7 | 4,0 | 608 |
-| Langkah Kabut | −0,6% | ±1,7 | 4,4 | 631 |
-| Bisik Kubur | −1,0% | ±1,9 | 3,7 | 556 |
+| Mulut Besar | +18,1% | ±1,9 | 2,8 | 440 |
+| Sumbu Pendek | +12,5% | ±1,6 | 3,6 | 485 |
+| Janji Darah | +8,7% | ±1,4 | 3,9 | 453 |
+| Lidah Bara | +8,0% | ±1,6 | 3,0 | 473 |
+| Api Unggun Kecil | +6,0% | ±1,8 | 3,6 | 521 |
+| Kulit Salju | +4,9% | ±1,6 | 3,3 | 521 |
+| Mata Lilin | +4,0% | ±0,3 | 4,0 | 581 |
+| Langkah Kabut | +3,2% | ±1,8 | 4,1 | 594 |
+| Napas Beku | +3,0% | ±1,4 | 3,7 | 538 |
+| Tirai Malam | +2,8% | ±1,6 | 3,7 | 551 |
+| Perisai Salju | +2,1% | ±1,5 | 4,1 | 593 |
+| Tangan Algojo | +1,8% | ±1,4 | 4,0 | 592 |
+| Halaman Terakhir | +0,1% | ±0,2 | 4,0 | 583 |
+| Irama Panjang | +0,1% | ±0,1 | 4,1 | 586 |
+| Lentera Kecil | +0,1% | ±0,1 | 4,0 | 582 |
+| Tanpa | +0,0% | ±0,0 | 4,0 | 579 |
+| Luka Bersama | −0,5% | ±0,6 | 4,0 | 590 |
+| Bidikan Buta | −0,6% | ±0,5 | 4,1 | 589 |
+| Bisik Kubur | −2,1% | ±1,8 | 4,1 | 600 |

@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buatAcak } from '../../bersama/acak';
+import { ekspedisiBaru } from '../../bersama/perlengkapan';
 import { Fisika } from '../../bersama/gerak';
 import { RUANGAN_UJI } from '../../data/ruangan-uji';
-import { DATA_JENIS, ID_SENJATA, SENJATA, type IdSenjata } from '../../data/senjata';
+import { BANTUAN_SOLO, DATA_JENIS, ID_SENJATA, SENJATA, type IdSenjata } from '../../data/senjata';
 import { Arena, bawa, senjata } from './arena-uji';
 import { Bot } from './bot';
 import type { Kejadian } from './kejadian';
@@ -237,5 +238,39 @@ describe('nyawa monster di klien', () => {
     const klien = bacaPotret(tulisPotret(p))!;
     expect(klien.monster.map((m) => [m.id, m.nyawa, m.nyawaMaks, m.efek])).toEqual(p.monster.map((m) => [m.id, m.nyawa, m.nyawaMaks, m.efek]));
     expect(klien.monster[0]!.nyawa).toBeLessThan(130);
+  });
+});
+
+describe('bantuan solo', () => {
+  const pukul = (pakai: IdSenjata, banyak: number, ekspedisi: boolean) => {
+    const a = new Arena(banyak > 1 ? { 1: { pakai }, 2: { di: [20, 20] } } : { 1: { pakai } }, [['siTelinga', 0, -2]]);
+    if (ekspedisi) a.sim.tim.ekspedisi = ekspedisiBaru(1, 1);
+    const p = a.sim.pemain.get(1)!;
+    const m = a.sim.monster.get(1)!;
+    const awal = m.nyawa;
+    const damage = a.sim.tempur.pukul(p, m, { damage: 20, jenis: 'tebas' });
+    expect(awal - m.nyawa).toBeCloseTo(damage);
+    const nyawa = p.nyawa;
+    a.sim.tempur.lukai(p, null, 10, false, 0, 1);
+    return { beri: damage / 20, terima: (nyawa - p.nyawa) / 10 };
+  };
+
+  it('berlaku untuk setiap jenis selain busur dan Mage saat menjalani ekspedisi sendirian', () => {
+    for (const id of ID_SENJATA) {
+      const b = BANTUAN_SOLO[SENJATA[id].jenis];
+      const hasil = pukul(id, 1, true);
+      expect(hasil.beri).toBeCloseTo(b?.damage ?? 1);
+      expect(hasil.terima).toBeCloseTo(b?.terima ?? 1);
+    }
+    expect(BANTUAN_SOLO.busur).toBeUndefined();
+    expect(BANTUAN_SOLO.mage).toBeUndefined();
+  });
+
+  it('tidak berlaku di dalam tim dan di luar ekspedisi', () => {
+    for (const [banyak, ekspedisi] of [[2, true], [1, false]] as const) {
+      const hasil = pukul('janjiAlgojo', banyak, ekspedisi);
+      expect(hasil.beri).toBeCloseTo(1);
+      expect(hasil.terima).toBeCloseTo(1);
+    }
   });
 });

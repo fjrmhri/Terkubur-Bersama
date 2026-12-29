@@ -119,6 +119,17 @@ Irama serang memberi +15% damage, irama bertahan mengurangi 15% damage yang dite
 
 Serangan dan jurus pemain tidak melukai teman, kecuali saat duel di Arena Latihan.
 
+### Bantuan solo
+
+Saat menjalani ekspedisi sendirian, senjata selain busur dan Staff: Mage dibantu, karena pemakainya harus dekat musuh atau damage-nya dibuat untuk membantu teman. Bantuannya berlaku untuk semua serangan, termasuk ke bos, dan hilang begitu ada teman.
+
+| Senjata | Damage | Damage yang diterima |
+| --- | --- | --- |
+| Pedang, perisai + palu | +25% | −30% |
+| Bell Tree | +70% | −30% |
+| Staff: Scholar | +40% | Tetap |
+| Buku | +50% | Tetap |
+
 ### Penawaran di awal dungeon
 
 1. Tim masuk ke Ruang Persenjataan, area aman di pintu setiap dungeon baru. Mejanya hanya berisi senjata di dungeon pertama, ketiga, dan kelima, supaya setiap senjata dipakai cukup lama. Di dungeon lain ruangannya berisi bekas perkemahan, dan hanya ada meja kalau ada armor.

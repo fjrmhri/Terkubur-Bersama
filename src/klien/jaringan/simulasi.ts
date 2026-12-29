@@ -469,6 +469,11 @@ export class Simulasi {
     this.pisahkanMonster();
   }
 
+  /** Menjalani ekspedisi tanpa teman. */
+  get sendirian(): boolean {
+    return !!this.tim.ekspedisi && this.pemain.size === 1;
+  }
+
   /** Pengali damage monster ke satu pemain. */
   kaliDamage(id: number, m: Monster): number {
     const bos = m.data.kelas === 'bos' ? KALI_DAMAGE_BOS[Math.min(4, this.pemain.size) - 1]! : 1;

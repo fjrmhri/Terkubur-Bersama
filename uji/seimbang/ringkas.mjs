@@ -65,7 +65,7 @@ ${tabel('Senjata', senjata, true)}
 
 ## Senjata saat bermain sendirian
 
-Pembandingnya rata-rata semua senjata. Penyerang jarak jauh jauh lebih cepat di sini. Sebagian karena senjata pendukung dibuat untuk membantu teman, dan sebagian karena pemain buatan pandai menembak sambil mundur di ruangan yang luas ini. Batas 20% belum tercapai di tabel ini, dan perintah ini tidak gagal karenanya.
+Pembandingnya rata-rata semua senjata. Bantuan solo di \`src/data/senjata.ts\` ikut dihitung. Ruangan ini berisi lebih banyak monster daripada kebanyakan ruangan dungeon, dan pemain buatan yang jatuh bangkit lagi tanpa batas, jadi selisih senjata jarak jauh di sini lebih besar daripada di dungeon. Perintah ini tidak gagal karena tabel ini.
 
 ${tabel('Senjata', ukur('sendiri'))}
 

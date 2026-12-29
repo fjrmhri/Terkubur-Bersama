@@ -65,6 +65,15 @@ export const JURUS = {
   tandaScholar: { damage: 0.15, lama: 6 },
 };
 
+/** Pengali untuk ekspedisi sendirian. Busur dan Mage tidak dibantu, karena jaraknya sudah melindungi mereka. */
+export const BANTUAN_SOLO: Partial<Record<JenisSenjata, { damage: number; terima: number }>> = {
+  pedang: { damage: 1.25, terima: 0.7 },
+  perisai: { damage: 1.25, terima: 0.7 },
+  lonceng: { damage: 1.7, terima: 0.7 },
+  scholar: { damage: 1.4, terima: 1 },
+  buku: { damage: 1.5, terima: 1 },
+};
+
 export const IRAMA = ['serang', 'bertahan', 'lari'] as const;
 export type Irama = (typeof IRAMA)[number];
 export const EFEK_IRAMA: Record<Irama, number> = { serang: 0.15, bertahan: 0.15, lari: 0.15 };

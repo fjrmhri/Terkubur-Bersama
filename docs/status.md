@@ -27,6 +27,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 12 | Ekspedisi bisa dilanjutkan, daftar tim tersimpan, dan tanda tersimpan | `tahap-12-simpan-kemajuan` | Selesai |
 | 12b | Batangan bercahaya, lengan, panel Tab, dan keseragaman antarmuka | `perbaikan-cahaya-lengan-panel` | Selesai |
 | 12c | Sendatan saat bergerak | `perbaikan-sendatan-gerak` | Selesai |
+| 12d | Bantuan senjata saat solo | `aruna/project-thread-25754a` | Selesai dikerjakan, menunggu uji pemilik |
 
 ## Catatan lanjutan
 

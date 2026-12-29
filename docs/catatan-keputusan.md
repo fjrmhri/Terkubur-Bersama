@@ -367,7 +367,7 @@ Semua butir berikut (ASUMSI) kecuali ditandai lain.
 - Angka yang diubah: damage pedang 18 menjadi 20, busur 34 menjadi 32, Mage 23 menjadi 20, Scholar 14 menjadi 16, dan buku 13 menjadi 15. Cooldown doa turun dari 12 menjadi 10 detik. Api Tongkat Bara di lantai turun dari 3 menjadi 2 detik.
 - Sebelumnya Tongkat Bara unggul 21% di dalam tim. Sekarang yang tertinggi Mata Pemburu 12,1%, diukur dengan seed yang tidak dipakai saat menyetel.
 - Setelah angka senjata berubah, bos diukur ulang untuk pemain solo dengan perlengkapan acak. Pemain buatan menang 7, 9, 5, 6, dan 7 dari 12 kali di wilayah 1 sampai 5.
-- Saat bermain sendirian, senjata jarak jauh masih 33% sampai 99% lebih cepat dari rata-rata. Ini belum disetel, karena pemain buatan membidik menembus kabut dan gelap, sedangkan pemain sungguhan tidak bisa. Menurunkan busur dan Mage sebelum uji main berisiko membuatnya terlalu lemah.
+- Saat bermain sendirian, senjata jarak jauh dulu 33% sampai 99% lebih cepat dari rata-rata. Penyetelannya ada di bagian Bantuan senjata saat solo.
 
 ### Rilis dan kredit
 
@@ -535,3 +535,12 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Kisi jalan monster dibuat saat pindah tempat, bukan saat monster pertama bergerak. Langkah host terberat turun dari 43 menjadi 6 milidetik di mesin uji. Pencarian jalur dibatasi lima monster per langkah (ASUMSI).
 - Monster yang datang bersamaan dibentuk satu per bingkai.
 - `uji/gerak-halus.mjs` mengukur semuanya dan gagal kalau sendatannya kembali.
+
+## Bantuan senjata saat solo
+
+- Pemilik memilih membantu senjata lain saat solo, bukan menurunkan busur dan Mage. Angkanya di `BANTUAN_SOLO`, `src/data/senjata.ts`.
+- Kabut bukan penyebab unggulnya senjata jarak jauh. Pemain buatan tidak menembak lebih jauh dari 13 meter, sedangkan kabut baru menutup total di 24 sampai 36 meter. Dengan jarak tembak dibatasi 8 meter, selisihnya tetap sama besar.
+- Di ruangan dengan jatah monster dungeon, busur dan Mage dulu unggul 22% sampai 52%, dan pedang melewati 31% ruangan tanpa jatuh. Dengan bantuan solo, unggulnya −1% sampai 22% dan pedang 45%.
+- Bantuan hanya berlaku di dalam ekspedisi dan saat satu pemain tersambung. Boneka dan duel di markas memakai angka biasa (ASUMSI).
+- Bos diukur dengan pemain buatan solo berarmor biasa, tanpa bekal, kartu, dan level, empat kali untuk setiap senjata. Kemenangannya naik dari 20, 24, 0, 0, dan 0 menjadi 59, 47, 11, 19, dan 9 dari 76 di wilayah 1 sampai 5. Buku menang 56 dari 60, jauh di atas senjata lain, jadi ini perlu dilihat saat uji main.
+- Sebagian pertarungan di wilayah 3 buntu sampai 5 menit dengan hampir semua jenis senjata. Penyebabnya belum diketahui.

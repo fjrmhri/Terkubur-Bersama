@@ -46,7 +46,8 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 - [ ] Menjadi hantu, dihidupkan lagi, dan kalah bersama.
 - [ ] Mekanik diam di Tambang Beku dengan voice sungguhan. Batasnya 3,2 meter. Kalau suara ruangan sering dianggap bersuara, angkanya perlu naik.
 - [ ] Mekanik salinan Ratu Jelaga dan Raja yang Dikubur dengan voice sungguhan.
-- [ ] Bermain sendirian. Pemain buatan solo menang 7, 9, 5, 6, dan 7 dari 12 kali melawan bos wilayah 1 sampai 5. Si Penggali dan Ratu Jelaga yang paling sulit.
+- [ ] Bermain sendirian. Pemain buatan solo menang 7, 9, 5, 6, dan 7 dari 12 kali melawan bos wilayah 1 sampai 5. Si Penggali dan Ratu Jelaga yang paling sulit. Angka itu diukur sebelum ada bantuan solo.
+- [ ] Bantuan senjata saat solo. Mainkan ruangan yang sama dengan pedang, busur, Mage, dan buku, lalu bandingkan lama dan jumlah jatuhnya. Periksa juga apakah buku terlalu mudah melawan bos.
 - [ ] Firefox dan Edge.
 - [ ] Musik dan bunyi. Semuanya dibentuk rumus, dan di cloud hanya terukur bahwa bunyinya keluar dan tidak pecah.
 
@@ -54,7 +55,6 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 
 | Keputusan | Rekomendasi | Alasan |
 | --- | --- | --- |
-| Senjata jarak jauh 33% sampai 99% lebih cepat dari rata-rata saat bermain sendirian | Putuskan setelah uji main | Pemain buatan membidik menembus kabut, manusia tidak. Di dalam tim selisihnya paling besar 12% |
 | Batas 1.500 potongan markas | Pertahankan kalau FPS cukup, turunkan ke 1.000 kalau tidak | Markas penuh menggambar 270.518 segitiga, di atas target 150.000 |
 | Musik dan bunyi buatan rumus | Dengarkan dulu, ganti hanya yang mengganggu | Tidak butuh berkas dan lisensi, tetapi kualitasnya belum dinilai telinga manusia |
 | Nama pembuat di halaman kredit | Sesuaikan di `src/data/kredit.ts` | Sekarang tertulis `fjrmhri` |
