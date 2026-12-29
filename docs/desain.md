@@ -837,6 +837,8 @@ Senjata dan jurus · cooldown, retakan armor
 
 Penanda tempur hanya muncul saat dibutuhkan (ASUMSI): busur merah di sekeliling titik bidik menunjuk ke penyerang, tepi layar memerah seirama detak jantung saat nyawa di bawah 30%, dan titik bidik bersilang emas saat musuh yang dipukul mati. Pemain yang gugur diberi tahu penyebabnya.
 
+Petunjuk pemain baru tampil 9 detik. Petunjuk bergerak dan mengambil senjata hilang lebih cepat setelah diikuti, paling singkat 3 detik (ASUMSI).
+
 Telinga adalah penanda terpenting: tertutup saat pemain diam, dan makin terbuka saat suaranya terdengar lebih jauh oleh monster.
 
 ### Gaya visual
@@ -862,7 +864,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk; tombol Kredit membuka pembuat, pustaka, dan naskah lisensinya |
 | Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon; setiap pemain menekan Siap, lalu host memulai |
 | Meja Peta | Kamera naik ke atas mejanya. Kelima wilayah tergambar di satu lembar kulit, dan yang terkunci masih berupa sketsa pudar. Setiap pemain punya bidak yang maju saat ia siap, bekal berada di tas kulit, dan Berangkat adalah cap lilin |
-| Peta cabang | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
+| Peta cabang | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali. Semua baris isi cabang selalu tertulis; yang tidak ada diredupkan, dan risiko sedang ke atas diberi warna |
 | Meja senjata | Senjata dan armor melayang di atas meja bersama dan berputar pelan, dengan tiang cahaya sewarna rarity-nya. Yang dilihat maju, menghadap pemain, lalu menampilkan level, rarity, stat, dan tanda |
 | Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai ganda untuk kartu tim |
 | Arsip Perlengkapan | Kamera mendekat ke buku besar di mimbar. Pita pembatas untuk senjata, armor, dan kostum. Halaman kiri berisi daftar, dan halaman kanan berisi benda tiga dimensi yang berputar, histori, serta cap upgrade |
@@ -871,7 +873,7 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | Altar Jiwa | Satu lempeng batu untuk setiap upgrade, dengan lilin yang menyala sebanyak tingkatnya |
 | Gudang, Kebun, dan Kandang | Tiga papan kayu bergantung, satu untuk setiap tingkat. Yang berlaku sekarang menyala |
 | Mode bangun | Buku rancangan di tangan kiri sebagai ganti lentera: daftar potongan, gambarnya, biaya, dan persediaan. Titik bidik tetap bebas |
-| Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |
+| Hasil ekspedisi | Jejak tempat yang dilewati, bahan, XP, level pemain sekarang, dan catatan lucu seperti pemain paling berisik. Kalau semua gugur, yang hilang dan yang aman ada di kolom kiri |
 
 ### Penulisan
 

@@ -554,6 +554,14 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 - Denyut merah saat nyawa rendah mengikuti pengaturan Kilatan cahaya, dan tidak berdenyut kalau sistem operasi memakai mode gerakan dikurangi.
 - Kabar "Tersisa 2 monster di ruangan ini" muncul sekali untuk setiap ruangan (ASUMSI). Angkanya memakai `PENJAGA_AKHIR.banyak`.
 
+## Keterbacaan antarmuka
+
+- Baris "Tidak ada" di kartu cabang tetap ditulis, karena isi cabang harus selalu terlihat. Barisnya diredupkan supaya perbedaan antar cabang cepat terbaca (ASUMSI).
+- Layar kartu, cabang, dan hasil mengecil kalau isinya lebih tinggi dari jendela, sama seperti panel tim. Sebelumnya tombol di layar "Semua gugur" bisa terpotong.
+- Petunjuk bergerak selesai setelah pemain berjalan 4 meter, dan petunjuk meja selesai setelah senjata diambil (ASUMSI). Petunjuk lain tetap memakai waktu, karena isinya penjelasan, bukan langkah.
+- Tulisan senjata dan angka lilin diberi bayangan gelap lembut, bukan kotak, supaya layar dungeon tetap sepi.
+- Panel Tab dan peta menyembunyikan bidak teman dan subtitle bunyi selama terbuka. Lilin nyawa tetap terlihat.
+
 ## Perbaikan dari permainan acak
 
 - Bug dicari dengan membaca kode host dan menjalankan pemain buatan yang menekan tombol acak di markas, dungeon, dan arena bos, termasuk saat host berganti dan pemain keluar masuk. Sebelum diperbaiki, 2 dari 24 permainan buntu di wilayah 4 dan 5.
