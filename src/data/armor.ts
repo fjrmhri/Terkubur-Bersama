@@ -49,4 +49,3 @@ export const LEVEL_ARMOR = { perLevel: 0.05 };
 /** Pengali efek kedua menurut rarity. */
 export const PENGALI_EFEK_ARMOR = [1, 1.08, 1.16, 1.25] as const;
 export const AUS_ARMOR = { biasa: 1, berat: 3 };
-export const REPARASI_ARMOR = 20;
