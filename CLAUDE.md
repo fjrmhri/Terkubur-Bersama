@@ -4,8 +4,8 @@ Game web survival horror co-op first person, 1 sampai 4 pemain, khusus browser l
 
 ## Sumber acuan
 
-- `docs/desain.md` adalah acuan utama. Baca hanya bagian yang disebut di berkas tahap; cari judulnya dengan `grep -n '^##' docs/desain.md`.
-- `docs/status.md` mencatat tahap mana yang sudah selesai. `docs/tahap/` berisi sembilan tahap; kerjakan satu baris status per sesi dan jangan mengerjakan lingkup tahap berikutnya.
+- `docs/desain.md` adalah acuan utama. Baca hanya bagian yang terkait; cari judulnya dengan `grep -n '^##' docs/desain.md`.
+- Semua tahap pengerjaan sudah selesai. Yang masih menunggu pemilik ada di `docs/menunggu-pemilik.md`.
 - Kalau desain tidak menjawab sesuatu, pilih opsi paling sederhana, lanjutkan, lalu catat di `docs/catatan-keputusan.md` dengan tanda ASUMSI.
 - Kalau angka diubah karena uji main, perbarui file data dan `docs/desain.md` bersamaan.
 

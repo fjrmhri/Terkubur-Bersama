@@ -24,8 +24,6 @@ export type Mekanik =
   /** Seluruh atap jatuh kecuali di sekitar satu pilar. Pilar yang sama tidak dipakai dua kali berturut-turut. */
   | { jenis: 'runtuh'; awal: number; jeda: number; ancang: number; r: number; damage: number; aus: number };
 
-export type JenisMekanik = Mekanik['jenis'];
-
 export interface FaseBos {
   /** Fase dimulai saat nyawa turun sampai bagian ini. */
   mulai: number;
