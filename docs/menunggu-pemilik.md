@@ -30,24 +30,31 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 
 ## 2. Uji main
 
-- [ ] Empat orang di jaringan berbeda bermain 15 menit tanpa putus. Ini satu-satunya syarat Tahap 1 dan Tahap 9 yang belum bisa dibuktikan.
-- [ ] Satu ekspedisi berempat dari markas sampai bos wilayah 1 tanpa kesalahan yang menghentikan permainan.
+Pada 30 Desember 2026 pemilik memutuskan melewati uji main, karena mencari teman bermain butuh waktu lama. Uji ini bukan lagi syarat penggabungan. Dilewati bukan berarti lolos: hasilnya tetap UNKNOWN.
+
+### Dilewati, butuh pemain lain
+
+- Empat orang di jaringan berbeda bermain 15 menit tanpa putus. Syarat Tahap 1 dan Tahap 9 ini belum terbukti.
+- Satu ekspedisi berempat dari markas sampai bos wilayah 1 tanpa kesalahan yang menghentikan permainan.
+- Berdua menutup permainan di tengah dungeon, membukanya lagi di hari lain, lalu melanjutkan ekspedisinya.
+- Layar Meja Peta, Arsip, Dapur, dan mode bangun nyaman dipakai, juga saat beberapa pemain membukanya bersamaan.
+- Host menutup tab di tengah dungeon, dan permainan berlanjut di jaringan yang berbeda.
+- Menjadi hantu, dihidupkan lagi, dan kalah bersama.
+- Mekanik diam di Tambang Beku dengan voice sungguhan. Batasnya 3,2 meter. Kalau suara ruangan sering dianggap bersuara, angkanya perlu naik.
+- Mekanik salinan Ratu Jelaga dan Raja yang Dikubur dengan voice sungguhan.
+
+### Tidak wajib untuk penggabungan, bisa dicoba sendirian
+
 - [ ] FPS di laptop paling lemah, di markas dan di setiap wilayah. Sebelumnya 30 sampai 40. Nyalakan "Tampilkan FPS" di Pengaturan, lalu catat angkanya untuk mutu Rendah dan Sedang dengan laptop dicas. Targetnya 60 di mutu Rendah.
 - [ ] Mutu yang dipilih otomatis saat pertama kali dibuka terasa cocok untuk komputernya.
 - [ ] Grafik baru. Mutu Sedang sekarang bertekstur, jadi bandingkan FPS-nya dengan sebelumnya. Periksa juga apakah kaki tembok dan tepi layar tidak terlalu gelap.
 - [ ] Mutu Ultra di laptop pemilik setelah Tahap 11. Sebelumnya 60 FPS stabil dengan kunci 60. Lepas kuncinya sebentar, nyalakan "Tampilkan FPS", lalu catat angkanya di markas dan di setiap wilayah.
 - [ ] Berjalan dan berlari terasa mulus di markas dan di dungeon, di mutu Rendah dan di mutu yang biasa dipakai.
 - [ ] Tidak ada lagi batangan bercahaya di dungeon, terutama di mutu Tinggi dan Ultra. Di cloud kerusakannya hanya bisa ditiru.
-- [ ] Berdua menutup permainan di tengah dungeon, membukanya lagi di hari lain, lalu melanjutkan ekspedisinya.
 - [ ] Pintu yang terkunci sampai monsternya habis terasa pas, dan tidak pernah ada ruangan yang buntu.
 - [ ] Penunjuk arah serangan, tepi layar merah saat nyawa rendah, dan tanda bunuhan membantu tanpa mengganggu suasana. Di wilayah 3, berdirilah diam saat tersisa kelabang, dan pastikan ia tetap muncul.
 - [ ] Api unggun masih terdengar seperti hujan atau tidak. Yang bisa diukur di cloud hanya frekuensi dan jumlah letupannya.
 - [ ] Senjata melayang, efek keenam tanda, dan mata monster tidak menutupi pandangan saat bertarung.
-- [ ] Layar Meja Peta, Arsip, Dapur, dan mode bangun nyaman dipakai, juga saat beberapa pemain membukanya bersamaan.
-- [ ] Host menutup tab di tengah dungeon, dan permainan berlanjut di jaringan yang berbeda.
-- [ ] Menjadi hantu, dihidupkan lagi, dan kalah bersama.
-- [ ] Mekanik diam di Tambang Beku dengan voice sungguhan. Batasnya 3,2 meter. Kalau suara ruangan sering dianggap bersuara, angkanya perlu naik.
-- [ ] Mekanik salinan Ratu Jelaga dan Raja yang Dikubur dengan voice sungguhan.
 - [ ] Bermain sendirian. Pemain buatan solo menang 7, 9, 5, 6, dan 7 dari 12 kali melawan bos wilayah 1 sampai 5. Si Penggali dan Ratu Jelaga yang paling sulit. Angka itu diukur sebelum ada bantuan solo.
 - [ ] Bantuan senjata saat solo. Mainkan ruangan yang sama dengan pedang, busur, Mage, dan buku, lalu bandingkan lama dan jumlah jatuhnya. Periksa juga apakah buku terlalu mudah melawan bos.
 - [ ] Monster yang mengepung dan memanggil kawan. Periksa apakah pertarungan melawan gerombolan terasa adil, terutama sendirian.
@@ -68,7 +75,7 @@ Alamatnya https://terkubur-bersama.fjrmhri.workers.dev. Semua pemain harus memua
 
 PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32, #34, dan #35.
 
-1. Setelah uji di bagian 1 dan 2 berhasil, buka PR gabungan itu, lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
+1. Setelah pemasangan di bagian 1 berhasil, buka PR gabungan itu, lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
 
 ## 5. Merilis

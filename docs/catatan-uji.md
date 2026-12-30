@@ -73,6 +73,8 @@ Uji ulang dengan relay aktif, WiFi rumah dan hotspot HP yang sama: kedua pemain 
 
 ## Empat orang, jaringan berbeda, 15 menit
 
+Dilewati atas keputusan pemilik pada 30 Desember 2026, bukan lolos. Tabel ini bisa diisi kalau suatu saat dimainkan berempat.
+
 | Hal | Hasil |
 | --- | --- |
 | Tanggal, browser, dan jenis internet setiap pemain | UNKNOWN |

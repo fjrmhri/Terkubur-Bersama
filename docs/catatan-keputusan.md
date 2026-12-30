@@ -608,7 +608,8 @@ Pemilik merasakan sendatan yang sama di mutu tertinggi dan terendah, jadi penyeb
 
 ## PR gabungan
 
-- PR #27, #30, #31, #32, #34, dan #35 digabung di satu cabang, supaya versi yang diuji main sama dengan yang masuk ke `main`.
+- PR #27, #30, #31, #32, #34, dan #35 digabung di satu cabang, supaya versi yang diuji sama dengan yang masuk ke `main`.
+- Uji main, termasuk empat orang di jaringan berbeda selama 15 menit, dilewati atas keputusan pemilik pada 30 Desember 2026 dan bukan lagi syarat penggabungan. Hasilnya tetap UNKNOWN.
 - Nomor versi permainan naik dari 15 ke 16. Tahap 12 sampai 12h semuanya memakai 15, padahal aturan simulasi dan kejadian yang dikirim host berubah, jadi pemain dengan halaman lama tidak ditolak.
 
 ## Halaman rilis itch.io

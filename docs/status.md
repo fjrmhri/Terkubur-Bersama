@@ -15,7 +15,7 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 8b | `docs/tahap/08-wilayah-2-sampai-5.md`, Tambang Beku | `tahap-8b-tambang` | Selesai |
 | 8c | `docs/tahap/08-wilayah-2-sampai-5.md`, Kota Abu | `tahap-8c-kota` | Selesai |
 | 8d | `docs/tahap/08-wilayah-2-sampai-5.md`, Takhta Kosong | `tahap-8d-takhta` | Selesai |
-| 9 | `docs/tahap/09-penyetelan-rilis.md` | `tahap-9-rilis` | Selesai dikerjakan, menunggu uji pemilik |
+| 9 | `docs/tahap/09-penyetelan-rilis.md` | `tahap-9-rilis` | Selesai dikerjakan, uji main dilewati pemilik |
 | 10a | `docs/tahap/10-tampilan-dan-performa.md`, perbaikan cepat dan menu | `tahap-10a-menu` | Selesai |
 | 10b | `docs/tahap/10-tampilan-dan-performa.md`, pilihan grafik dan kunci FPS | `tahap-10b-grafik` | Selesai |
 | 10c | `docs/tahap/10-tampilan-dan-performa.md`, senjata | `tahap-10c-senjata` | Selesai |
@@ -27,12 +27,14 @@ Kemajuan resmi adalah isi berkas ini di branch `main`. Status diubah menjadi Sel
 | 12 | Ekspedisi bisa dilanjutkan, daftar tim tersimpan, dan tanda tersimpan | `tahap-12-simpan-kemajuan` | Selesai |
 | 12b | Batangan bercahaya, lengan, panel Tab, dan keseragaman antarmuka | `perbaikan-cahaya-lengan-panel` | Selesai |
 | 12c | Sendatan saat bergerak | `perbaikan-sendatan-gerak` | Selesai |
-| 12d | Bantuan senjata saat solo | `aruna/project-thread-25754a` | Selesai dikerjakan, menunggu uji pemilik |
-| 12e | Kebuntuan wilayah 3, penanda tempur, dan keterbacaan antarmuka | `aruna/project-thread-zota9q` | Selesai dikerjakan, menunggu uji pemilik |
-| 12f | Perbaikan tujuh bug dari permainan acak otomatis | `aruna/project-thread-o4n05v` | Selesai dikerjakan, menunggu uji pemilik |
-| 12g | Monster yang bekerja sama dan kejadian ganjil | `aruna/project-thread-vn8dvc` | Selesai dikerjakan, menunggu uji pemilik |
-| 12h | Peningkatan grafik dan perbaikan ganti mutu | `aruna/project-thread-snw74j` | Selesai dikerjakan, menunggu uji pemilik |
-| 12i | Layar membeku saat masuk markas dan dungeon | `aruna/project-thread-6j3tga` | Selesai dikerjakan, menunggu uji pemilik |
+| 12d | Bantuan senjata saat solo | `aruna/project-thread-25754a` | Selesai dikerjakan, uji main dilewati pemilik |
+| 12e | Kebuntuan wilayah 3, penanda tempur, dan keterbacaan antarmuka | `aruna/project-thread-zota9q` | Selesai dikerjakan, uji main dilewati pemilik |
+| 12f | Perbaikan tujuh bug dari permainan acak otomatis | `aruna/project-thread-o4n05v` | Selesai dikerjakan, uji main dilewati pemilik |
+| 12g | Monster yang bekerja sama dan kejadian ganjil | `aruna/project-thread-vn8dvc` | Selesai dikerjakan, uji main dilewati pemilik |
+| 12h | Peningkatan grafik dan perbaikan ganti mutu | `aruna/project-thread-snw74j` | Selesai dikerjakan, uji main dilewati pemilik |
+| 12i | Layar membeku saat masuk markas dan dungeon | `aruna/project-thread-6j3tga` | Selesai dikerjakan, uji main dilewati pemilik |
+
+"Uji main dilewati pemilik" berarti belum diuji oleh pemain, bukan lolos. Diputuskan pemilik pada 30 Desember 2026; rinciannya di `docs/menunggu-pemilik.md`.
 
 ## Catatan lanjutan
 
