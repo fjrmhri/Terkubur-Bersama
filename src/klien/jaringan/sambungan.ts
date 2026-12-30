@@ -2,6 +2,8 @@ import { ALASAN_TOLAK, type PesanDariServer, type PesanKeServer } from '../../be
 import { JARINGAN, VERSI_PERMAINAN } from '../../data/jaringan';
 
 const ALAMAT_SERVER: string = import.meta.env.VITE_ALAMAT_SERVER || location.origin;
+/** Permainan yang dibuka dari itch.io juga bisa dibuka langsung di servernya. */
+export const ALAMAT_TAB = new URL(ALAMAT_SERVER).origin === location.origin ? null : new URL('/', ALAMAT_SERVER).href;
 
 export class GagalMasuk extends Error {
   constructor(readonly kode: number) {
@@ -9,19 +11,29 @@ export class GagalMasuk extends Error {
   }
 }
 
-export async function buatTim(): Promise<string> {
-  const jawaban = await fetch(new URL('/api/tim', ALAMAT_SERVER), { method: 'POST' }).catch(() => null);
-  const isi = (await jawaban?.json().catch(() => null)) as { kode?: string } | null;
-  if (!jawaban?.ok || !isi?.kode) throw new GagalMasuk(0);
-  return isi.kode;
+/** `kunci` membuktikan pembuat tim, dan hanya disimpan di browser ini. */
+export interface TimBaru {
+  kode: string;
+  kunci: string;
 }
+
+async function mintaTim(jalur: string, body?: string): Promise<TimBaru> {
+  const jawaban = await fetch(new URL(jalur, ALAMAT_SERVER), { method: 'POST', body: body ?? null }).catch(() => null);
+  const isi = (await jawaban?.json().catch(() => null)) as (Partial<TimBaru> & { salah?: string }) | null;
+  if (jawaban?.ok && isi?.kode && isi.kunci) return { kode: isi.kode, kunci: isi.kunci };
+  throw isi?.salah ? new Error(isi.salah) : new GagalMasuk(0);
+}
+
+export const buatTim = (): Promise<TimBaru> => mintaTim('/api/tim');
+/** Memindahkan tim ke kode baru. Kode lama tidak berlaku lagi. */
+export const gantiKode = (tim: TimBaru): Promise<TimBaru> => mintaTim('/api/tim/ganti', JSON.stringify(tim));
 
 type PesanMasuk = Extract<PesanDariServer, { j: 'masuk' }>;
 
 /** Sambungan WebSocket ke room untuk daftar anggota, sinyal, dan chat. */
 export class Sambungan {
   onPesan: (p: PesanDariServer) => void = () => {};
-  onTutup: () => void = () => {};
+  onTutup: (kode: number) => void = () => {};
   private pingTerakhir = 0;
   private pongTerakhir = performance.now();
   private selesai = false;
@@ -31,13 +43,13 @@ export class Sambungan {
       this.pongTerakhir = performance.now();
       if (e.data !== 'pong') this.onPesan(JSON.parse(e.data as string) as PesanDariServer);
     });
-    ws.addEventListener('close', () => this.akhiri());
+    ws.addEventListener('close', (e) => this.akhiri(e.code));
   }
 
-  static buka(kode: string, nama: string): Promise<{ sambungan: Sambungan; masuk: PesanMasuk }> {
+  static buka(kode: string, nama: string, bermain = false): Promise<{ sambungan: Sambungan; masuk: PesanMasuk }> {
     const url = new URL('/api/sambung', ALAMAT_SERVER);
     url.protocol = url.protocol.replace('http', 'ws');
-    url.search = new URLSearchParams({ kode, nama, versi: VERSI_PERMAINAN }).toString();
+    url.search = new URLSearchParams({ kode, nama, versi: VERSI_PERMAINAN, ...(bermain && { bermain: '1' }) }).toString();
     return new Promise((selesai, gagal) => {
       const ws = new WebSocket(url);
       const sambungan = new Sambungan(ws);
@@ -74,9 +86,9 @@ export class Sambungan {
     this.ws.close();
   }
 
-  private akhiri(): void {
+  private akhiri(kode = 0): void {
     if (this.selesai) return;
     this.tutup();
-    this.onTutup();
+    this.onTutup(kode);
   }
 }

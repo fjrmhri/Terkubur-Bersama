@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { SI_TELINGA } from '../data/monster';
+import { MONSTER } from '../data/monster';
 import { RUANGAN_UJI } from '../data/ruangan-uji';
 import { Kisi } from './navigasi';
 
-const kisi = new Kisi(RUANGAN_UJI, SI_TELINGA.jariJari, SI_TELINGA.tinggi);
+const kisi = new Kisi(RUANGAN_UJI, MONSTER.siTelinga.jariJari, MONSTER.siTelinga.tinggi);
 
 describe('kisi jalan monster', () => {
   it('semua titik patroli dan titik muncul bebas dan saling terhubung', () => {
-    const titik = [...RUANGAN_UJI.patroli, ...RUANGAN_UJI.munculPemain];
-    for (const t of titik) expect(kisi.bebas(t)).toBe(true);
-    for (const t of titik.slice(1)) expect(kisi.cari(titik[0]!, t).at(-1)).toEqual(t);
+    for (const p of RUANGAN_UJI.penghuni) {
+      const { jariJari, tinggi } = MONSTER[p.jenis];
+      const milik = new Kisi(RUANGAN_UJI, jariJari, tinggi);
+      const titik = [...p.patroli, ...RUANGAN_UJI.munculPemain];
+      for (const t of titik) expect(milik.bebas(t), `${p.jenis} di ${t.x}, ${t.z}`).toBe(true);
+      for (const t of titik.slice(1)) expect(milik.cari(titik[0]!, t).at(-1)).toEqual(t);
+    }
   });
 
   it('memutar mengelilingi dinding', () => {

@@ -55,7 +55,7 @@ export async function bukaBrowser(tambahan = []) {
   });
 }
 
-export async function bukaTab(konteks, nama) {
+export async function bukaTab(konteks, nama, mode = '') {
   const tab = await konteks.newPage();
   tab.salah = [];
   tab.on('pageerror', (e) => tab.salah.push(`${nama}: ${e.message}`));
@@ -65,9 +65,11 @@ export async function bukaTab(konteks, nama) {
   // Tanpa GPU, menggambar empat tab menghabiskan CPU. Simulasi dan jaringan tidak ikut melambat.
   await tab.addInitScript(() => {
     const asli = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (f) => setTimeout(() => asli(f), 160);
+    window.requestAnimationFrame = (f) => (window.lambat === 0 ? asli(f) : setTimeout(() => asli(f), 160));
   });
-  await tab.goto(`${ALAMAT}/?uji`);
+  await tab.goto(`${ALAMAT}/?uji${mode && `=${mode}`}`);
+  const tertumpuk = await tab.locator('.judul .lembar').evaluate((u) => [...u.children].filter((a) => a.offsetHeight).filter((a, i, semua) => i && a.offsetTop < semua[i - 1].offsetTop + semua[i - 1].offsetHeight - 1).map((a) => a.textContent));
+  if (tertumpuk.length) throw new Error(`Isi halaman judul saling menutupi: ${tertumpuk.join(' | ')}`);
   await tab.fill('#nama', nama);
   await tab.check('#usia');
   return tab;
@@ -86,11 +88,45 @@ export async function gabung(tab, kode) {
 
 export const keadaan = (tab) => tab.evaluate(() => window.uji.keadaan());
 
-/** Masuk ke ruangan dan memastikan papan ketik aktif walau kursor tidak bisa dikunci. */
-export async function turun(tab) {
-  await tab.click('#turun');
+/** Semua anggota menekan siap, lalu host memulai permainan untuk semua tab. */
+export async function mulai(host, ...lain) {
+  for (const t of lain) await t.click('#siap');
+  await host.locator('#turun:enabled').click();
+  for (const t of [host, ...lain]) await aktifkan(t);
+}
+
+/** Memastikan pemain sudah masuk dan papan ketiknya aktif, walau kursor tidak bisa dikunci. */
+export async function aktifkan(tab) {
+  await tab.waitForFunction(() => window.uji.sesi?.prediksi);
   await tab.evaluate(() => {
     window.uji.kendali.paksaAktif = true;
     window.uji.kendali.onKunci(true);
+    // Cutscene dilewati, kecuali uji itu memang mau menontonnya.
+    window.lewatiAdegan ??= setInterval(() => {
+      const s = window.uji.sesi;
+      if (!window.tontonAdegan && s?.tim?.adegan && !s.tim.adegan.lewati.includes(s.id)) s.lakukan({ a: 'lewati' });
+    }, 150);
   });
+}
+
+/** Semua anggota siap di markas, lalu host berangkat ke dungeon. `bekal` dimuat dari gudang oleh setiap pemain. */
+export async function berangkat(host, lain = [], bekal = []) {
+  const semua = [host, ...lain];
+  // Selama cutscene berjalan, host mengabaikan semua tindakan lain.
+  const di = (jenis) => sampai(`semua di ${jenis}`, async () => (await Promise.all(semua.map((t) => t.evaluate(() => !window.uji.sesi.tim?.adegan && window.uji.sesi.tim?.tempat.jenis)))).every((j) => j === jenis));
+  await di('markas');
+  // Semua berdiri di Meja Peta, dan gudangnya diisi supaya bekal yang diminta pasti ada.
+  await host.evaluate((bekal) => {
+    const s = window.uji.sesi.simulasi;
+    const m = s.markas.bangunan.cari('mejaPeta');
+    [...s.pemain.values()].forEach((p, i) => Object.assign(p.gerak, { x: m.x - 1 + i, y: 0, z: m.z + 1.8 }));
+    for (const id of bekal) s.tim.markas.bekal[id] = 9;
+  }, bekal);
+  for (const t of semua) for (const id of bekal) await t.evaluate((id) => window.uji.sesi.lakukan({ a: 'muat', id }), id);
+  await sampai('bekal termuat', () => host.evaluate((n) => Object.values(window.uji.sesi.tim.pemain).every((p) => p.bekal.filter(Boolean).length === n), bekal.length));
+  for (const t of lain) await t.evaluate(() => window.uji.sesi.lakukan({ a: 'siap' }));
+  await sampai('semua siap', () => host.evaluate((n) => window.uji.sesi.tim.siap.length === n, lain.length));
+  await host.evaluate(() => window.uji.sesi.lakukan({ a: 'berangkat' }));
+  await di('dungeon');
+  await sampai('layar gelap terbuka', async () => (await Promise.all(semua.map((t) => t.locator('.tirai').isVisible()))).every((v) => !v));
 }

@@ -49,8 +49,8 @@ pulang atau bos kalah
 
 1. **Siapkan bekal.** Tim memasak, meracik potion, dan membuat penangkal anomali di markas.
 2. **Pilih wilayah.** Tim memilih wilayah di Meja Peta, termasuk wilayah lama untuk mengumpulkan bahan.
-3. **Pilih senjata dan armor.** Tim berbagi senjata acak dari satu meja. Dungeon pertama selalu menyediakan armor juga.
-4. **Bersihkan dungeon.** Tiap dungeon berisi 3–5 ruangan, sekitar 6–8 menit.
+3. **Pilih senjata dan armor.** Tim berbagi senjata acak dari satu meja, setiap dua dungeon: dungeon pertama, ketiga, dan kelima. Dungeon pertama selalu menyediakan armor juga.
+4. **Bersihkan dungeon.** Tiap dungeon berisi 3–5 ruangan, sekitar 6–8 menit. Pintu ke ruangan berikutnya terbuka setelah semua monster di ruangan itu mati.
 5. **Pilih satu kartu.** Setiap pemain mendapat tiga kartu acak dan mengambil satu.
 6. **Pilih cabang berikutnya.** Tim melihat isi tiap cabang, lalu memilih lanjut atau pulang.
 7. **Kembali ke markas.** Hasil dipakai untuk membangun, meracik, dan memperkuat senjata serta armor di arsip. Tim juga bisa bersantai dan bermain mini game sebelum berangkat lagi.
@@ -58,7 +58,7 @@ pulang atau bos kalah
 ### Pertama kali bermain
 
 1. Layar gelap menampilkan peringatan konten, dan pemain menyatakan berusia 21 tahun ke atas.
-2. Pemain mengetik nama dan kode tim, atau membuat tim baru.
+2. Pemain mengetik nama, lalu melanjutkan tim yang tersimpan, mengetik kode tim, atau membuat tim baru.
 3. Di lobi, pemain berbicara sebentar supaya volume mikrofonnya dikalibrasi.
 4. Narasi pendek menjelaskan kutukan, lalu tim terbangun di markas yang diterangi api unggun.
 5. Markas awal hanya berisi Meja Peta, Arsip Perlengkapan, dan dapur kecil. Bangunan lain dibuat dari hasil ekspedisi. Petunjuk singkat muncul sekali saja untuk setiap hal baru, dan bisa dimatikan.
@@ -69,13 +69,13 @@ Setelah satu dungeon selesai, tim memilih satu dari dua atau tiga cabang. Peta s
 
 *Diagram: Isi setiap cabang terlihat sebelum tim memilih (contoh peta Hutan Bangkai · tiga lapis terakhir dan bos)*
 
-Dungeon tempur · Hasil: Kulit, Inti Monster · Senjata: pedang, busur · Anomali: Gelap Total\
-Area panen · Hasil: Kayu, Herbal · Senjata: buku, staff · Tanpa anomali\
-Gudang zirah · Hasil: armor pasti ada · Senjata: perisai + palu · Anomali: Kabut Racun\
-Altar kebangkitan · Hasil: hantu hidup kembali · Senjata: bell tree, buku · Tanpa anomali\
+Dungeon Tempur · Hasil: Kulit, Inti Monster · Senjata: pedang, busur · Anomali: Gelap Total\
+Area Panen · Hasil: Kayu, Herbal · Senjata: buku, staff · Tanpa anomali\
+Gudang Zirah · Hasil: armor pasti ada · Senjata: perisai + palu · Anomali: Kabut Racun\
+Altar Kebangkitan · Hasil: hantu hidup kembali · Senjata: bell tree, buku · Tanpa anomali\
 Pedagang · Hasil: tukar bahan, potion · Senjata: semua jenis · Tanpa anomali\
-Dungeon elite · Hasil: Kristal Kutukan, armor · Senjata: staff, pedang · Anomali: Gelap Total\
-Dungeon tempur · Hasil: Bijih, Inti Monster · Senjata: busur, bell tree · Tanpa anomali\
+Dungeon Elite · Hasil: Kristal Kutukan, armor · Senjata: staff, pedang · Anomali: Gelap Total\
+Dungeon Tempur · Hasil: Bijih, Inti Monster · Senjata: busur, bell tree · Tanpa anomali\
 Bos: Ibu Akar · Hasil: Jantung Bos
 
 Informasi yang tampil di setiap cabang:
@@ -89,44 +89,55 @@ Informasi yang tampil di setiap cabang:
 
 | Jenis lokasi | Isi | Risiko |
 | --- | --- | --- |
-| Dungeon tempur | Kulit, Bijih, Inti Monster | Sedang |
-| Area panen | Kayu, Batu, Herbal, bahan makanan | Rendah, tetapi monster datang makin banyak |
-| Gudang zirah | Armor pasti ada | Sedang |
-| Dungeon elite | Kristal Kutukan, armor, senjata satu tingkat rarity lebih tinggi | Tinggi |
-| Altar kebangkitan | Menghidupkan pemain yang menjadi hantu | Rendah |
-| Pedagang | Menukar bahan dengan potion, penangkal, atau Kit Reparasi | Tidak ada |
+| Dungeon Tempur | Kulit, Bijih, Inti Monster | Sedang |
+| Area Panen | Kayu, Batu, Herbal, Bahan Makanan | Rendah, tetapi monster datang makin banyak |
+| Gudang Zirah | Armor pasti ada | Sedang |
+| Dungeon Elite | Kristal Kutukan, armor, senjata satu tingkat rarity lebih tinggi | Tinggi |
+| Altar Kebangkitan | Menghidupkan pemain yang menjadi hantu | Rendah |
+| Pedagang | Menukar bahan dengan potion, penangkal, atau Kit Reparasi di gerobaknya. Tekan E untuk melihat dagangannya | Tidak ada |
 | Bos | Jantung Bos dan pembuka wilayah berikutnya | Sangat tinggi |
 
 Pilihan cabang memakai suara terbanyak. Kalau seri, permainan memilih acak di antara cabang yang seri (ASUMSI).
 
 ## Senjata
 
-Senjata menentukan peran pemain, jadi peran bisa berubah setiap ganti dungeon. Semua senjata bisa melukai musuh, sehingga pemain solo tetap bisa bertahan dengan senjata apa pun.
+Senjata menentukan peran pemain, jadi peran bisa berubah setiap dua dungeon. Semua senjata bisa melukai musuh, sehingga pemain solo tetap bisa bertahan dengan senjata apa pun.
 
 ### Enam jenis senjata
 
 | Senjata | Peran | Serangan dasar | Jurus | Kelemahan |
 | --- | --- | --- | --- | --- |
 | Pedang | Penyerang jarak dekat | Tiga tebasan beruntun | Menangkis lalu membalas | Harus berdiri dekat musuh |
-| Busur | Penyerang jarak jauh | Tahan untuk membidik titik lemah | Hujan panah di satu area | Lemah saat dikepung |
+| Busur | Penyerang jarak jauh | Tahan untuk membidik titik lemah | Hujan Panah di satu area | Lemah saat dikepung |
 | Staff: Mage | Sihir serang | Bola api kecil | Ledakan area | Terputus kalau terkena serangan |
-| Staff: Scholar | Sihir strategi | Tanda yang membuat musuh menerima +15% damage | Perisai sihir untuk tim | Damage sendiri rendah |
+| Staff: Scholar | Sihir strategi | Tanda yang membuat musuh menerima +15% damage | Perisai Sihir untuk tim | Damage sendiri rendah |
 | Perisai + palu | Penahan | Hantaman yang membuat musuh oleng | Memancing semua musuh ke dirinya | Gerak lambat |
 | Buku | Priest atau healer | Cahaya yang melukai monster | Penyembuhan area | Damage rendah |
-| Bell tree | Buffer | Dentang yang melukai musuh dekat | Tiga irama: serang, bertahan, lari | Bunyinya memancing monster |
+| Bell Tree | Buffer | Dentang yang melukai musuh dekat | Tiga irama: serang, bertahan, lari | Bunyinya memancing monster |
 
 Irama serang memberi +15% damage, irama bertahan mengurangi 15% damage yang diterima, dan irama lari memberi +15% kecepatan. Hanya satu irama aktif dalam satu waktu.
 
 Serangan dan jurus pemain tidak melukai teman, kecuali saat duel di Arena Latihan.
 
+### Bantuan solo
+
+Saat menjalani ekspedisi sendirian, senjata selain busur dan Staff: Mage dibantu, karena pemakainya harus dekat musuh atau damage-nya dibuat untuk membantu teman. Bantuannya berlaku untuk semua serangan, termasuk ke bos, dan hilang begitu ada teman.
+
+| Senjata | Damage | Damage yang diterima |
+| --- | --- | --- |
+| Pedang, perisai + palu | +25% | −30% |
+| Bell Tree | +70% | −30% |
+| Staff: Scholar | +40% | Tetap |
+| Buku | +50% | Tetap |
+
 ### Penawaran di awal dungeon
 
-1. Tim masuk ke Ruang Persenjataan, area aman di pintu setiap dungeon baru.
+1. Tim masuk ke Ruang Persenjataan, area aman di pintu setiap dungeon baru. Mejanya hanya berisi senjata di dungeon pertama, ketiga, dan kelima, supaya setiap senjata dipakai cukup lama. Di dungeon lain ruangannya berisi bekas perkemahan, dan hanya ada meja kalau ada armor.
 2. Satu meja bersama menampilkan senjata acak sebanyak jumlah pemain ditambah dua, jadi enam senjata untuk empat pemain (ASUMSI). Level, rarity, stat, dan tanda terlihat sebelum diambil.
 3. Armor muncul di meja yang sama sesuai informasi peta. Dungeon pertama selalu menyediakan armor sebanyak jumlah pemain.
 4. Tim berunding, lalu tiap pemain mengambil satu senjata atau tetap memakai yang sekarang. Di dungeon pertama, semua pemain wajib memilih.
 5. Senjata lama yang ditukar tertinggal di meja, jadi teman bisa mengambilnya.
-6. Dungeon pertama menjamin minimal satu perisai, buku, atau bell tree di meja.
+6. Dungeon pertama menjamin minimal satu perisai, buku, atau bell tree di meja. Setiap meja juga berisi minimal satu senjata penyerang.
 7. Pintu dungeon terbuka setelah semua pemain siap. Siapa yang mengambil lebih dulu mendapatkan senjatanya, tetapi sebelum pintu terbuka semua pilihan masih bisa ditukar.
 
 ### Stat acak
@@ -152,19 +163,19 @@ Jumlah baris stat mengikuti rarity: Biasa 1, Langka 2, Epik 3, Legendaris 4.
 | Busur | Urat Bangkai | Panah menembus satu musuh |
 | Busur | Mata Pemburu | Bidikan penuh menandai musuh untuk seluruh tim |
 | Busur | Busur Sunyi | Tembakan tidak terdengar monster |
-| Staff: Mage | Tongkat Bara | Api tertinggal di lantai selama 3 detik |
+| Staff: Mage | Tongkat Bara | Api tertinggal di lantai selama 2 detik |
 | Staff: Mage | Tongkat Badai | Petir menyambar ke dua musuh lain |
 | Staff: Scholar | Tongkat Naskah | Tanda menyebar ke satu musuh terdekat |
-| Staff: Scholar | Tongkat Perjanjian | Perisai sihir memantulkan 10% damage |
+| Staff: Scholar | Tongkat Perjanjian | Perisai Sihir memantulkan 10% damage |
 | Perisai + palu | Gerbang Besi | Menahan serangan juga melindungi teman di belakang |
 | Perisai + palu | Penyesalan | Hantaman penuh merobohkan musuh besar |
 | Perisai + palu | Dinding Duri | Memantulkan 15% damage saat menahan |
 | Buku | Kitab Luka | Penyembuhan +25% untuk teman dengan nyawa di bawah 30% |
 | Buku | Kitab Lilin | Cahaya dari penyembuhan area bertahan 30 detik |
 | Buku | Kitab Ratapan | Penyembuhan area menghapus satu debuff |
-| Bell tree | Pohon Duka | Irama serang menjadi +20% damage |
-| Bell tree | Pohon Fajar | Irama bertahan memulihkan 2 nyawa per detik |
-| Bell tree | Pohon Bisu | Bunyinya terdengar setengah jarak biasa |
+| Bell Tree | Pohon Duka | Irama serang menjadi +20% damage |
+| Bell Tree | Pohon Fajar | Irama bertahan memulihkan 2 nyawa per detik |
+| Bell Tree | Pohon Bisu | Bunyinya terdengar setengah jarak biasa |
 
 ## Arsip Perlengkapan
 
@@ -176,7 +187,7 @@ Aturan arsip (ASUMSI):
 
 - Arsip dimiliki bersama oleh satu tim.
 - Perlengkapan yang sudah di-upgrade muncul dua kali lebih sering, supaya bahan tidak terbuang percuma.
-- Dungeon elite bisa menaikkan rarity satu tingkat, tetapi hanya untuk ekspedisi itu.
+- Dungeon Elite bisa menaikkan rarity satu tingkat, tetapi hanya untuk ekspedisi itu.
 - Stat acak dan tanda tetap berubah setiap kali senjata muncul.
 
 ### Upgrade senjata
@@ -228,10 +239,10 @@ Pengurangan damage dihitung dari DEF ÷ (DEF + 50), jadi DEF tinggi tetap bergun
 | Zirah Algojo | Sedang | Pedang | Tebasan ketiga +20% damage |
 | Jubah Pemburu Malam | Ringan | Busur | Damage titik lemah +20% |
 | Jubah Abu | Ringan | Staff: Mage | Cooldown jurus −15% |
-| Toga Penyingkap | Ringan | Staff: Scholar | Perisai sihir 20% lebih tebal |
+| Toga Penyingkap | Ringan | Staff: Scholar | Perisai Sihir 20% lebih tebal |
 | Zirah Benteng | Berat | Perisai + palu | Biaya stamina menahan −20% |
 | Jubah Peziarah | Ringan | Buku | Penyembuhan +15% |
-| Selendang Lonceng | Sedang | Bell tree | Irama bertahan 20% lebih lama |
+| Selendang Lonceng | Sedang | Bell Tree | Irama bertahan 20% lebih lama |
 | Kulit Serigala | Sedang | Semua senjata | Stamina pulih 10% lebih cepat |
 | Mantel Pengelana | Ringan | Semua senjata | Suara langkah −25% |
 | Zirah Tulang | Berat | Semua senjata | DEF +6, tetapi penyembuhan yang diterima −15% |
@@ -314,7 +325,7 @@ Tanda mengubah cara sebuah peran bekerja, bukan mengganti perannya. Buku tetap f
 | Staff: Mage | Api | Radius ledakan +20% |
 | Staff: Mage | Es | Ledakan memperlambat musuh 20% selama 3 detik |
 | Staff: Mage | Gema | Ledakan merambat ke satu musuh lain dengan 40% damage |
-| Staff: Scholar | Cahaya | Perisai sihir menerangi radius 5 meter |
+| Staff: Scholar | Cahaya | Perisai Sihir menerangi radius 5 meter |
 | Staff: Scholar | Es | Musuh yang ditandai bergerak 15% lebih lambat |
 | Staff: Scholar | Bayangan | Suara teman yang dilindungi perisai −25% |
 | Perisai + palu | Es | Musuh yang memukul perisai melambat 15% selama 2 detik |
@@ -323,9 +334,9 @@ Tanda mengubah cara sebuah peran bekerja, bukan mengganti perannya. Buku tetap f
 | Buku | Cahaya | Penyembuhan area menerangi radius 8 meter selama 5 detik |
 | Buku | Darah | Penyembuhan +20%, tetapi healer kehilangan 5 nyawa setiap jurus |
 | Buku | Gema | Jarak penyembuhan +50%, tetapi bunyinya terdengar monster sampai 15 meter |
-| Bell tree | Es | Irama bertahan mengurangi 20% damage, bukan 15% |
-| Bell tree | Gema | Jarak irama +25% |
-| Bell tree | Bayangan | Suara langkah tim −15% selama irama aktif |
+| Bell Tree | Es | Irama bertahan mengurangi 20% damage, bukan 15% |
+| Bell Tree | Gema | Jarak irama +25% |
+| Bell Tree | Bayangan | Suara langkah tim −15% selama irama aktif |
 
 Armor khusus satu senjata mengikuti tiga tanda senjata itu, sedangkan armor untuk semua senjata bisa mendapat tanda apa pun.
 
@@ -391,11 +402,11 @@ Anomali adalah aturan khusus satu dungeon yang terlihat di peta sebelum dipilih.
 | Anomali | Efek | Penangkal dan hasilnya | Mulai muncul |
 | --- | --- | --- | --- |
 | Gelap Total | Jarak pandang tinggal 3 meter | Obor: jarak pandang menjadi 10 meter | Wilayah 1 |
-| Kabut Racun | Kehilangan 1 nyawa setiap 3 detik di luar ruangan aman | Masker herbal: kebal racun kabut | Wilayah 1 |
-| Rawa Darah | Gerak −20%, dan jejak pemain diikuti monster selama 30 detik | Sepatu bot: gerak normal dan tanpa jejak | Wilayah 2 |
-| Dinding Bertelinga | Monster mendengar voice dua kali lebih jauh | Lonceng pengalih: voice pemakainya terdengar normal | Wilayah 2 |
-| Karat | Durability armor berkurang dua kali lebih cepat | Minyak pelapis: berkurang normal | Wilayah 3 |
-| Beku | Stamina pulih setengah kecepatan biasa | Jubah bulu: pulih normal | Wilayah 3 |
+| Kabut Racun | Kehilangan 1 nyawa setiap 3 detik di luar ruangan aman | Masker Herbal: kebal racun kabut | Wilayah 1 |
+| Rawa Darah | Gerak −20%, dan jejak pemain diikuti monster selama 30 detik | Sepatu Bot: gerak normal dan tanpa jejak | Wilayah 2 |
+| Dinding Bertelinga | Monster mendengar voice dua kali lebih jauh | Lonceng Pengalih: voice pemakainya terdengar normal | Wilayah 2 |
+| Karat | Durability armor berkurang dua kali lebih cepat | Minyak Pelapis: berkurang normal | Wilayah 3 |
+| Beku | Stamina pulih setengah kecepatan biasa | Jubah Bulu: pulih normal | Wilayah 3 |
 | Cermin Terkutuk | Dua siluet palsu menyerupai teman berkeliaran | Jimat: siluet palsu terlihat tembus pandang | Wilayah 4 |
 | Bulan Darah | Nyawa dan damage monster +20%; senjata di dungeon berikutnya berpeluang 50% naik satu tingkat rarity | Tidak ada | Wilayah 4 |
 
@@ -492,7 +503,7 @@ Setiap bos menguji kerja sama yang berbeda, bukan hanya damage.
 | Kepala Biara | Saat lilin padam, semua pemain harus diam lima detik. Siapa pun yang bersuara diserang. |
 | Si Penggali | Meruntuhkan arena dan merusak armor. Tim harus berpindah pilar sebelum atap jatuh. |
 | Ratu Jelaga | Membuat salinan pemain. Tim mengenali teman asli lewat voice. |
-| Raja yang Dikubur | Mengganti anomali arena setiap kali kehilangan 25% nyawa. |
+| Raja yang Dikubur | Mengganti anomali arena setiap kali kehilangan 25% nyawa, lalu meminjam mekanik bos yang sudah dikalahkan satu per satu. |
 
 Setelah tamat, tim bisa mengulang semua wilayah dengan tingkat kesulitan lebih tinggi dan anomali lebih banyak.
 
@@ -521,7 +532,8 @@ Setiap dungeon disusun dari potongan ruangan siap pakai berdasarkan satu angka a
 - Satu dungeon berisi Ruang Persenjataan, lalu 3–5 ruangan berukuran 16 × 16 sampai 28 × 28 meter yang dihubungkan lorong selebar 3 meter.
 - Setiap wilayah membutuhkan 13 potongan: 8 ruangan umum, 2 area panen, 1 altar, 1 pedagang, dan 1 arena bos.
 - Minimal satu ruangan punya jalan memutar, supaya tim bisa menyelinap.
-- Pintu tidak terkunci, kecuali ruangan elite dan arena bos. Peti hasil terbuka setelah penjaga ruangannya mati.
+- Pintu keluar setiap ruangan bermonster terkunci rantai dan segel merah sampai semua monster di ruangan itu mati, dan gerbang keluar berjeruji sampai ruangan terakhir bersih. Monster juga tidak bisa melewati pintu yang tertutup. Ruangan elite dan arena bos menutup pintunya begitu tim masuk. Peti hasil terbuka setelah penjaga ruangannya mati.
+- Kalau tidak ada monster yang memburu selama 12 detik, dua monster terakhir serta yang terkubur atau berwujud asap mendatangi tim, jadi tidak ada ruangan yang buntu. Kelabang Bijih juga menemukan pemain yang diam setelah mencari 1,5 detik dalam jarak 3 meter. Kabar di layar memberi tahu saat monster di ruangan terkunci tinggal dua.
 - Jatah monster dimulai dari 6 poin dan bertambah 2 poin per ruangan. Monster kecil bernilai 1, sedang 2, dan elite 6. Maksimal 24 monster hidup bersamaan.
 - Di area panen, gelombang monster datang setiap 60 detik dan makin besar.
 
@@ -537,6 +549,25 @@ Setiap dungeon disusun dari potongan ruangan siap pakai berdasarkan satu angka a
 
 - Kalau ada beberapa suara, monster memilih yang paling keras di tempatnya.
 - Dinding memotong jarak terdengar 40%, dan jongkok memotong jarak pandang monster setengahnya.
+- **Menyimak.** Monster yang tenang berdiri diam 1,1 detik dan menoleh ke arah suara pertama, baru mendatanginya. Itu kesempatan pemain untuk diam.
+- **Memanggil kawan.** Monster yang pertama menemukan pemain memanggil kawan seruangan dalam 9 meter setelah 0,7 detik. Kawannya datang memeriksa, belum menyerang. Panggilan batal kalau pemanggilnya dibunuh, dibekukan, atau dibuat oleng lebih dulu.
+- **Mengepung.** Paling banyak dua monster kecil atau sedang menyerang satu pemain bersamaan. Sisanya menyebar mengelilingi pemain sejauh 3,4 meter sambil menunggu giliran. Elite, bos, dan yang punya cara menyerang sendiri tidak menunggu.
+- **Mencegat.** Setelah kehilangan jejak, monster mencari sampai 5 meter di depan arah lari pemain, bukan di titik terakhirnya.
+
+### Kejadian ganjil
+
+Selama dungeon tenang, setiap 24 sampai 46 detik ada satu kejadian yang mengganggu satu pemain. Jedanya memendek 7% di setiap lapis. Tenang berarti lima detik tanpa monster yang waspada, dan bosnya belum bangun. Pemain yang jauh dari temannya lebih sering diganggu. Tidak ada yang melukai, dan tidak ada yang meniru bunyi monster, supaya bunyi monster tetap bisa dipercaya.
+
+| Kejadian | Yang dialami |
+| --- | --- |
+| Langkah | Langkah mengikuti dari belakang dan berhenti saat pemain menoleh. Hanya terdengar oleh korbannya |
+| Bisikan | Bisikan di satu telinga. Hanya terdengar oleh korbannya |
+| Sunyi | Bunyi latar dan musik hilang 6 detik, tinggal detak jantung |
+| Lentera | Semua api meredup lalu pulih. Jarak pandang tidak berubah |
+| Ketukan | Tiga ketukan dari pintu yang sudah terbuka atau dari balik gelap |
+| Sosok | Siluet bertudung berdiri 9 sampai 13 meter di depan, lalu larut kalau didekati atau ditatap |
+
+Lentera juga gemetar kalau ada monster yang waspada dalam 9 meter. Monster yang sedang menyamar tidak membuatnya gemetar.
 
 ## Markas
 
@@ -574,9 +605,10 @@ Markas juga menjadi tempat berkumpul di sela ekspedisi. Semua kegiatan ini opsio
 | Tempat | Kegiatan | Hadiah |
 | --- | --- | --- |
 | Arena Latihan | Duel satu lawan satu atau dua lawan dua dengan senjata dan armor dari arsip | Kostum |
-| Api unggun | Duduk bersama dan mengobrol | Tidak ada |
+| Api Unggun | Duduk bersama dan mengobrol | Tidak ada |
+| Bangku, dipan, tikar, peti, dan perahu | Duduk dengan E, dan berdiri dengan bergerak | Tidak ada |
 | Kedai | Permainan kartu dan dadu | Dekorasi |
-| Papan lempar kapak | Lomba mengenai sasaran | Dekorasi, kostum |
+| Papan Lempar Kapak | Lomba mengenai sasaran | Dekorasi, kostum |
 | Kolam | Memancing; ikannya bisa dimasak di dapur | Ikan, dekorasi |
 
 - Tempat santai dibangun sendiri seperti bangunan lain, tetapi tidak punya tingkat.
@@ -589,13 +621,13 @@ Markas juga menjadi tempat berkumpul di sela ekspedisi. Semua kegiatan ini opsio
 
 | Bahan | Sumber | Dipakai untuk |
 | --- | --- | --- |
-| Kayu, Batu | Area panen | Bangunan |
-| Bijih | Dungeon tempur | Level senjata, bangunan tingkat 2 dan 3 |
+| Kayu, Batu | Area Panen | Bangunan |
+| Bijih | Dungeon Tempur | Level senjata, bangunan tingkat 2 dan 3 |
 | Kulit | Monster, kandang | Level armor, penangkal, Kit Reparasi |
-| Herbal | Area panen, kebun | Potion, penawar, masker |
-| Bahan makanan | Area panen, kebun, kandang, memancing | Makanan |
+| Herbal | Area Panen, kebun | Potion, penawar, masker |
+| Bahan Makanan | Area Panen, kebun, kandang, memancing | Makanan |
 | Inti Monster | Semua monster | Level senjata dan armor |
-| Kristal Kutukan | Dungeon elite, anomali | Rarity senjata dan armor |
+| Kristal Kutukan | Dungeon Elite, anomali | Rarity senjata dan armor |
 | Jantung Bos | Bos, atau gabungan lima Serpihan Jantung | Rarity Epik dan Legendaris |
 | Jiwa | Semua monster dan bos | Upgrade permanen di Altar Jiwa |
 
@@ -620,13 +652,13 @@ Angka ini sudah dihitung dengan simulasi sederhana: bos memakan 3–6 menit, pem
 
 | Senjata | Damage dasar | Jeda serangan | Biaya stamina | Jurus |
 | --- | --- | --- | --- | --- |
-| Pedang | 18 | 0,6 detik | 6 | Serangan balasan 50 damage, cooldown 6 detik |
-| Busur | 34 | 1,2 detik | 9 | Hujan panah total 90 damage, cooldown 14 detik |
-| Staff: Mage | 23 | 0,9 detik | 8 | Ledakan 75 damage, radius 4 meter, cooldown 12 detik |
-| Staff: Scholar | 14 | 0,9 detik | 6 | Perisai 40 nyawa selama 8 detik, cooldown 15 detik |
+| Pedang | 20 | 0,6 detik | 6 | Serangan balasan 50 damage, cooldown 6 detik |
+| Busur | 32 | 1,2 detik | 9 | Hujan Panah total 90 damage, cooldown 14 detik |
+| Staff: Mage | 20 | 0,9 detik | 8 | Ledakan 75 damage, radius 4 meter, cooldown 12 detik |
+| Staff: Scholar | 16 | 0,9 detik | 6 | Perisai 40 nyawa selama 8 detik, cooldown 15 detik |
 | Perisai + palu | 26 | 1,2 detik | 9 | Memancing musuh dalam 10 meter selama 6 detik, cooldown 14 detik |
-| Buku | 13 | 0,9 detik | 5 | Menyembuhkan 35 nyawa dalam 8 meter, cooldown 12 detik |
-| Bell tree | 14 | 0,9 detik | 5 | Irama 20 detik dalam 12 meter, ganti irama setiap 4 detik |
+| Buku | 15 | 0,9 detik | 5 | Menyembuhkan 35 nyawa dalam 8 meter, cooldown 10 detik |
+| Bell Tree | 14 | 0,9 detik | 5 | Irama 20 detik dalam 12 meter, ganti irama setiap 4 detik |
 
 - Peluang critical dasar 5% dengan damage 1,5 kali. Titik lemah juga 1,5 kali.
 - Kecepatan: jongkok 1,8, jalan 3,5, dan lari 6 meter per detik.
@@ -669,11 +701,13 @@ Nyawa berikut untuk satu pemain, sebelum dikalikan jumlah pemain.
 
 | Bos | Nyawa | Damage pukulan biasa |
 | --- | --- | --- |
-| Ibu Akar | 2.600 | 30 |
-| Kepala Biara | 4.600 | 38 |
-| Si Penggali | 6.200 | 46 |
-| Ratu Jelaga | 9.000 | 54 |
-| Raja yang Dikubur | 12.500 | 60 |
+| Ibu Akar | 6.000 | 30 |
+| Kepala Biara | 5.600 | 38 |
+| Si Penggali | 5.600 | 40 |
+| Ratu Jelaga | 7.800 | 46 |
+| Raja yang Dikubur | 10.500 | 54 |
+
+Nyawa bos dikalikan 1; 1,6; 2,5; dan 3,5 untuk satu sampai empat pemain, sedikit lebih tinggi dari monster biasa karena seluruh tim memukul satu sasaran. Damage bos dikalikan 0,65; 0,85; 1; dan 1, karena pemain solo tidak punya teman yang memancing atau menyembuhkan. Nyawa semua bos disetel dari simulasi pemain buatan sampai pertarungan berlangsung sekitar tiga sampai enam menit. Monster yang berpelindung punya lapisan tersendiri di atas nyawanya: lonceng Penjaga Lonceng 260, lonceng Lonceng Berjalan 600, dan es Pekerja Beku 130.
 
 ### XP dan hasil lokasi
 
@@ -681,10 +715,10 @@ Naik dari level n ke n + 1 membutuhkan 100 + 40 × (n − 1) XP, dan semua pemai
 
 | Lokasi | Hasil untuk seluruh tim |
 | --- | --- |
-| Dungeon tempur | 30 Bijih, 20 Kulit, 5 Inti Monster |
-| Area panen | 120 Kayu, 80 Batu, 12 Herbal, 15 bahan makanan |
-| Gudang zirah | 30 Kulit, 4 Inti Monster |
-| Dungeon elite | 20 Bijih, 8 Inti Monster, 2 Kristal Kutukan |
+| Dungeon Tempur | 30 Bijih, 20 Kulit, 5 Inti Monster |
+| Area Panen | 120 Kayu, 80 Batu, 12 Herbal, 15 Bahan Makanan |
+| Gudang Zirah | 30 Kulit, 4 Inti Monster |
+| Dungeon Elite | 20 Bijih, 8 Inti Monster, 2 Kristal Kutukan |
 | Dungeon beranomali | Tambahan 1 Kristal Kutukan |
 | Bos | 10 Inti Monster, 1 Jantung Bos |
 
@@ -702,11 +736,11 @@ XP, Jiwa, Bijih, Kulit, dan Inti Monster dikalikan 1; 1,8; 2,8; dan 3,9 untuk wi
 | Sup Tulang | 5 bahan makanan, 1 Kulit |
 | Kit Reparasi | 6 Kulit, 5 Bijih |
 | Obor | 4 Kayu |
-| Masker herbal | 4 Herbal, 2 Kulit |
-| Sepatu bot | 6 Kulit |
-| Lonceng pengalih | 8 Bijih |
-| Minyak pelapis | 5 Herbal, 3 Bijih |
-| Jubah bulu | 8 Kulit |
+| Masker Herbal | 4 Herbal, 2 Kulit |
+| Sepatu Bot | 6 Kulit |
+| Lonceng Pengalih | 8 Bijih |
+| Minyak Pelapis | 5 Herbal, 3 Bijih |
+| Jubah Bulu | 8 Kulit |
 | Jimat | 3 Inti Monster |
 
 Harga di Pedagang dua kali biaya resep. Tim baru memulai dengan 80 Kayu, 40 Batu, 4 Potion Nyawa, 4 Roti Asap, dan 4 Obor.
@@ -742,7 +776,7 @@ Cerita utama memberi sekitar 8.250 Jiwa, jadi semua upgrade seharga 9.700 Jiwa s
 
 ### Tingkat Kutukan setelah tamat
 
-Tim memilih tingkat kesulitan 1 sampai 5. Setiap tingkat menambah 20% nyawa monster, 12% damage monster, dan 20% bahan. Tingkat 2 dan 4 masing-masing menambah satu anomali maksimal per dungeon.
+Tim memilih tingkat kesulitan 1 sampai 5. Setiap tingkat menambah 20% nyawa monster, 12% damage monster, dan 20% bahan. Tingkat 2 dan 4 masing-masing menambah satu anomali maksimal per dungeon. Tingkatnya dipilih di Meja Peta setelah Raja yang Dikubur kalah, dan semua tingkat langsung terbuka (ASUMSI).
 
 ## Voice, chat, dan suara
 
@@ -756,7 +790,7 @@ Suara adalah mekanik utama: tim butuh berbicara untuk bekerja sama, tetapi setia
 | Bicara normal | 10 meter |
 | Berlari | 12 meter |
 | Bertarung | 15 meter |
-| Bell tree | 18 meter |
+| Bell Tree | 18 meter |
 | Berteriak | 24 meter |
 
 - Teman mendengar voice sampai 20 meter, makin jauh makin pelan.
@@ -768,16 +802,42 @@ Suara adalah mekanik utama: tim butuh berbicara untuk bekerja sama, tetapi setia
 
 ## Visual, audio, dan batas 21+
 
-Gaya visualnya low-poly gelap dengan kabut tebal, dan rasa takut dibangun lewat cahaya dan suara lebih banyak daripada darah.
+Gaya visualnya gelap dengan kabut tebal, bentuk yang sederhana tetapi halus, dan permukaan yang rinci, dan rasa takut dibangun lewat cahaya dan suara lebih banyak daripada darah.
 
 - **Kabut** menyembunyikan batas ruangan sekaligus meringankan beban GPU.
 - **Warna** dibedakan per wilayah: hijau busuk, biru keruh, putih kebiruan, dan abu kemerahan.
 - **Markas** memakai cahaya hangat, supaya terasa kontras dengan dungeon.
 - **Gore** terbatas pada bercak darah, luka monster, dan bagian tubuh monster yang terlepas. Ada pilihan untuk mematikannya.
+- **Nama pemain** melayang di atas kepala teman, memudar menurut jarak, dan tertutup dinding.
 - **Batas usia** ditampilkan di halaman awal: pemain menyatakan berusia 21 tahun ke atas dan melihat peringatan konten.
 - **Audio** memakai suara lingkungan tiga dimensi, sehingga arah monster bisa ditebak dari suaranya.
 
-Target performa (ASUMSI): 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB.
+Dunia di setiap wilayah:
+
+- **Langit.** Awan yang bergerak, bulan, dan siluet jauh menurut wilayahnya. Kaki langitnya sewarna kabut, jadi jarak pandang tidak berubah. Tambang Beku dan Takhta Kosong beratap, jadi tidak punya langit.
+- **Gerakan.** Rumput, dahan, dan panji tertiup angin. Lidah api menari, dan api besar melontarkan bara.
+- **Jejak.** Lumut, retakan, hangus, dan darah di lantai dan tembok. Monster yang tumbang meninggalkan darah, dan area api meninggalkan hangus. Darah mengikuti pilihan Darah.
+- **Isi ruangan.** Tiga sampai lima perabot khas di setiap wilayah, tanpa tabrakan.
+- **Monster.** Kulit pucatnya memar dan berurat mulai mutu Sedang, dagingnya basah berkilau mulai Tinggi, dan tepi tubuhnya menangkap cahaya langit di semua mutu. Mata yang menyala berpendar dalam gelap. Di Tambang Beku, napas pemain dan monster berembun.
+- **Karakter.** Setinggi 1,8 meter dengan proporsi manusia: wajah di dalam tudung, bahu, siku, lutut, dan tangan berjari yang menggenggam senjatanya. Selempang dan tepi tudung memakai warna pemain.
+- **Lentera.** Lentera besi berkaca setinggi 28 cm dengan lilin di dalamnya, tergantung di pegangan kawat dan berayun mengikuti gerakan.
+- **Permukaan.** Lantai dan benda menggelap di tempat keduanya bertemu, di semua mutu. Mulai mutu Sedang, batu dan kayu bertekstur. Di Tinggi, tepi baloknya membulat, dan permukaan lembap serta logam berkilau. Di Ultra ditambah relief rinci, retakan, dan pantulan langit. Teksturnya dibentuk kode saat memuat.
+- **Senjata.** Kesembilan belas senjata punya bentuk sendiri: bilah beralur, gagang berlilit, bara, kristal, segel, dan wajah di perisai. Di tangan sendiri, cahayanya dihitung dari lentera, bulan, dan api di sekitar.
+- **Pintu dan gerbang.** Kusen, papan, dan besinya mengikuti wilayah. Terkunci berarti rantai, segel merah, atau jeruji. Terbuka berarti tirai cahaya emas.
+- **Pedagang.** Gerobak beratap kain dengan dagangan di mejanya, dan penjual bertopeng yang menoleh ke pemain sambil menimbang.
+- **Sinar bulan.** Satu sampai enam berkas cahaya di setiap ruangan, sewarna bulannya. Lempeng batu dan kerikil hanya ada di mutu Tinggi ke atas.
+- **Warna.** Setiap wilayah punya gradasi warna sendiri di mutu Tinggi ke atas. Butir film bisa dimatikan.
+
+Target performa (ASUMSI): mutu Rendah 60 FPS pada 1080p di laptop dengan GPU terintegrasi, maksimal 150.000 segitiga per frame, dan unduhan awal di bawah 40 MB.
+
+| Mutu | Isi | Waktu gambar terhadap cara lama |
+| --- | --- | --- |
+| Rendah | Resolusi 80%, 6 lampu, bulatan gelap di kaki sebagai bayangan | 34% |
+| Sedang | Penghalus tepi 2x, 8 lampu, bayangan bulan bertepi sederhana, dan permukaan bertekstur | 87% |
+| Tinggi | Penghalus tepi 4x, 12 lampu, bayangan api, permukaan berelief dan berkilau, dan efek layar | 304% |
+| Ultra | Seperti Tinggi, dengan relief rinci dan pantulan, bayangan lebih halus, dan resolusi sampai dua kali | 393% |
+
+Mutu dipilih sendiri saat permainan pertama kali dibuka, dan setiap unsurnya bisa diubah. Jarak pandang, terang kabut, letak monster, dan tanda bahaya sama di semua mutu. FPS bisa dikunci di 30, 60, 90, 120, atau 144. Kalau komputer tetap kewalahan, resolusi gambar turun sendiri sampai paling kecil 55% dan naik lagi setelah lancar. Pemain bisa mematikannya lewat pengaturan Ketajaman otomatis.
 
 ## Tampilan antarmuka
 
@@ -794,6 +854,10 @@ Nyawa dan stamina · lilin yang meleleh\
 Bekal · potion, makanan, penangkal\
 Senjata dan jurus · cooldown, retakan armor
 
+Penanda tempur hanya muncul saat dibutuhkan (ASUMSI): busur merah di sekeliling titik bidik menunjuk ke penyerang, tepi layar memerah seirama detak jantung saat nyawa di bawah 30%, dan titik bidik bersilang emas saat musuh yang dipukul mati. Pemain yang gugur diberi tahu penyebabnya.
+
+Petunjuk pemain baru tampil 9 detik. Petunjuk bergerak dan mengambil senjata hilang lebih cepat setelah diikuti, paling singkat 3 detik (ASUMSI).
+
 Telinga adalah penanda terpenting: tertutup saat pemain diam, dan makin terbuka saat suaranya terdengar lebih jauh oleh monster.
 
 ### Gaya visual
@@ -808,19 +872,35 @@ Telinga adalah penanda terpenting: tertutup saat pemain diam, dan makin terbuka 
 | Isi | Huruf tanpa kait yang mudah dibaca, misalnya Alegreya Sans |
 | Gerak | Halaman terbuka seperti buku, paling lama 0,3 detik |
 
+Tanda juga terlihat di senjatanya, jejak serangannya, pelurunya, dan benturannya: lidah api dan bara, embun dan serpihan es, lapisan dan tetesan darah, butir emas, riak ungu, serta asap hitam. Semuanya hanya tampilan dan tidak mengubah angka tempur.
+
 Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pemain buta warna: Api berupa lidah api jingga, Es kristal biru, Darah tetes merah, Cahaya lilin kuning, Gema lonceng ungu, dan Bayangan bulan sabit abu-abu.
 
 ### Layar utama
 
 | Layar | Tampilan |
 | --- | --- |
-| Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk |
-| Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon |
-| Meja Peta | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali |
-| Meja senjata | Senjata tergeletak sebagai benda tiga dimensi; mendekat menampilkan level, rarity, stat, dan tanda |
-| Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai rantai untuk kartu tim |
-| Arsip Perlengkapan | Buku besar; satu halaman untuk setiap senjata atau armor beserta histori pemakaiannya |
-| Hasil ekspedisi | Bahan, XP, dan catatan lucu seperti pemain paling berisik |
+| Judul | Nama Terkubur Bersama terukir di makam raja di tengah kabut; satu lilin menyala untuk setiap teman yang masuk; tombol Kredit membuka pembuat, pustaka, dan naskah lisensinya |
+| Lobi | Pemain berdiri mengelilingi makam sambil mengkalibrasi mikrofon; setiap pemain menekan Siap, lalu host memulai |
+| Meja Peta | Kamera naik ke atas mejanya. Kelima wilayah tergambar di satu lembar kulit, dan yang terkunci masih berupa sketsa pudar. Setiap pemain punya bidak yang maju saat ia siap, bekal berada di tas kulit, dan Berangkat adalah cap lilin |
+| Peta cabang | Cabang tergambar di atas kulit, dengan cap lilin untuk jenis lokasi dan ikon untuk anomali. Semua baris isi cabang selalu tertulis; yang tidak ada diredupkan, dan risiko sedang ke atas diberi warna |
+| Meja senjata | Senjata dan armor melayang di atas meja bersama dan berputar pelan, dengan tiang cahaya sewarna rarity-nya. Yang dilihat maju, menghadap pemain, lalu menampilkan level, rarity, stat, dan tanda |
+| Pilih kartu | Tiga kartu terbuka satu per satu; bingkai polos untuk kartu pribadi, bingkai ganda untuk kartu tim |
+| Arsip Perlengkapan | Kamera mendekat ke buku besar di mimbar. Pita pembatas untuk senjata, armor, dan kostum. Halaman kiri berisi daftar, dan halaman kanan berisi benda tiga dimensi yang berputar, histori, serta cap upgrade |
+| Dapur | Kuali bersama. Kartu resep tergantung di tali. Membuat bekal menjatuhkan bahannya ke kuali, kuahnya berganti warna, dan hasilnya terbang ke kartunya. Setiap pemain punya mangkuk yang terisi setelah makan bersama |
+| Meja Alkimia dan Bengkel | Botol yang terisi menurut persediaannya, dan papan perkakas dengan palu yang memukul landasan |
+| Altar Jiwa | Satu lempeng batu untuk setiap upgrade, dengan lilin yang menyala sebanyak tingkatnya |
+| Gudang, Kebun, dan Kandang | Tiga papan kayu bergantung, satu untuk setiap tingkat. Yang berlaku sekarang menyala |
+| Mode bangun | Buku rancangan di tangan kiri sebagai ganti lentera: daftar potongan, gambarnya, biaya, dan persediaan. Titik bidik tetap bebas |
+| Hasil ekspedisi | Jejak tempat yang dilewati, bahan, XP, level pemain sekarang, dan catatan lucu seperti pemain paling berisik. Kalau semua gugur, yang hilang dan yang aman ada di kolom kiri |
+
+### Penulisan
+
+- Nama benda, bahan, bekal, lokasi, dan jurus memakai huruf besar di setiap kata, kecuali "dan" serta "yang".
+- Deskripsi selalu kalimat yang ditutup titik. Judul kecil dan angka tidak bertitik.
+- Mutu ditulis sama di semua layar: rarity di dalam kotak berwarna, lalu "Level 1 · Staff Mage".
+- Tombol memakai kata kerja, misalnya "Naikkan ke level 2", dan biayanya ditulis di sampingnya. Bahan yang kurang berwarna merah beserta jumlah yang dimiliki.
+- Bingkai panel tidak memakai garis putus-putus. Garis putus hanya untuk jalur di peta.
 
 ### Kontrol
 
@@ -839,22 +919,29 @@ Setiap tanda punya warna dan bentuk ikon sendiri, sehingga tetap terbaca oleh pe
 | V | Tekan untuk bicara, jika mode ini dipakai |
 | T | Chat |
 | G | Roda isyarat tangan |
-| Tab | Tim, tanda, dan kartu |
+| Tab | Perlengkapanmu beserta gunanya, isi tas, ringkasan teman, gabungan, anomali, dan ciri wilayah |
 | M | Peta cabang |
 | B dan R | Mode bangun dan memutar potongan, hanya di markas |
 | Esc | Melepas kursor dan membuka menu |
 
 Tombol Ctrl sengaja tidak dipakai, karena Ctrl + W menutup tab browser.
 
+### Memakai bangunan
+
+Menekan E membuat kamera bergerak 0,6 detik ke bangunannya, lalu tulisannya muncul di atas benda itu. E atau klik memotong gerakannya. E atau Esc menutup layar dan mengembalikan kamera. Kalau sistem operasi memakai mode gerakan dikurangi, layarnya langsung terbuka. Semua layar ini utuh tanpa digulir di laptop 1366 × 768. Di jendela yang lebih kecil atau dengan teks besar, isinya mengecil. Di layar yang luas, isinya membesar sampai 125%. Chat dan kabar tetap terbaca di atasnya.
+
 ### Pengaturan kenyamanan
 
+- Pengaturan terbagi menjadi empat tab: Grafik, Suara, Kenyamanan, dan Tombol. Setiap tab muat di layar 1366 × 768, dan penjelasan tombol hanya ada di tab Tombol.
+- Menu jeda hanya berisi Lanjutkan, Pengaturan, Keluar dari tim, kode tim dan kapan terakhir tersimpan, cara bicara, dan daftar teman yang bisa dibisukan.
+- Panel FPS di pojok layar menampilkan FPS, FPS terendah satu persen, dan nama kartu grafis.
 - Ukuran teks, field of view, sensitivitas mouse, dan semua tombol bisa diubah.
 - Guncangan kamera, kilatan cahaya, gore, dan suara mengejutkan bisa dikurangi.
 - Narasi punya subtitle, dan bunyi penting bisa ditampilkan sebagai penunjuk arah di layar.
 
 ## Cutscene
 
-Cutscene dibuat langsung di dalam permainan, bukan sebagai file video, sehingga unduhan tetap kecil dan karakter pemain bisa ikut tampil. Cerita masa lalu memakai siluet di atas perkamen yang diterangi api, sedangkan bos memakai kamera tiga dimensi. Durasi berikut (ASUMSI).
+Cutscene dibuat langsung di dalam permainan, bukan sebagai file video, sehingga unduhan tetap kecil dan karakter pemain bisa ikut tampil. Cerita masa lalu memakai siluet berlapis: latar, tokoh, dan benda di dekat mata bergeser berbeda saat kamera bergerak. Cahayanya terpotong siluet, warnanya mengikuti wilayah, dan setiap babak berganti dengan perkamen yang terbakar. Bos dan wilayah memakai kamera tiga dimensi, dengan nama wilayah sebagai judul besar. Durasi berikut (ASUMSI).
 
 | Momen | Durasi | Isi |
 | --- | --- | --- |
@@ -910,6 +997,7 @@ Setiap monster punya bunyi sendiri, jadi pemain yang mendengarkan dengan teliti 
 
 ### Efek suara lain
 
+- **Sergapan.** Satu bunyi pendek terdengar saat monster mulai mengejar, paling sering sekali dalam 6 detik. Bunyi ini ikut pengaturan suara mengejutkan.
 - **Langkah** berbeda di tanah, air, es, dan abu, sesuai jarak terdengarnya oleh monster.
 - **Senjata** punya bunyi dasar menurut jenisnya, ditambah lapisan bunyi menurut tandanya.
 - **Kondisi tubuh** terdengar: detak jantung saat nyawa rendah, napas berat saat stamina habis, dan retakan saat armor hampir hancur.
@@ -918,7 +1006,7 @@ Setiap monster punya bunyi sendiri, jadi pemain yang mendengarkan dengan teliti 
 
 ### Sumber audio gratis
 
-Kenney dipakai untuk bunyi dasar seperti tombol, langkah, dan senjata. Freesound berlisensi CC0 dipakai untuk monster, bisikan, dan suasana horor.
+Kenney dipakai untuk bunyi dasar seperti tombol, langkah, dan senjata. Freesound berlisensi CC0 dipakai untuk monster, bisikan, dan suasana horor. Selama aset itu belum dipilih pemilik, semua musik dan bunyi dibentuk oleh kode di `src/klien/suara/` (ASUMSI).
 
 - [Kenney](https://kenney.nl/support) menyediakan aset CC0 yang boleh dipakai secara komersial tanpa atribusi (TERVERIFIKASI).
 - [Freesound](https://freesound.org/help/faq) memakai lisensi CC0, CC BY, dan CC BY-NC (TERVERIFIKASI). Pilih CC0, atau CC BY dengan mencantumkan pembuatnya. Hindari CC BY-NC kalau game ini nanti menghasilkan uang. Mengunduh dari Freesound memerlukan akun.
@@ -944,7 +1032,7 @@ Permainan berjalan langsung antar browser pemain, sehingga server gratis hanya m
 - **Pemakaian voice.** Empat pemain memakai sekitar 173 MB per jam jika semua suara lewat relay pada 32 kbps, jadi jatah 1.000 GB cukup untuk lebih dari 5.700 jam. Data gerakan belum dihitung.
 - **Batas tulis.** Markas disimpan per blok dan hanya saat ada perubahan. Kalau batas tulis harian habis, room tidak bisa dibuka sampai kuota direset pukul 07.00 WIB.
 - **Host keluar.** Pemain lain menyimpan salinan keadaan terakhir, lalu salah satunya menjadi host baru (ASUMSI).
-- **Belum diketahui (UNKNOWN).** Dokumentasi harga tidak menyebutkan apakah TURN membutuhkan kartu pembayaran saat diaktifkan. Tahap 1 memakai STUN saja, jadi hal ini tidak menghalangi pengerjaan.
+- **Aktivasi TURN.** Cloudflare meminta kartu pembayaran saat TURN diaktifkan (TERVERIFIKASI, Desember 2026). Pemakaian dalam jatah gratis tidak ditagih. Tanpa kunci TURN, permainan tetap jalan dengan koneksi langsung saja.
 
 ## Jaringan, room, dan penyimpanan
 
@@ -960,13 +1048,22 @@ Satu pemain menjadi host yang menjalankan monster dan menghitung hasil pertarung
 | Perkiraan data gerak | Di bawah 10 KB per detik untuk setiap pemain |
 | Voice | Opus 32 kbps, langsung antar pemain |
 
+### Kemulusan gerak
+
+- Langkah gerak dihitung di setiap bingkai layar, memakai waktu bingkai itu. Pewaktu di Web Worker hanya menggantikannya saat tab tidak terlihat.
+- Hasil host tidak boleh menggeser langkah yang sedang ditampilkan. Selisihnya dihapus perlahan.
+- Letak teman dibaca menurut jam masukannya sendiri, karena satu langkah simulasi memakai satu atau dua masukan.
+- Selama layar gelap, semua shader disusun dan semua bentuk dikirim ke kartu grafis. Penyusunan shader ditunggu paling lama 6 detik (ASUMSI).
+- Selama itu jaringan dan simulasi tetap berjalan: bangunan dihitung sedikit demi sedikit, dan bentuknya dikirim beberapa benda setiap bingkai.
+- Berjalan lurus dengan laju tetap, kurang dari 5 persen bingkai boleh menyimpang lebih dari seperempat lajunya.
+
 ### Aturan room
 
 - Satu tim hanya punya satu room aktif, supaya markas tidak tersimpan dari dua tempat.
 - Teman yang terlambat menonton sebagai hantu, lalu ikut bermain di Ruang Persenjataan berikutnya.
 - Karakter yang terputus menghilang setelah 10 detik. Tempat dan bawaannya disimpan sampai ekspedisi selesai.
 - Host mengirim salinan keadaan setiap 5 detik. Kalau host keluar, pemain yang paling lama berada di room menggantikannya.
-- Kalau pergantian host gagal, tim kembali ke markas dengan hasil dungeon terakhir yang selesai. Gangguan jaringan tidak pernah dihitung sebagai kalah.
+- Kalau pergantian host gagal atau semua pemain keluar, ekspedisinya bisa diteruskan. Lihat Penyimpanan. Gangguan jaringan tidak pernah dihitung sebagai kalah.
 - Pemain dengan versi permainan berbeda diminta memuat ulang halaman.
 
 ### Penyimpanan
@@ -974,6 +1071,9 @@ Satu pemain menjadi host yang menjalankan monster dan menghitung hasil pertarung
 - **Data tim:** bahan, bangunan, arsip, upgrade, dan kemajuan wilayah.
 - **Data pemain:** nama, level, XP, kostum, dan pengaturan.
 - **Waktu menyimpan:** setiap dungeon selesai, ekspedisi selesai, dan upgrade. Perubahan bangunan digabung setiap 10 detik.
+- **Ekspedisi yang belum selesai:** disimpan di awal setiap dungeon, setelah pintu Ruang Persenjataan terbuka, dan setelah dungeonnya selesai. Isinya peta, bahan, XP, Jiwa, kartu, nyawa, serta senjata, armor, dan bekal setiap pemain menurut namanya.
+- **Melanjutkan:** saat markas dibuka, host memilih meneruskan dari awal dungeon terakhir, atau mengakhiri ekspedisi dan mengambil hasil dungeon yang sudah selesai. Bawaan teman yang belum datang menunggu sampai ia masuk. Markas dan ekspedisi baru menunggu pilihan ini.
+- **Halaman awal:** enam tim terakhir di browser itu tampil dengan kode, wilayah, level, teman, dan ekspedisi yang belum selesai. Tim terakhir menjadi tombol utama.
 - **Cadangan:** tiga simpanan terakhir dipertahankan, dan setiap simpanan punya nomor versi supaya data lama bisa dikonversi.
 
 ### Keamanan dan privasi
@@ -991,10 +1091,11 @@ itch.io menjadi halaman rilis, sedangkan server room, chat, dan penyimpanan teta
 
 - [Batas unggahan itch.io](https://itch.io/docs/creators/html5) (TERVERIFIKASI): maksimal 1.000 file, 500 MB setelah diekstrak, 200 MB per file, dan panjang path 240 karakter.
 - Semua alamat file harus relatif, dan permintaan ke server lain wajib HTTPS (TERVERIFIKASI, sumber yang sama).
-- Server Cloudflare harus mengizinkan permintaan dari html-classic.itch.zone, tempat itch.io menjalankan permainan (ASUMSI).
-- Izin mikrofon dan penguncian kursor di dalam bingkai itch.io belum diketahui (UNKNOWN), karena dokumentasinya tidak menyebutkannya. Ini diuji lewat halaman draf di tahap 1.
-- Kalau mikrofon atau kursor ditolak, halaman itch.io menampilkan tombol “Buka di tab baru” ke alamat Cloudflare.
-- Halaman ditandai sebagai konten dewasa.
+- Server Cloudflare harus mengizinkan permintaan dari html-classic.itch.zone, tempat itch.io menjalankan permainan (TERVERIFIKASI lewat halaman draf).
+- Izin mikrofon dan penguncian kursor berhasil di dalam bingkai itch.io dengan Chrome 159 di Windows (TERVERIFIKASI, `docs/catatan-uji.md`). Browser lain belum diuji (UNKNOWN).
+- Kalau mikrofon ditolak, atau kursor gagal terkunci tiga kali, permainan menampilkan tautan “Buka di tab baru” ke alamat Cloudflare dengan kode tim yang sama (ASUMSI).
+- Bingkai itch.io menolak Clipboard API, jadi tombol Salin memakai cara lama sebagai cadangan.
+- Halaman ditandai sebagai konten dewasa, tanpa pembayaran, dan permainan dibuka memenuhi layar.
 
 ## Tahapan pengerjaan
 
@@ -1022,6 +1123,6 @@ Semua fitur di dokumen ini masuk rencana. Urutannya mengikuti ketergantungan tek
 
 ## Keputusan yang masih terbuka
 
-- [ ] **Relay TURN.** Halaman produk Cloudflare menyebut bisa mulai tanpa kartu kredit, tetapi syarat aktivasinya belum pasti (UNKNOWN). Tahap 1 berjalan tanpa TURN. Relay baru diaktifkan kalau ada teman yang gagal tersambung.
-- [ ] **Mikrofon dan kursor di itch.io.** Diuji di halaman draf pada tahap 1.
+- [x] **Relay TURN.** Aktif. WiFi rumah dan hotspot HP yang semula gagal tersambung langsung sekarang bisa bermain bersama.
+- [x] **Mikrofon dan kursor di itch.io.** Berhasil di halaman draf dengan Chrome, jadi permainan bisa dimainkan langsung di itch.io.
 - [ ] **Angka keseimbangan.** Semua angka bertanda (ASUMSI) disetel setelah uji main, terutama kartu, tanda, dan gabungan tim karena bisa saling menguatkan.

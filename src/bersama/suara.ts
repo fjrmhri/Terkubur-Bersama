@@ -1,3 +1,4 @@
+import { HANTU } from '../data/karakter';
 import { JARAK_SUARA, KALIBRASI, POTONGAN_DINDING, VOICE, VOLUME } from '../data/suara';
 
 export interface Titik3 {
@@ -23,6 +24,9 @@ export function peredamJarak(jarak: number): number {
   const sisa = (VOICE.jarakMaks - jarak) / (VOICE.jarakMaks - VOICE.jarakPenuh);
   return batasi(sisa, 0, 1) ** 2;
 }
+
+/** Voice hantu hanya terdengar dari dekat. */
+export const peredamHantu = (jarak: number): number => batasi(1 - jarak / HANTU.suara, 0, 1);
 
 /** Mengubah volume terkalibrasi menjadi jarak terdengar monster. */
 export function jarakDariVolume(volume: number): number {

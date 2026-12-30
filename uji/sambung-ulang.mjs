@@ -1,6 +1,6 @@
 // Server mati sebentar: pemain menyambung lagi sendiri, tetap di posisinya, dan room berjalan lagi.
 import assert from 'node:assert/strict';
-import { bukaBrowser, bukaTab, buatTim, gabung, keadaan, nyalakanServer, sampai, tunggu, turun } from './alat.mjs';
+import { bukaBrowser, bukaTab, buatTim, gabung, keadaan, nyalakanServer, sampai, tunggu, aktifkan } from './alat.mjs';
 
 const jarak = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 let matikan = await nyalakanServer();
@@ -9,19 +9,19 @@ try {
   const konteks = await browser.newContext({ viewport: { width: 480, height: 270 } });
   const tab = [await bukaTab(konteks, 'Raka'), await bukaTab(konteks, 'Sinta')];
   await gabung(tab[1], await buatTim(tab[0]));
-  await tab[1].waitForSelector('#turun');
+  await tab[1].click('#siap');
 
   // Penguncian kursor yang sebenarnya, tanpa pintu uji.
   await tab[0].bringToFront();
-  await tab[0].click('#turun');
+  await tab[0].locator('#turun:enabled').click();
   await tab[0].waitForFunction(() => document.pointerLockElement?.id === 'kanvas');
-  assert.equal(await tab[0].locator('.menu').isVisible(), false);
+  await tab[0].locator('[role=dialog][aria-label=Menu]').waitFor({ state: 'hidden', timeout: 1_000 });
   await tab[0].evaluate(() => document.exitPointerLock());
-  await tab[0].locator('.menu').waitFor();
+  await tab[0].locator('[role=dialog][aria-label=Menu]').waitFor();
   console.log('LOLOS  kursor terkunci saat masuk, dan menu terbuka saat kursor dilepas');
 
   for (const t of tab) await t.evaluate(() => (window.uji.kendali.paksaAktif = true));
-  await turun(tab[1]);
+  await aktifkan(tab[1]);
   await tab[0].evaluate(() => window.uji.kendali.onKunci(true));
   await tab[1].evaluate(() => (window.uji.kendali.putar = -1.2));
   await tab[1].keyboard.down('w');

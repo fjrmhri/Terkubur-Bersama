@@ -1,7 +1,7 @@
 // Empat tab di satu mesin: sinkron posisi, voice menurut jarak, monster, dan pemain yang pergi.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, keadaan, nyalakanServer, sampai, tunggu, turun } from './alat.mjs';
+import { bukaBrowser, bukaTab, buatTim, FOLDER_GAMBAR, gabung, keadaan, mulai, nyalakanServer, sampai, tunggu } from './alat.mjs';
 
 const NAMA = ['Raka', 'Sinta', 'Bima', 'Laras'];
 const jarak = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -17,9 +17,9 @@ const pindah = (host, posisi) =>
 
 const pindahMonster = (host, x, z) =>
   host.evaluate(([x, z]) => {
-    const { monster } = window.uji.sesi.simulasi;
-    Object.assign(monster, { x, z, arah: 0 });
-    monster.mulaiKembali();
+    const monster = window.uji.sesi.simulasi.monster.get(1);
+    Object.assign(monster, { x, z });
+    monster.lanjutkan('patroli', 0);
   }, [x, z]);
 
 /** Puncak sinyal voice seorang teman setelah peredam jarak, diukur selama lebih dari satu bunyi. */
@@ -52,7 +52,7 @@ try {
   const kode = await buatTim(tab[0]);
   for (const t of tab.slice(1)) {
     await gabung(t, kode);
-    await t.waitForSelector('#turun');
+    await t.waitForSelector('#siap');
   }
 
   // Kalibrasi memakai mikrofon tiruan Chrome yang berbunyi setiap detik.
@@ -63,29 +63,42 @@ try {
   await sinta.getByText('Kalibrasi ulang').waitFor({ timeout: 12_000 });
   lolos('mikrofon tiruan menyala dan terkalibrasi di lobi');
 
-  for (const t of tab) await turun(t);
+  assert.ok(await tab[0].isDisabled('#turun'));
+  assert.ok(!(await sinta.isVisible('#turun')));
+  await sinta.click('#siap');
+  await tab[0].getByText('Menunggu Bima, Laras siap.').waitFor();
+  await sinta.click('#siap');
+  await tab[0].getByText('Menunggu Sinta, Bima, Laras siap.').waitFor();
+  await tab[0].screenshot({ path: `${FOLDER_GAMBAR}/lobi-siap.png` });
+  await mulai(...tab);
+  lolos('tombol siap bisa dibatalkan, dan hanya host yang bisa memulai setelah semua siap');
   await sampai('semua melihat empat pemain', async () => (await Promise.all(tab.map(keadaan))).every((k) => k.dunia?.pemain.length === 4));
   const id = (await Promise.all(tab.map(keadaan))).map((k) => k.id);
 
+  // Hanya Si Telinga yang dibiarkan hidup, supaya hasilnya tidak bergantung pada monster lain.
+  await tab[0].evaluate(() => [2, 3, 4, 5].forEach((n) => window.uji.sesi.simulasi.monster.delete(n)));
+
   // 1. Sinkron posisi
+  // Di mesin tanpa kartu grafis, satu tab bisa jarang mendapat giliran. Jadi ditunggu sampai pemainnya berpindah.
+  const mulaiDi = [{ x: -1.2, z: 12 }, { x: 1.2, z: 12 }, { x: 3.4, z: 12.2 }, { x: 0, z: 10.4 }];
   await Promise.all(tab.map(async (t, i) => {
     await t.evaluate((p) => (window.uji.kendali.putar = p), -1.2 + i * 0.8);
     await t.keyboard.down('w');
-    await tunggu(900);
+    await sampai('pemain berjalan', async () => jarak((await keadaan(t)).saya, mulaiDi[i]) > 1.1);
     await t.keyboard.up('w');
   }));
   await tunggu(900);
   const akhir = await Promise.all(tab.map(keadaan));
   let beda = 0;
   for (const k of akhir) for (const p of akhir) beda = Math.max(beda, jarak(p.saya, k.dunia.pemain.find((q) => q.id === p.id)));
-  const tempuh = akhir.map((k, i) => jarak(k.saya, [{ x: -1.2, z: 12 }, { x: 1.2, z: 12 }, { x: 3.4, z: 12.2 }, { x: 0, z: 10.4 }][i]));
+  const tempuh = akhir.map((k, i) => jarak(k.saya, mulaiDi[i]));
   assert.ok(beda < 0.05, `beda posisi ${beda}`);
   assert.ok(tempuh.every((t) => t > 1), `jarak tempuh ${tempuh}`);
   await tab[0].screenshot({ path: `${FOLDER_GAMBAR}/empat-tab.png` });
   lolos(`empat tab bergerak dan sinkron, beda posisi terbesar ${(beda * 100).toFixed(1)} cm`);
 
   // 2. Voice menurut jarak. Monster dihentikan dulu supaya tidak mengganggu pengukuran.
-  await tab[0].evaluate(() => (window.uji.sesi.simulasi.monster.langkah = () => null));
+  await tab[0].evaluate(() => (window.uji.sesi.simulasi.monster.get(1).langkah = () => []));
   await sinta.keyboard.down('v');
   const penguat = [];
   const puncak = [];
@@ -96,7 +109,7 @@ try {
     puncak.push(await puncakSuara(tab[0], id[1]));
   }
   await sinta.keyboard.up('v');
-  await tab[0].evaluate(() => delete window.uji.sesi.simulasi.monster.langkah);
+  await tab[0].evaluate(() => delete window.uji.sesi.simulasi.monster.get(1).langkah);
   assert.ok(penguat[0] > penguat[1] && penguat[1] > penguat[2], `penguat ${penguat}`);
   assert.ok(puncak[0] > puncak[1] * 1.5 && puncak[1] > 0.02 && puncak[2] < 0.01, `puncak ${puncak}`);
   const angka = (d) => d.map((p) => p.toFixed(2)).join(', ');
@@ -105,23 +118,28 @@ try {
   // 3. Monster mengabaikan yang diam jongkok, lalu mendatangi suara
   await pindah(tab[0], { [id[0]]: [-11.5, 9.5], [id[1]]: [0, 9], [id[2]]: [12, 7.5], [id[3]]: [12, 9] });
   for (const t of tab) await t.keyboard.press('c');
-  await pindahMonster(tab[0], 0, -5.4);
+  // Sisa voice dan langkah dari bagian sebelumnya harus habis dulu.
+  await sampai('semua diam', async () => (await keadaan(tab[0])).dunia.pemain.every((p) => p.jongkok && !p.jarakSuara && !p.volume));
   await tunggu(500);
+  await pindahMonster(tab[0], 0, -5.4);
+  await sampai('tab ketiga melihat letak barunya', async () => { const [m] = (await keadaan(tab[2])).dunia.monster; return ['kembali', 'patroli'].includes(m.keadaan) && jarak(m, { x: 0, z: -5.4 }) < 4; });
   for (let i = 0; i < 12; i++) {
-    const { monster } = (await keadaan(tab[2])).dunia;
-    assert.ok(['kembali', 'patroli'].includes(monster.keadaan), `monster ${monster.keadaan}`);
+    const { monster: [monster], pemain } = (await keadaan(tab[2])).dunia;
+    assert.ok(['kembali', 'patroli'].includes(monster.keadaan), `putaran ${i}: ${JSON.stringify({ monster, pemain: pemain.map(({ id, x, z, jongkok, jarakSuara, volume }) => ({ id, x, z, jongkok, jarakSuara, volume })) })}`);
     await tunggu(500);
   }
   lolos('monster tetap berpatroli selama 6 detik di dekat empat pemain yang diam dan jongkok');
 
+  // Patrolinya acak, jadi letaknya dipastikan masih dalam jarak dengar.
+  await pindahMonster(tab[0], 0, -5.4);
   await sinta.keyboard.down('v');
   const terlihat = new Set();
   let terbuka = 0;
   const lama = await sampai('monster mendatangi Sinta', async () => {
     const k = await keadaan(tab[2]);
-    terlihat.add(k.dunia.monster.keadaan);
+    terlihat.add(k.dunia.monster[0].keadaan);
     terbuka = Math.max(terbuka, Number(await sinta.getAttribute('.main .telinga', 'data-buka')));
-    return jarak(k.dunia.monster, k.dunia.pemain.find((p) => p.id === id[1])) < 2.5;
+    return jarak(k.dunia.monster[0], k.dunia.pemain.find((p) => p.id === id[1])) < 2.5;
   });
   assert.ok(terlihat.has('mengejar'));
   assert.ok(terbuka > 0.3, `telinga ${terbuka}`);

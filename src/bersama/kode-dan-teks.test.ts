@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bacaKode, buatKode, HURUF_KODE } from './kode';
-import { pilihHost } from './pesan';
+import { bolehMulai, pilihHost } from './pesan';
 import { bersihkanChat, bersihkanNama } from './teks';
 
 describe('kode tim', () => {
@@ -30,7 +30,15 @@ describe('pembersih teks', () => {
 
 describe('pemilihan host', () => {
   it('memilih pemain yang paling lama berada di room', () => {
-    expect(pilihHost([{ id: 9, nama: 'a', tempat: 0 }, { id: 4, nama: 'b', tempat: 1 }])).toBe(4);
+    expect(pilihHost([{ id: 9, nama: 'a', tempat: 0, siap: false }, { id: 4, nama: 'b', tempat: 1, siap: false }])).toBe(4);
     expect(pilihHost([])).toBeNull();
+  });
+
+  it('hanya host yang bisa memulai, dan hanya setelah semua anggota lain siap', () => {
+    const tim = (siap: boolean) => [{ id: 4, nama: 'a', tempat: 0, siap: false }, { id: 9, nama: 'b', tempat: 1, siap }];
+    expect(bolehMulai(tim(false), 4)).toBe(false);
+    expect(bolehMulai(tim(true), 4)).toBe(true);
+    expect(bolehMulai(tim(true), 9)).toBe(false);
+    expect(bolehMulai(tim(true).slice(0, 1), 4)).toBe(true);
   });
 });

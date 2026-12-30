@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/klien", "src/bersama", "src/data", "uji/itch", "vite.config.ts"]
+  "include": ["src/klien", "src/bersama", "src/data", "uji/itch", "uji/seimbang", "vite.config.ts"]
 }

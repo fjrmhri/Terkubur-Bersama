@@ -1,0 +1,63 @@
+name: Pemeriksaan
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pemeriksaan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  dasar:
+    name: Tipe, tes, dan build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run periksa
+      - run: npm run uji
+      - run: npm run bangun
+
+  # Hanya uji yang stabil di mesin GitHub. Uji lain di skrip uji:browser dijalankan sendiri sebelum commit.
+  browser:
+    name: Browser (${{ matrix.uji }})
+    needs: dasar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        uji: [kode-tim, sambung-ulang, armor, ruangan, rilis]
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run bangun
+      - run: node "uji/${{ matrix.uji }}.mjs"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gambar-${{ matrix.uji }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

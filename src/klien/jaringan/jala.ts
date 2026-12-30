@@ -1,5 +1,7 @@
-import type { Sinyal } from '../../bersama/pesan';
+import type { ServerRelay, Sinyal } from '../../bersama/pesan';
 import { JARINGAN } from '../../data/jaringan';
+
+export type StatusTeman = 'menyambung' | 'tersambung' | 'gagal';
 
 interface Rekan {
   id: number;
@@ -8,6 +10,9 @@ interface Rekan {
   penting: RTCDataChannel;
   tertunda: string[];
   audio: RTCRtpTransceiver | null;
+  status: StatusTeman;
+  menawarkan: boolean;
+  batas: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -20,11 +25,13 @@ export class Jala {
   onSiap: (id: number) => void = () => {};
   onAudio: (id: number, aliran: MediaStream) => void = () => {};
   onLepas: (id: number) => void = () => {};
+  onStatus: () => void = () => {};
   private readonly rekan = new Map<number, Rekan>();
   private trek: MediaStreamTrack | null = null;
 
   constructor(
     private readonly idSaya: number,
+    private readonly relay: readonly ServerRelay[],
     private readonly kirimSinyal: (ke: number, isi: Sinyal) => void,
   ) {}
 
@@ -79,6 +86,10 @@ export class Jala {
     return r?.gerak.readyState === 'open' && r.pc.connectionState === 'connected';
   }
 
+  status(id: number): StatusTeman {
+    return this.rekan.get(id)?.status ?? 'menyambung';
+  }
+
   tutup(): void {
     for (const r of [...this.rekan.values()]) this.lepas(r);
   }
@@ -89,7 +100,7 @@ export class Jala {
   }
 
   private hubungkan(id: number): void {
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: JARINGAN.stun }] });
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: JARINGAN.stun }, ...this.relay] });
     const r: Rekan = {
       id,
       pc,
@@ -97,6 +108,9 @@ export class Jala {
       penting: pc.createDataChannel('penting', { negotiated: true, id: 1 }),
       tertunda: [],
       audio: null,
+      status: 'menyambung',
+      menawarkan: false,
+      batas: setTimeout(() => r.status === 'menyambung' && this.ubahStatus(r, 'gagal'), JARINGAN.batasSambungMs),
     };
     this.rekan.set(id, r);
     r.gerak.binaryType = 'arraybuffer';
@@ -117,7 +131,9 @@ export class Jala {
     };
     pc.ontrack = (e) => this.onAudio(id, new MediaStream([e.track]));
     pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') this.ubahStatus(r, 'tersambung');
       if (pc.connectionState !== 'failed') return;
+      this.ubahStatus(r, 'gagal');
       if (this.memulai(id)) void this.tawarkan(r, true);
       else this.kirimSinyal(id, { ulang: true });
     };
@@ -129,9 +145,14 @@ export class Jala {
   }
 
   private async tawarkan(r: Rekan, ulang: boolean): Promise<void> {
-    if (r.pc.signalingState !== 'stable') return;
-    await r.pc.setLocalDescription(await r.pc.createOffer({ iceRestart: ulang }));
-    this.kirimSdp(r);
+    if (r.menawarkan || r.pc.signalingState !== 'stable') return;
+    r.menawarkan = true;
+    try {
+      await r.pc.setLocalDescription(await r.pc.createOffer({ iceRestart: ulang }));
+      this.kirimSdp(r);
+    } finally {
+      r.menawarkan = false;
+    }
   }
 
   private kirimSdp(r: Rekan): void {
@@ -155,7 +176,14 @@ export class Jala {
     await pengirim.setParameters(atur).catch(() => {});
   }
 
+  private ubahStatus(r: Rekan, status: StatusTeman): void {
+    if (r.status === status) return;
+    r.status = status;
+    this.onStatus();
+  }
+
   private lepas(r: Rekan): void {
+    clearTimeout(r.batas);
     this.rekan.delete(r.id);
     r.pc.onconnectionstatechange = null;
     r.pc.close();
