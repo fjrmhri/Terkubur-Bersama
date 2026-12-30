@@ -54,7 +54,7 @@ Pada 30 Desember 2026 pemilik memutuskan melewati uji main, karena mencari teman
 
 ## 4. Menggabungkan PR
 
-PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32, #34, dan #35.
+PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32 dan #34 sampai #36.
 
 1. Buka PR gabungan itu, lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
 2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
