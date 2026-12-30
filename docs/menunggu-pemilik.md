@@ -25,8 +25,7 @@ Pada 30 Desember 2026 pemilik memutuskan melewati uji main, karena mencari teman
 
 ### Tidak wajib untuk penggabungan, bisa dicoba sendirian
 
-- [x] FPS di laptop pemilik (AMD Radeon Graphics, layar 61 Hz), 30 Desember 2026: 60 FPS di markas dan di semua wilayah, di mutu Rendah dan Sedang. Waktu kartu grafis paling tinggi 5,2 milidetik.
-- [ ] FPS di laptop yang dulu hanya 30 sampai 40, kalau itu laptop lain. Nyalakan "Tampilkan FPS" di Pengaturan. Targetnya 60 di mutu Rendah.
+- [x] FPS di laptop paling lemah (AMD Radeon Graphics, layar 61 Hz), 30 Desember 2026: 60 FPS di markas dan di semua wilayah, di mutu Rendah dan Sedang. Waktu kartu grafis paling tinggi 5,2 milidetik.
 - [ ] Mutu yang dipilih otomatis saat pertama kali dibuka terasa cocok untuk komputernya.
 - [ ] Grafik baru. Mutu Sedang sekarang bertekstur, jadi bandingkan FPS-nya dengan sebelumnya. Periksa juga apakah kaki tembok dan tepi layar tidak terlalu gelap.
 - [ ] Mutu Ultra di laptop pemilik setelah Tahap 11. Sebelumnya 60 FPS stabil dengan kunci 60. Lepas kuncinya sebentar, nyalakan "Tampilkan FPS", lalu catat angkanya di markas dan di setiap wilayah.
@@ -52,12 +51,9 @@ Pada 30 Desember 2026 pemilik memutuskan melewati uji main, karena mencari teman
 | Nama pembuat di halaman kredit | Sesuaikan di `src/data/kredit.ts` | Sekarang tertulis `fjrmhri` |
 | Semua butir ASUMSI di `docs/catatan-keputusan.md` | Baca bagian yang terasa aneh saat bermain | Dipilih karena desain tidak menjawabnya |
 
-## 4. Menggabungkan PR
+## 4. Penggabungan
 
-PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32 dan #34 sampai #36.
-
-1. Buka PR gabungan itu, lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
-2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
+- [x] Semua tahap masuk ke `main` lewat PR #33 pada 30 Desember 2026.
 
 ## 5. Merilis
 
