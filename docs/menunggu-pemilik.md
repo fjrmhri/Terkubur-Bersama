@@ -52,12 +52,9 @@ Pada 30 Desember 2026 pemilik memutuskan melewati uji main, karena mencari teman
 | Nama pembuat di halaman kredit | Sesuaikan di `src/data/kredit.ts` | Sekarang tertulis `fjrmhri` |
 | Semua butir ASUMSI di `docs/catatan-keputusan.md` | Baca bagian yang terasa aneh saat bermain | Dipilih karena desain tidak menjawabnya |
 
-## 4. Menggabungkan PR
+## 4. Penggabungan
 
-PR gabungan dari cabang `aruna/project-thread-cea595` memuat PR #2 sampai #32 dan #34 sampai #36.
-
-1. Buka PR gabungan itu, lalu pilih **Create a merge commit**. Jangan memakai squash, karena PR lain akan tetap terbuka dan bentrok.
-2. PR lain akan berubah menjadi Merged dengan sendirinya. Kalau ada yang tidak, tutup saja, karena isinya sudah ada di `main`.
+- [x] Semua tahap masuk ke `main` lewat PR #33 pada 30 Desember 2026.
 
 ## 5. Merilis
 
